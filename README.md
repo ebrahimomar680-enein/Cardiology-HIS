@@ -172,6 +172,13 @@ idempotently on first start against an empty database.
 Databases created by earlier versions are upgraded automatically on
 start-up (new tables/columns are added if missing; data is kept).
 
+**Standalone SQL files** (in `database/`, for reading/discussion —
+the same SQL the app runs, organised by type): `01_schema.sql`
+(table definitions, PostgreSQL version), `02_seed_data.sql`
+(demo-data INSERTs), `03_queries.sql` (main SELECTs: booking
+checks, patient records, doctor queue, admin statistics) and
+`04_updates_deletes.sql` (INSERT/UPDATE/DELETE statements).
+
 ## Project structure
 
 ```
@@ -183,7 +190,11 @@ phase2_app/
 ├── CODE_GUIDE.md           # Arabic + English guide to understanding the code
 ├── tests_smoke.py          # automated checks (python tests_smoke.py)
 ├── database/
-│   ├── schema.sql          # CREATE TABLE statements
+│   ├── schema.sql          # CREATE TABLE statements (run by the app)
+│   ├── 01_schema.sql       # same DDL, PostgreSQL version
+│   ├── 02_seed_data.sql    # demo-data INSERTs
+│   ├── 03_queries.sql      # main SELECT queries
+│   ├── 04_updates_deletes.sql # INSERT/UPDATE/DELETE statements
 │   └── cardiology_his.db   # SQLite database (created on first run)
 ├── templates/              # one Jinja HTML file per page
 └── static/
