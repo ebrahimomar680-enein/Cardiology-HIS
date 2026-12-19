@@ -2264,3 +2264,70 @@ html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-
   .doc-portrait { transition: none; }
   .doctor-card:hover .doc-portrait { transform: none; }
 }
+
+/* ---- Hero entrance: the first-seconds wow ---- */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-enter { animation: hero-rise .85s cubic-bezier(.22,.9,.3,1) both; animation-delay: var(--d, 0s); }
+@keyframes hero-panel-in {
+  from { opacity: 0; transform: translateY(44px) scale(.965); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.hero-panel-enter {
+  animation: hero-panel-in 1s cubic-bezier(.22,.9,.3,1) .45s both,
+             panel-heartbeat 3.4s ease-in-out 1.6s infinite;
+}
+@keyframes panel-heartbeat {
+  0%, 100% { box-shadow: var(--shadow-lg), 0 0 0 0 rgba(255,120,145,0); }
+  12% { box-shadow: var(--shadow-lg), 0 0 44px 2px rgba(255,120,145,.28); }
+  24% { box-shadow: var(--shadow-lg), 0 0 0 0 rgba(255,120,145,0); }
+  36% { box-shadow: var(--shadow-lg), 0 0 30px 1px rgba(255,120,145,.2); }
+  52% { box-shadow: var(--shadow-lg), 0 0 0 0 rgba(255,120,145,0); }
+}
+@keyframes chip-pop {
+  from { opacity: 0; scale: .8; }
+  60%  { opacity: 1; scale: 1.06; }
+  to   { opacity: 1; scale: 1; }
+}
+.float-chip.hero-chip-enter { animation: chip-pop .7s cubic-bezier(.3,1.4,.4,1) var(--d,1s) both, floaty 5s ease-in-out calc(var(--d,1s) + .7s) infinite; }
+.float-chip.chip-b.hero-chip-enter { animation: chip-pop .7s cubic-bezier(.3,1.4,.4,1) var(--d,1.2s) both, floaty-down 5s ease-in-out calc(var(--d,1.2s) + .7s) infinite; }
+/* heartbeat thump on the eyebrow heart */
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.32); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.22); }
+  58% { transform: scale(1); }
+}
+.hero-heartbeat { display: inline-block; animation: heartbeat 1.7s ease-in-out infinite; transform-origin: center; }
+/* ECG draws itself brightly on load, then keeps sweeping */
+.hero .ecg-line { animation-duration: 3.4s; stroke-width: 3.4; }
+.ecg-dot { fill: #fff; filter: drop-shadow(0 0 8px rgba(255,150,170,.95)); }
+/* title accent light sweep */
+.hero h1 .hero-accent {
+  background-size: 220% 100%;
+  animation: accent-shine 3.6s ease-in-out .9s infinite;
+}
+@keyframes accent-shine {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+/* slow-drifting clinical grid behind the hero */
+.hero::before {
+  display: block; content: ""; position: absolute; inset: -60px; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(180deg, #000 50%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent);
+  animation: hero-grid-drift 26s linear infinite;
+}
+@keyframes hero-grid-drift { from { transform: translate(0,0); } to { transform: translate(46px,46px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter, .hero-panel-enter, .float-chip.hero-chip-enter,
+  .hero-heartbeat, .hero h1 .hero-accent, .hero::before { animation: none !important; }
+  .ecg-dot { display: none; }
+}
