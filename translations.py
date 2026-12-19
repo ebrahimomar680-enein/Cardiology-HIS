@@ -650,6 +650,7 @@ AR = {
     'Payment received': 'تم استلام دفعة',
     'Please arrive 15 minutes early and bring this ticket and your previous reports.': 'من فضلك احضر قبل موعدك بـ 15 دقيقة وهات التذكرة دي وتقاريرك السابقة.',
     'Print / Save as PDF': 'طباعة / حفظ PDF',
+    'Download PDF': 'تنزيل PDF',
     'Print Summary': 'طباعة الملخص',
     'Risk Calculator': 'حاسبة الخطر',
     'Save reading': 'حفظ القراءة',

@@ -19,6 +19,9 @@
 <h2 class="h6 fw-bold mt-3">{{ tr('Prescriptions') }}</h2>
 <ul>{% for p in prescriptions %}<li>{{ p.Medication }} {{ p.Dosage or '' }} · {{ p.Frequency or '' }} · {{ p.DurationDays or '' }} {{ tr('days') }}</li>{% else %}<li class="text-muted">{{ tr('No prescriptions for this visit.') }}</li>{% endfor %}</ul>
 </div></div>
-<button class="btn btn-crimson mt-3 d-print-none" onclick="window.print()"><i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}</button>
+<div class="d-flex flex-wrap gap-2 mt-3 d-print-none">
+<a class="btn btn-crimson" href="{{ pdf_url }}"><i class="bi bi-file-earmark-pdf me-1"></i>{{ tr('Download PDF') }}</a>
+<button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}</button>
+</div>
 </div></div>
 {% endblock %}

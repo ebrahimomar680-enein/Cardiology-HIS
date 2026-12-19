@@ -34,7 +34,7 @@
   <div class="card shadow-sm mb-4">
     <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span class="fw-bold" style="color:#8E2434;">{{ tr('Doses for') }} {{ day }} — {{ taken_count }} / {{ doses|length }} {{ tr('taken') }}</span>
-      <span class="d-flex gap-1 align-items-center">
+      <span class="d-flex flex-wrap gap-1 align-items-center">
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications', date=prev_day) }}">‹ {{ tr('Previous day') }}</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications') }}">{{ tr('Today') }}</a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications', date=next_day) }}">{{ tr('Next day') }} ›</a>

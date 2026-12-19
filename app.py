@@ -25,7 +25,8 @@ import sqlite3
 from datetime import date, datetime, time, timedelta
 from functools import wraps
 
-from flask import (Flask, abort, flash, g, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, redirect,
+                   render_template,
                    request, send_from_directory, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -2419,7 +2420,333 @@ def _qr_svg(payload):
 def appointment_ticket(appointment_id):
     # No @login_required: a valid QR token (?t=...) opens this one
     # ticket on a phone without login; otherwise the usual
-    # logged-in owner/doctor/admin rules below apply unchanged.
+    # logged-in owner/doctor/admin rules apply (see _ticket_data).
+    data = _ticket_data(appointment_id)
+    if not isinstance(data, tuple):
+        return data  # redirect to login
+    appt, code, payload = data
+    pdf_url = url_for("appointment_ticket_pdf",
+                      appointment_id=appointment_id)
+    if _qr_token_valid("ticket", appointment_id):
+        pdf_url += f"?t={_qr_token('ticket', appointment_id)}"
+    return render_template("ticket.html", appt=appt, code=code,
+                           qr_svg=_qr_svg(payload), pdf_url=pdf_url)
+
+
+@app.route("/visits/<int:visit_id>/print")
+def visit_print(visit_id):
+    # Same QR-token access as the ticket (see _visit_data).
+    data = _visit_data(visit_id)
+    if not isinstance(data, tuple):
+        return data  # redirect to login
+    visit, tests, prescriptions, code, payload = data
+    pdf_url = url_for("visit_print_pdf", visit_id=visit_id)
+    if _qr_token_valid("visit", visit_id):
+        pdf_url += f"?t={_qr_token('visit', visit_id)}"
+    return render_template("visit_print.html", visit=visit, tests=tests,
+                           prescriptions=prescriptions, code=code,
+                           qr_svg=_qr_svg(payload), pdf_url=pdf_url)
+# ----------------------------------------------------------------------
+# PDF downloads (ticket / visit summary / emergency card)
+#
+# Phones often cannot use the browser's Print / Save as PDF, so these
+# routes generate a real PDF file on the server with reportlab and
+# send it as a download. Access rules are exactly the same as the
+# HTML pages, including the signed QR token (?t=...) for the ticket
+# and visit summary, so scanning the QR on a phone and tapping
+# "Download PDF" works without login.
+# ----------------------------------------------------------------------
+
+_PDF_FONTS_READY = False
+
+
+def _register_pdf_fonts():
+    """Register the bundled DejaVu fonts (Latin + Arabic glyphs).
+
+    The font files are subsetted copies in static/fonts/, bundled
+    with the project because the server (Vercel) has no Arabic font
+    installed. If they are missing we fall back to Helvetica and
+    Arabic text simply will not render - the PDF still generates.
+    """
+    global _PDF_FONTS_READY
+    if _PDF_FONTS_READY:
+        return True
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        fonts_dir = os.path.join(BASE_DIR, "static", "fonts")
+        pdfmetrics.registerFont(TTFont(
+            "DejaVu", os.path.join(fonts_dir, "DejaVuSans.ttf")))
+        pdfmetrics.registerFont(TTFont(
+            "DejaVu-Bold", os.path.join(fonts_dir, "DejaVuSans-Bold.ttf")))
+        _PDF_FONTS_READY = True
+    except Exception:
+        _PDF_FONTS_READY = False
+    return _PDF_FONTS_READY
+
+
+def _has_arabic(text):
+    return any("\u0600" <= ch <= "\u06ff" or "\ufb50" <= ch <= "\ufeff"
+               for ch in str(text))
+
+
+def _pdf_prepare(text):
+    """Return (display_text, is_arabic) ready to draw in the PDF.
+
+    Arabic letters must be reshaped (joined) and reordered
+    right-to-left before reportlab draws them; Latin text passes
+    through unchanged.
+    """
+    text = "" if text is None else str(text)
+    if not _has_arabic(text):
+        return text, False
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+        return get_display(arabic_reshaper.reshape(text)), True
+    except Exception:
+        return text, True
+
+
+def _pdf_font(text, bold=False):
+    """Pick a font that actually has the glyphs for this text."""
+    if _has_arabic(text) and _register_pdf_fonts():
+        return "DejaVu-Bold" if bold else "DejaVu"
+    return "Helvetica-Bold" if bold else "Helvetica"
+
+
+def _qr_png(payload):
+    """Real, scannable QR code as PNG bytes (for embedding in PDFs).
+
+    Uses qrcode with the pure-Python pypng image factory, so no
+    Pillow is needed on the server.
+    """
+    import io
+
+    import qrcode
+    from qrcode.image.pure import PyPNGImage
+
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M, border=2)
+    qr.add_data(payload)
+    qr.make(fit=True)
+    buf = io.BytesIO()
+    qr.make_image(image_factory=PyPNGImage).save(buf)
+    return buf.getvalue()
+
+
+def _pdf_wrap(text, font, size, max_width):
+    """Split text into lines that fit max_width (word wrap)."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    words = str(text).split()
+    if not words:
+        return [""]
+    lines, line = [], ""
+    for word in words:
+        trial = f"{line} {word}".strip()
+        if line and stringWidth(trial, font, size) > max_width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    if line:
+        lines.append(line)
+    return lines
+
+
+def _make_card_pdf(title, subtitle, fields, sections, qr_payload,
+                   code, footnote, highlight=None):
+    """Build an elegant one-card PDF and return its bytes.
+
+    fields:   [(label, value), ...] shown in a two-column grid
+    sections: [(heading, [line, ...]), ...] full-width lists
+    highlight: optional (label, value) shown as a big crimson badge
+    """
+    import io
+
+    from reportlab.lib.colors import HexColor, white
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    crimson = HexColor("#8E2434")
+    dark_crimson = HexColor("#6E1B29")
+    gold = HexColor("#E8C47C")
+    ink = HexColor("#2B2B2B")
+    muted = HexColor("#6B7280")
+    cream = HexColor("#FBF3EC")
+    line_colour = HexColor("#E5D5D8")
+
+    page_w, page_h = A4
+    margin = 42
+    card_x, card_w = margin, page_w - 2 * margin
+    buf = io.BytesIO()
+    pdf = canvas.Canvas(buf, pagesize=A4)
+    pdf.setTitle(f"{title} - CardioCare HIS")
+
+    def draw_text(text, x, y, size=11, bold=False, colour=ink,
+                  max_width=None, rtl_align=False):
+        """Draw one (possibly wrapped) string; return lines drawn.
+
+        Wrapping happens on the logical text first, then each line
+        is reshaped for Arabic, so line order stays correct.
+        """
+        font = _pdf_font(text, bold=bold)
+        pdf.setFont(font, size)
+        pdf.setFillColor(colour)
+        raw_lines = (_pdf_wrap(text, font, size, max_width)
+                     if max_width else [str(text)])
+        for i, raw in enumerate(raw_lines):
+            display, is_arabic = _pdf_prepare(raw)
+            if is_arabic and rtl_align and max_width:
+                pdf.drawRightString(x + max_width,
+                                    y - i * (size + 4), display)
+            else:
+                pdf.drawString(x, y - i * (size + 4), display)
+        return len(raw_lines)
+
+    def header():
+        """Crimson header band; returns y below it."""
+        top = page_h - margin
+        band_h = 74
+        pdf.setFillColor(crimson)
+        pdf.roundRect(card_x, top - band_h, card_w, band_h, 14,
+                      stroke=0, fill=1)
+        # square off the band's bottom corners
+        pdf.rect(card_x, top - band_h, card_w, 14, stroke=0, fill=1)
+        pdf.setFillColor(gold)
+        pdf.rect(card_x, top - band_h - 3, card_w, 3, stroke=0, fill=1)
+        # heart mark in a gold-ringed circle
+        cx, cy = card_x + 38, top - band_h / 2
+        pdf.setStrokeColor(gold)
+        pdf.setLineWidth(1.6)
+        pdf.circle(cx, cy, 19, stroke=1, fill=0)
+        pdf.setFillColor(white)
+        pdf.setFont("Helvetica-Bold", 17)
+        pdf.drawCentredString(cx, cy - 6, "+")
+        pdf.setFillColor(white)
+        pdf.setFont("Helvetica-Bold", 19)
+        pdf.drawString(card_x + 68, top - 34, "CardioCare HIS")
+        draw_text(subtitle, card_x + 68, top - 54, size=10.5,
+                  colour=HexColor("#F3D9DE"))
+        # title on the right of the band
+        display, is_arabic = _pdf_prepare(title)
+        pdf.setFont(_pdf_font(title, bold=True), 13)
+        pdf.setFillColor(gold)
+        pdf.drawRightString(card_x + card_w - 20, top - 42, display)
+        return top - band_h - 26
+
+    y = header()
+
+    if highlight:
+        label, value = highlight
+        pdf.setFillColor(crimson)
+        pdf.roundRect(card_x + card_w - 118, y - 46, 118, 52, 10,
+                      stroke=0, fill=1)
+        pdf.setFillColor(white)
+        pdf.setFont("Helvetica-Bold", 24)
+        pdf.drawCentredString(card_x + card_w - 59, y - 24, str(value))
+        pdf.setFont(_pdf_font(label), 8.5)
+        pdf.setFillColor(HexColor("#F3D9DE"))
+        pdf.drawCentredString(card_x + card_w - 59, y - 40,
+                              _pdf_prepare(label)[0])
+        y -= 66
+
+    # two-column details grid
+    col_w = (card_w - 24) / 2
+    for i in range(0, len(fields), 2):
+        row = fields[i:i + 2]
+        row_lines = 1
+        for j, (label, value) in enumerate(row):
+            x = card_x + j * (col_w + 24)
+            draw_text(str(label).upper(), x, y, size=8, bold=True,
+                      colour=crimson, max_width=col_w)
+            n = draw_text(value if value not in (None, "") else "-",
+                          x, y - 16, size=12, bold=True,
+                          max_width=col_w)
+            row_lines = max(row_lines, n)
+        y -= 16 + row_lines * 16 + 14
+        if y < 240:  # keep room for the QR stub; continue on new page
+            pdf.showPage()
+            y = header()
+
+    for heading, lines in sections:
+        if y < 260:
+            pdf.showPage()
+            y = header()
+        draw_text(heading, card_x, y, size=12, bold=True,
+                  colour=dark_crimson, max_width=card_w)
+        y -= 8
+        pdf.setStrokeColor(line_colour)
+        pdf.setLineWidth(1)
+        pdf.line(card_x, y, card_x + card_w, y)
+        y -= 18
+        for line in lines or ["-"]:
+            n = draw_text(f"-  {line}", card_x + 6, y, size=11,
+                          max_width=card_w - 12, rtl_align=True)
+            y -= n * 15 + 3
+            if y < 240:
+                pdf.showPage()
+                y = header()
+        y -= 10
+
+    # perforated stub: QR + card code + footnote
+    if y < 215:
+        pdf.showPage()
+        y = header()
+    pdf.setStrokeColor(HexColor("#C9A3AB"))
+    pdf.setLineWidth(1.2)
+    pdf.setDash(5, 4)
+    pdf.line(card_x, y, card_x + card_w, y)
+    pdf.setDash()
+    stub_top = y - 14
+    stub_h = 148
+    pdf.setFillColor(cream)
+    pdf.roundRect(card_x, stub_top - stub_h, card_w, stub_h, 12,
+                  stroke=0, fill=1)
+    qr_size = 126
+    qr_x, qr_y = card_x + 16, stub_top - stub_h + 11
+    pdf.setFillColor(white)
+    pdf.roundRect(qr_x - 5, qr_y - 5, qr_size + 10, qr_size + 10, 8,
+                  stroke=0, fill=1)
+    pdf.drawImage(ImageReader(io.BytesIO(_qr_png(qr_payload))),
+                  qr_x, qr_y, qr_size, qr_size,
+                  preserveAspectRatio=True, mask="auto")
+    text_x = qr_x + qr_size + 26
+    text_w = card_x + card_w - text_x - 16
+    draw_text("Card code", text_x, stub_top - 26, size=8, bold=True,
+              colour=crimson, max_width=text_w)
+    pdf.setFont("Helvetica-Bold", 14)
+    pdf.setFillColor(ink)
+    pdf.drawString(text_x, stub_top - 46, code)
+    draw_text(footnote, text_x, stub_top - 72, size=10.5,
+              colour=muted, max_width=text_w, rtl_align=True)
+
+    pdf.setFont("Helvetica", 8.5)
+    pdf.setFillColor(muted)
+    pdf.drawCentredString(
+        page_w / 2, margin - 8,
+        "CardioCare HIS - Cardiology Department - SBES150 student project")
+    pdf.showPage()
+    pdf.save()
+    return buf.getvalue()
+
+
+def _pdf_response(pdf_bytes, filename):
+    return Response(
+        pdf_bytes, mimetype="application/pdf",
+        headers={"Content-Disposition":
+                 f'attachment; filename="{filename}"'})
+
+
+def _ticket_data(appointment_id):
+    """Fetch a ticket with the HTML page's access rules.
+
+    Returns (appt, code, qr_payload), or a redirect Response when a
+    logged-out visitor has no valid QR token. Aborts 403/404 exactly
+    like the ticket page.
+    """
     token_ok = _qr_token_valid("ticket", appointment_id)
     appt = query_one(
         "SELECT a.*, p.FullName AS PatientName, d.FullName AS DoctorName,"
@@ -2451,13 +2778,11 @@ def appointment_ticket(appointment_id):
         f"Doctor: {appt['DoctorName']}\n"
         f"Date: {appt['ApptDate']} {appt['ApptTime']}\n"
         f"Service: {appt['ServiceName'] or 'Cardiology Consultation'}")
-    return render_template("ticket.html", appt=appt, code=code,
-                           qr_svg=_qr_svg(payload))
+    return appt, code, payload
 
 
-@app.route("/visits/<int:visit_id>/print")
-def visit_print(visit_id):
-    # Same QR-token access as the ticket (see appointment_ticket).
+def _visit_data(visit_id):
+    """Fetch a visit summary with the HTML page's access rules."""
     token_ok = _qr_token_valid("visit", visit_id)
     if not token_ok and current_user() is None:
         flash("Please log in first.", "warning")
@@ -2474,9 +2799,109 @@ def visit_print(visit_id):
         f"Patient: {visit['PatientName']}\n"
         f"Doctor: {visit['DoctorName']}\n"
         f"Date: {visit['VisitDate']}")
-    return render_template("visit_print.html", visit=visit, tests=tests,
-                           prescriptions=prescriptions, code=code,
-                           qr_svg=_qr_svg(payload))
+    return visit, tests, prescriptions, code, payload
+
+
+@app.route("/appointments/<int:appointment_id>/ticket.pdf")
+def appointment_ticket_pdf(appointment_id):
+    data = _ticket_data(appointment_id)
+    if not isinstance(data, tuple):
+        return data  # redirect to login
+    appt, code, payload = data
+    fields = [
+        (tr("Patient"), appt["PatientName"]),
+        (tr("Doctor"), appt["DoctorName"]),
+        (tr("Date"), appt["ApptDate"]),
+        (tr("Time"), appt["ApptTime"]),
+        (tr("Service"),
+         tr(appt["ServiceName"] or "Cardiology Consultation")),
+        (tr("Clinic room"), appt["ClinicRoom"] or "-"),
+        (tr("Status"), tr(appt["Status"])),
+        (tr("Reason"), appt["Reason"] or "-"),
+    ]
+    pdf = _make_card_pdf(
+        tr("Appointment Ticket"), tr("Cardiology Department"),
+        fields, [], payload, code,
+        tr("Please arrive 15 minutes early and bring this ticket "
+           "and your previous reports."))
+    return _pdf_response(pdf, f"ticket-{code}.pdf")
+
+
+@app.route("/visits/<int:visit_id>/print.pdf")
+def visit_print_pdf(visit_id):
+    data = _visit_data(visit_id)
+    if not isinstance(data, tuple):
+        return data  # redirect to login
+    visit, tests, prescriptions, code, payload = data
+    fields = [
+        (tr("Patient"), visit["PatientName"]),
+        (tr("Doctor"), visit["DoctorName"]),
+        (tr("Date"), visit["VisitDate"]),
+        (tr("Diagnosis"), visit["Diagnosis"] or "-"),
+        (tr("Blood Pressure"),
+         f"{visit['BPSystolic'] or '-'}/{visit['BPDiastolic'] or '-'} "
+         f"{tr('mmHg')}"),
+        (tr("Heart Rate"), f"{visit['HeartRate'] or '-'} {tr('bpm')}"),
+    ]
+    if visit["Notes"]:
+        fields.append((tr("Notes"), visit["Notes"]))
+    sections = [
+        (tr("Tests & Scans"),
+         [f"{tr(t['TestType'])} - {t['ResultSummary'] or tr('Pending')}"
+          for t in tests] or [tr("No tests for this visit.")]),
+        (tr("Prescriptions"),
+         [" ".join(str(x) for x in (
+             p["Medication"], p["Dosage"] or "", p["Frequency"] or "",
+             f"{p['DurationDays']} {tr('days')}"
+             if p["DurationDays"] else "") if x)
+          for p in prescriptions]
+         or [tr("No prescriptions for this visit.")]),
+    ]
+    pdf = _make_card_pdf(
+        tr("Visit Summary"), tr("Cardiology Department"),
+        fields, sections, payload, code,
+        tr("Keep this summary with your medical records."))
+    return _pdf_response(pdf, f"visit-summary-{code}.pdf")
+
+
+@app.route("/emergency-card.pdf")
+@login_required("patient")
+def emergency_card_pdf():
+    pid = current_user()["id"]
+    patient = query_one("SELECT * FROM PATIENT WHERE PatientID = ?", (pid,))
+    code = f"EMERGENCY-{pid:05d}-{patient['BloodType']}"
+    active = active_prescriptions(pid)
+    meds = ", ".join(
+        f"{p['Medication']} {p['Dosage'] or ''}".strip() for p in active)
+    payload = (
+        "CardioCare HIS - Emergency Card\n"
+        f"Name: {patient['FullName']}\n"
+        f"Blood type: {patient['BloodType'] or '-'}\n"
+        f"Allergies: {patient['Allergies'] or 'None recorded'}\n"
+        f"Conditions: {patient['Conditions'] or 'None recorded'}\n"
+        f"Medicines: {meds or 'None'}\n"
+        f"Emergency contact: {patient['EmergencyContactName'] or '-'} "
+        f"{patient['EmergencyContactPhone'] or ''}\n"
+        f"Code: {code}")
+    fields = [
+        (tr("Patient"), patient["FullName"]),
+        (tr("Age"), f"{calculate_age(patient['DateOfBirth'])}"
+                    f" - {tr(patient['Gender'])}"),
+        (tr("Allergies"), patient["Allergies"] or tr("None recorded")),
+        (tr("Conditions"), patient["Conditions"] or tr("None recorded")),
+        (tr("Current medicines"), meds or tr("None recorded")),
+        (tr("Emergency contact"),
+         " ".join(x for x in (patient["EmergencyContactName"],
+                              patient["EmergencyContactPhone"]) if x)
+         or tr("None recorded")),
+        (tr("Phone"), patient["Phone"] or "-"),
+    ]
+    pdf = _make_card_pdf(
+        tr("Emergency Card"), tr("Cardiology Department"),
+        fields, [], payload, code,
+        f"{tr('Emergency? Call')} 123",
+        highlight=(tr("Blood type"), patient["BloodType"] or "-"))
+    return _pdf_response(pdf, f"emergency-card-{code}.pdf")
 
 
 @app.route("/search")

@@ -1098,3 +1098,67 @@ main:has(> script:last-child) { padding-bottom: 2.5rem; }
   --bs-alert-border-color: var(--crimson-soft);
 }
 [data-bs-theme="dark"] .alert-info { --bs-alert-color: #f0aab6; }
+
+/* ============================================================
+   Mobile audit (~375px): everything must work as on laptop
+   ============================================================ */
+/* Anchored sections must not hide under the sticky navbar */
+section[id], [id] { scroll-margin-top: 5.5rem; }
+/* Long emails / codes / names wrap instead of overflowing */
+.card, .list-group-item, dd, .footer-contact li, .footer-team li {
+  overflow-wrap: break-word;
+}
+.ticket-code { overflow-wrap: anywhere; }
+
+@media (max-width: 991.98px) {
+  /* Collapsed menu: scroll inside itself instead of covering the
+     whole screen (patient menu is long, esp. in Arabic) */
+  .navbar-collapse {
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .75rem;
+  }
+  .app-navbar .nav-link { padding: .7rem .8rem !important; }
+}
+
+@media (max-width: 767.98px) {
+  /* 16px inputs stop iOS Safari auto-zooming on focus */
+  .form-control, .form-select, .form-control-sm, .form-select-sm,
+  textarea.form-control { font-size: 16px; }
+  /* Comfortable tap targets */
+  .btn { min-height: 44px; display: inline-flex; align-items: center;
+         justify-content: center; }
+  .btn-sm { min-height: 40px; }
+  .btn-theme-toggle { width: 2.75rem; height: 2.75rem; }
+  .lang-switch .btn { min-height: 40px; min-width: 3.4rem; }
+  .navbar-toggler { width: 2.75rem; height: 2.75rem; }
+  .form-check { padding-block: .35rem; }
+  .form-check-input { width: 1.35em; height: 1.35em; }
+  /* Medication dose tick: big, easy target */
+  .table .form-check-input[type="checkbox"] {
+    width: 1.8rem !important; height: 1.8rem !important; cursor: pointer;
+  }
+  /* Table action buttons wrap instead of squeezing */
+  .table td .btn { margin-bottom: .25rem; }
+  .table td form.d-flex { flex-wrap: wrap; }
+  .table td .form-select { min-width: 7.5rem; }
+  /* Readable hero / headings */
+  .hero .lead, .page-hero .lead { font-size: 1.05rem; }
+  .display-6 { font-size: 1.9rem; }
+  /* Ticket code fits beside/under the QR on narrow screens */
+  .ticket-code { font-size: .95rem; letter-spacing: .05em; }
+  .ticket-stub { gap: 1rem !important; }
+  /* Emergency card definition list */
+  #walletCard dd { overflow-wrap: anywhere; }
+  /* Back-to-top: smaller, clear of phone home indicator */
+  .back-to-top {
+    width: 2.75rem; height: 2.75rem;
+    right: .9rem; bottom: calc(.9rem + env(safe-area-inset-bottom));
+  }
+  html[dir="rtl"] .back-to-top { right: auto; left: .9rem; }
+  /* Modals (if any) keep a margin from screen edges */
+  .modal-dialog { margin: .75rem; }
+  /* Date picker in medication header must not overflow */
+  input[type="date"].form-control-sm { max-width: 10.5rem; }
+}

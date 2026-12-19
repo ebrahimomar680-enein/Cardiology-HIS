@@ -50,9 +50,12 @@
           </div>
         </div>
       </div>
-      <button type="button" class="btn btn-crimson mt-3 no-print" onclick="window.print()">
-        <i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}
-      </button>
+      <div class="d-flex flex-wrap gap-2 mt-3 no-print">
+        <a class="btn btn-crimson" href="{{ url_for('emergency_card_pdf') }}"><i class="bi bi-file-earmark-pdf me-1"></i>{{ tr('Download PDF') }}</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}
+        </button>
+      </div>
     </div>
 
     <div class="col-lg-6 no-print">
