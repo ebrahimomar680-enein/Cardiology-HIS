@@ -43,8 +43,8 @@
           <label class="form-label fw-semibold d-block">{{ tr('Working days') }} <span class="text-muted fw-normal">{{ tr('(doctors)') }}</span></label>
           {% for day in weekdays %}
           <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" name="workdays" value="{{ tr(day) }}" id="wd-{{ tr(day) }}">
-            <label class="form-check-label" for="wd-{{ tr(day) }}">{{ tr(day) }}</label>
+            <input class="form-check-input" type="checkbox" name="workdays" value="{{ day }}" id="wd-{{ day }}">
+            <label class="form-check-label" for="wd-{{ day }}">{{ tr(day) }}</label>
           </div>
           {% endfor %}
         </div>

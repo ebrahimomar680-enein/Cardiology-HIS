@@ -11,11 +11,11 @@
 <label class="form-label">{{ tr('Systolic (upper number)') }}</label><input type="number" name="systolic" class="form-control mb-2" placeholder="120" required>
 <label class="form-label">{{ tr('Diastolic (lower number)') }}</label><input type="number" name="diastolic" class="form-control mb-2" placeholder="80" required>
 <label class="form-label">{{ tr('Heart Rate (bpm)') }}</label><input type="number" name="heart_rate" class="form-control mb-2" placeholder="72">
-<label class="form-label">{{ tr('Notes') }}</label><input type="text" name="note" class="form-control mb-3">
+<label class="form-label">{{ tr('Notes') }}</label><input type="text" name="note" class="form-control mb-3" placeholder="{{ tr('e.g. Chest pain, follow-up, routine check-up') }}">
 <button class="btn btn-crimson w-100">{{ tr('Save reading') }}</button></form>
 </div></div></div>
 <div class="col-lg-8">
-<div class="card shadow-sm mb-4"><div class="card-body"><canvas id="bpChart" height="160"></canvas></div></div>
+<div class="card shadow-sm mb-4"><div class="card-body"><div class="chart-box"><canvas id="bpChart"></canvas></div></div></div>
 <div class="card shadow-sm"><div class="card-body"><h2 class="h5 fw-bold">{{ tr('My readings') }}</h2>
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ tr('Date') }}</th><th>{{ tr('Blood Pressure') }}</th><th>{{ tr('Heart Rate') }}</th><th>{{ tr('Status') }}</th></tr></thead><tbody>
 {% for r in readings|reverse %}
@@ -28,10 +28,28 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
+  /* Chart.js colours follow the light/dark theme, incl. live toggling. */
+  function cardioChartTheme() {
+    var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    Chart.defaults.color = dark ? '#c9ccd3' : '#4a4f57';
+    Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.13)' : 'rgba(38,41,47,.10)';
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    if (Chart.defaults.elements && Chart.defaults.elements.arc) {
+      Chart.defaults.elements.arc.borderColor = dark ? '#1f2229' : '#ffffff';
+    }
+  }
+  cardioChartTheme();
+  function cardioWatchTheme(ids) {
+    new MutationObserver(function () {
+      cardioChartTheme();
+      ids.forEach(function (id) { var c = Chart.getChart(id); if (c) { c.update(); } });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+  }
 new Chart(document.getElementById('bpChart'), {type:'line', data:{labels:{{ chart_labels|tojson }}, datasets:[
-{label:{{ tr('Systolic')|tojson }}, data:{{ chart_systolic|tojson }}, borderColor:'#8E2434', tension:.3},
-{label:{{ tr('Diastolic')|tojson }}, data:{{ chart_diastolic|tojson }}, borderColor:'#c99a3c', tension:.3},
+{label:{{ tr('Systolic')|tojson }}, data:{{ chart_systolic|tojson }}, borderColor:'#B03A4C', tension:.3},
+{label:{{ tr('Diastolic')|tojson }}, data:{{ chart_diastolic|tojson }}, borderColor:'#C08A2D', tension:.3},
 {label:{{ tr('Heart Rate')|tojson }}, data:{{ chart_hr|tojson }}, borderColor:'#2e9e62', tension:.3}]},
-options:{responsive:true, scales:{y:{beginAtZero:false}}}});
+options:{responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:false}}}});
+cardioWatchTheme(['bpChart']);
 </script>
 {% endblock %}

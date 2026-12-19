@@ -806,7 +806,10 @@ def patient_prescriptions(pid):
 def prescription_window(prescription):
     """(start_date, end_date) of a prescription course (inclusive)."""
     start = date.fromisoformat(str(prescription["VisitDate"]))
-    duration = prescription["DurationDays"] or 30
+    try:
+        duration = int(prescription["DurationDays"] or 30)
+    except (ValueError, TypeError):
+        duration = 30
     return start, start + timedelta(days=max(duration, 1) - 1)
 
 
@@ -950,7 +953,10 @@ def email_already_used(email):
 
 def calculate_age(date_of_birth):
     """Age is a derived attribute: computed, never stored."""
-    dob = date.fromisoformat(str(date_of_birth))
+    try:
+        dob = date.fromisoformat(str(date_of_birth))
+    except (ValueError, TypeError):
+        return 0
     today = date.today()
     return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
@@ -1049,6 +1055,9 @@ def services():
 @app.route("/services/<int:service_id>/favourite", methods=["POST"])
 @login_required("patient")
 def toggle_favourite(service_id):
+    if not query_one("SELECT 1 FROM SERVICE WHERE ServiceID = ?",
+                     (service_id,)):
+        abort(404)
     patient_id = current_user()["id"]
     existing = query_one(
         "SELECT 1 FROM FAVOURITE WHERE PatientID = ? AND ServiceID = ?",
@@ -1127,11 +1136,24 @@ def register():
                 execute("INSERT INTO DOCTOR_WORKDAY VALUES (?, ?)",
                         (cursor.lastrowid, day))
         else:
+            dob_raw = request.form.get("date_of_birth", "")
+            gender = request.form.get("gender", "")
+            blood = request.form.get("blood_type", "")
+            try:
+                dob = date.fromisoformat(dob_raw)
+                valid = dob < date.today() and gender in ("Male", "Female") \
+                    and blood in BLOOD_TYPES
+            except ValueError:
+                valid = False
+            if not valid:
+                flash("Please enter a valid date of birth, gender and "
+                      "blood type.", "danger")
+                return render_template("register.html", weekdays=WEEKDAYS,
+                                       blood_types=BLOOD_TYPES)
             execute(
                 "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
                 " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (name, request.form["date_of_birth"], request.form["gender"],
-                 request.form["blood_type"], phone, email, hashed))
+                (name, dob_raw, gender, blood, phone, email, hashed))
         flash("Account created. You can now log in.", "success")
         return redirect(url_for("login"))
     return render_template("register.html", weekdays=WEEKDAYS,
@@ -1259,14 +1281,19 @@ def patient_dashboard():
                            waiting=waiting, health_tip=daily_health_tip())
 
 
-def _booking_error(doctor_id, appt_date):
+def _booking_error(doctor_id, appt_date, appt_time=None):
     """Return an error message if the slot breaks a booking rule."""
+    if not query_one("SELECT 1 FROM DOCTOR WHERE DoctorID = ?",
+                     (doctor_id,)):
+        return "Please choose a valid doctor."
     try:
         chosen = date.fromisoformat(appt_date)
     except (ValueError, TypeError):
         return "Please choose a valid date."
     if chosen < date.today():
         return "Please choose a date in the future."
+    if appt_time is not None and appt_time not in TIME_SLOTS:
+        return "Please choose a valid appointment time."
     weekday = chosen.strftime("%A")
     if not query_one("SELECT 1 FROM DOCTOR_WORKDAY"
                      " WHERE DoctorID = ? AND WorkDay = ?",
@@ -1288,7 +1315,11 @@ def book_appointment():
         appt_date = request.form["appt_date"]
         appt_time = request.form["appt_time"]
         reason = request.form.get("reason", "").strip()
-        error = _booking_error(doctor_id, appt_date)
+        if service_id and not query_one(
+                "SELECT 1 FROM SERVICE WHERE ServiceID = ? AND IsActive = 1",
+                (service_id,)):
+            service_id = None
+        error = _booking_error(doctor_id, appt_date, appt_time)
         if error:
             flash(error, "danger")
         else:
@@ -1388,7 +1419,7 @@ def reschedule_appointment(appointment_id):
     if request.method == "POST":
         new_date = request.form["appt_date"]
         new_time = request.form["appt_time"]
-        error = _booking_error(appointment["DoctorID"], new_date)
+        error = _booking_error(appointment["DoctorID"], new_date, new_time)
         if error:
             flash(error, "danger")
         else:
@@ -1559,10 +1590,21 @@ def emergency_card():
         return redirect(url_for("emergency_card"))
     patient = query_one("SELECT * FROM PATIENT WHERE PatientID = ?", (pid,))
     code = f"EMERGENCY-{pid:05d}-{patient['BloodType']}"
+    meds = ", ".join(p["Medication"] for p in active_prescriptions(pid))
+    payload = (
+        "CardioCare HIS - Emergency Card\n"
+        f"Name: {patient['FullName']}\n"
+        f"Blood type: {patient['BloodType'] or '-'}\n"
+        f"Allergies: {patient['Allergies'] or 'None recorded'}\n"
+        f"Conditions: {patient['Conditions'] or 'None recorded'}\n"
+        f"Medicines: {meds or 'None'}\n"
+        f"Emergency contact: {patient['EmergencyContactName'] or '-'} "
+        f"{patient['EmergencyContactPhone'] or ''}\n"
+        f"Code: {code}")
     return render_template(
         "emergency_card.html", patient=patient,
         age=calculate_age(patient["DateOfBirth"]), code=code,
-        qr_svg=_qr_svg(code),
+        qr_svg=_qr_svg(payload),
         active=active_prescriptions(pid))
 
 
@@ -1764,14 +1806,31 @@ def create_visit(appointment_id):
     if existing:  # RESULTS_IN is 1:1
         return redirect(url_for("visit_detail", visit_id=existing["VisitID"]))
     if request.method == "POST":
+        diagnosis = request.form.get("diagnosis", "").strip()
+        def _vital(name, lo, hi):
+            raw = request.form.get(name, "").strip()
+            if not raw:
+                return None
+            value = int(raw)
+            if not lo <= value <= hi:
+                raise ValueError(name)
+            return value
+        try:
+            bp_sys = _vital("bp_systolic", 50, 300)
+            bp_dia = _vital("bp_diastolic", 30, 200)
+            heart = _vital("heart_rate", 20, 250)
+        except ValueError:
+            flash("Please enter valid vital signs.", "danger")
+            return render_template("create_visit.html",
+                                   appointment=appointment)
+        if not diagnosis:
+            flash("Please enter a diagnosis.", "danger")
+            return render_template("create_visit.html",
+                                   appointment=appointment)
         cursor = execute(
             "INSERT INTO VISIT (VisitDate, Diagnosis, BPSystolic, BPDiastolic,"
             " HeartRate, Notes, AppointmentID) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (date.today().isoformat(),
-             request.form.get("diagnosis", "").strip(),
-             request.form.get("bp_systolic") or None,
-             request.form.get("bp_diastolic") or None,
-             request.form.get("heart_rate") or None,
+            (date.today().isoformat(), diagnosis, bp_sys, bp_dia, heart,
              request.form.get("notes", "").strip(), appointment_id))
         execute("UPDATE APPOINTMENT SET Status = 'Completed',"
                 " QueueStatus = 'Done' WHERE AppointmentID = ?",
@@ -1831,20 +1890,31 @@ def add_test(visit_id):
         os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
         uploaded.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
         scan_path = f"uploads/{filename}"
+    test_type = request.form.get("test_type", "").strip()
     order_date = request.form.get("order_date") or date.today().isoformat()
     result_date = request.form.get("result_date") or None
+    try:
+        date.fromisoformat(order_date)
+        if result_date:
+            date.fromisoformat(result_date)
+    except ValueError:
+        flash("Please enter valid dates.", "danger")
+        return redirect(url_for("visit_detail", visit_id=visit_id))
+    if not test_type:
+        flash("Please enter the test type.", "danger")
+        return redirect(url_for("visit_detail", visit_id=visit_id))
     try:
         execute(
             "INSERT INTO TEST (TestType, OrderDate, ResultDate, ResultSummary,"
             " ScanFilePath, VisitID) VALUES (?, ?, ?, ?, ?, ?)",
-            (request.form["test_type"].strip(), order_date, result_date,
+            (test_type, order_date, result_date,
              request.form.get("result_summary", "").strip(), scan_path, visit_id))
     except DB_INTEGRITY_ERRORS:
         flash("Result date cannot be before the order date.", "danger")
         return redirect(url_for("visit_detail", visit_id=visit_id))
     visit_row = get_visit_or_404(visit_id)
     notify("patient", visit_row["PatientID"], "Test result ready",
-           request.form["test_type"].strip(), f"/visits/{visit_id}")
+           test_type, f"/visits/{visit_id}")
     flash("Test added.", "success")
     return redirect(url_for("visit_detail", visit_id=visit_id))
 
@@ -1853,13 +1923,24 @@ def add_test(visit_id):
 @login_required("doctor")
 def add_prescription(visit_id):
     get_visit_or_404(visit_id)
+    medication = request.form.get("medication", "").strip()
+    try:
+        duration = int(request.form.get("duration_days") or 30)
+        if not 1 <= duration <= 365:
+            raise ValueError
+    except ValueError:
+        flash("Please enter a valid duration in days.", "danger")
+        return redirect(url_for("visit_detail", visit_id=visit_id))
+    if not medication:
+        flash("Please enter the medication name.", "danger")
+        return redirect(url_for("visit_detail", visit_id=visit_id))
     execute(
         "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency, DurationDays,"
         " VisitID) VALUES (?, ?, ?, ?, ?)",
-        (request.form["medication"].strip(),
+        (medication,
          request.form.get("dosage", "").strip(),
          request.form.get("frequency", "").strip(),
-         request.form.get("duration_days") or None, visit_id))
+         duration, visit_id))
     flash("Prescription added.", "success")
     return redirect(url_for("visit_detail", visit_id=visit_id))
 
@@ -2138,6 +2219,16 @@ def page_not_found(error):
     return render_template("404.html"), 404
 
 
+@app.errorhandler(403)
+def forbidden(error):
+    return render_template("404.html"), 403
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    return render_template("404.html"), 400
+
+
 
 # ----------------------------------------------------------------------
 # 9. Inside features: risk calculator, health tracker, notifications,
@@ -2153,6 +2244,10 @@ def risk_calculator():
             systolic = int(request.form["systolic"])
             cholesterol = int(request.form["cholesterol"])
         except (ValueError, KeyError):
+            flash("Please enter valid numbers.", "danger")
+            return redirect(url_for("risk_calculator"))
+        if not (1 <= age <= 120 and 50 <= systolic <= 300
+                and 50 <= cholesterol <= 600):
             flash("Please enter valid numbers.", "danger")
             return redirect(url_for("risk_calculator"))
         # Simple transparent points model, easy to explain in the viva.
@@ -2194,15 +2289,19 @@ def health_tracker():
     pid = current_user()["id"]
     if request.method == "POST":
         try:
+            systolic = int(request.form["systolic"])
+            diastolic = int(request.form["diastolic"])
+            heart = request.form.get("heart_rate") or None
+            heart = int(heart) if heart else None
+            if not (50 <= systolic <= 300 and 30 <= diastolic <= 200
+                    and (heart is None or 20 <= heart <= 250)):
+                raise ValueError("range")
             execute(
                 "INSERT INTO HEALTH_READING (PatientID, ReadingDate,"
                 " BPSystolic, BPDiastolic, HeartRate, Note)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (pid, request.form.get("reading_date")
-                 or date.today().isoformat(),
-                 int(request.form["systolic"]),
-                 int(request.form["diastolic"]),
-                 request.form.get("heart_rate") or None,
+                 or date.today().isoformat(), systolic, diastolic, heart,
                  request.form.get("note", "").strip()))
             flash("Reading saved.", "success")
         except (ValueError, KeyError):
@@ -2252,31 +2351,39 @@ def notifications():
     return render_template("notifications.html", items=items)
 
 
-def _qr_svg(code):
-    """Styled QR-like code block generated from the ticket code hash.
-    (No extra library needed; the printed code text is the reference.)"""
-    import hashlib
-    digest = hashlib.sha256(code.encode()).digest()
-    cells = []
-    size = 21
-    bits = []
-    for byte in digest:
-        bits.extend((byte >> i) & 1 for i in range(8))
-    for y in range(size):
-        for x in range(size):
-            corner = (x < 7 and y < 7) or (x >= size - 7 and y < 7) \
-                or (x < 7 and y >= size - 7)
-            if corner:
-                cx = x if x < 7 else x - (size - 7)
-                cy = y if y < 7 else y - (size - 7)
-                on = cx in (0, 6) or cy in (0, 6) or (2 <= cx <= 4 and 2 <= cy <= 4)
-            else:
-                on = bits[(y * size + x) % len(bits)]
-            if on:
-                cells.append(f'<rect x="{x}" y="{y}" width="1" height="1"/>')
-    return (f'<svg viewBox="0 0 {size} {size}" width="150" height="150" '
-            f'fill="#23272e" role="img" aria-label="QR code">'
-            + "".join(cells) + "</svg>")
+def _qr_svg(payload):
+    """Real, scannable QR code as inline SVG (black on white, quiet zone).
+
+    Uses the pure-Python `qrcode` library with its SVG image factory, so
+    no Pillow is needed. The payload is meaningful text/URL that any phone
+    camera can scan and read.
+    """
+    import io
+
+    import qrcode
+    import qrcode.image.svg
+
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        border=2,  # quiet zone around the code
+    )
+    qr.add_data(payload)
+    qr.make(fit=True)
+    img = qr.make_image(
+        image_factory=qrcode.image.svg.SvgPathImage)
+    buf = io.BytesIO()
+    img.save(buf)
+    svg = buf.getvalue().decode("utf-8")
+    # Strip XML declaration; keep a clean inline <svg> sized for the card.
+    svg = svg[svg.index("<svg"):]
+    import re
+    svg = re.sub(r'\s(width|height)="[^"]*"', "", svg, count=2)
+    svg = svg.replace("<svg ", '<svg width="170" height="170" '
+                      'role="img" aria-label="QR code" ', 1)
+    # SvgPathImage draws black modules on transparent; add white backdrop.
+    svg = svg.replace(">", '><rect width="100%" height="100%" '
+                      'fill="#ffffff"/>', 1)
+    return svg
 
 
 @app.route("/appointments/<int:appointment_id>/ticket")
@@ -2297,8 +2404,16 @@ def appointment_ticket(appointment_id):
             or (user["role"] == "doctor" and user["id"] == appt["DoctorID"])):
         abort(403)
     code = f"CARDIO-{appointment_id:05d}-{appt['ApptDate']}"
+    base = os.environ.get("BASE_URL", "https://cardiology-his.vercel.app")
+    payload = (
+        f"{base}/appointments/{appointment_id}/ticket\n"
+        f"Ticket: {code}\n"
+        f"Patient: {appt['PatientName']}\n"
+        f"Doctor: Dr. {appt['DoctorName']}\n"
+        f"Date: {appt['ApptDate']} {appt['ApptTime']}\n"
+        f"Service: {appt['ServiceName'] or 'Cardiology Consultation'}")
     return render_template("ticket.html", appt=appt, code=code,
-                           qr_svg=_qr_svg(code))
+                           qr_svg=_qr_svg(payload))
 
 
 @app.route("/visits/<int:visit_id>/print")
@@ -2309,9 +2424,16 @@ def visit_print(visit_id):
     prescriptions = query(
         "SELECT * FROM PRESCRIPTION WHERE VisitID = ?", (visit_id,))
     code = f"VISIT-{visit_id:05d}-{visit['VisitDate']}"
+    base = os.environ.get("BASE_URL", "https://cardiology-his.vercel.app")
+    payload = (
+        f"{base}/visits/{visit_id}/print\n"
+        f"Visit summary: {code}\n"
+        f"Patient: {visit['PatientName']}\n"
+        f"Doctor: Dr. {visit['DoctorName']}\n"
+        f"Date: {visit['VisitDate']}")
     return render_template("visit_print.html", visit=visit, tests=tests,
                            prescriptions=prescriptions, code=code,
-                           qr_svg=_qr_svg(code))
+                           qr_svg=_qr_svg(payload))
 
 
 @app.route("/search")
@@ -2382,10 +2504,22 @@ def doctor_queue_update(appointment_id, status):
 
 
 @app.route("/uploads/<path:filename>")
+@login_required()
 def uploaded_file(filename):
-    """Serve an uploaded scan (works locally and from /tmp on Vercel)."""
-    return send_from_directory(app.config["UPLOAD_FOLDER"],
-                               os.path.basename(filename))
+    """Serve an uploaded scan to its owner/doctor/admin only."""
+    name = os.path.basename(filename)
+    row = query_one(
+        "SELECT a.PatientID, a.DoctorID FROM TEST t"
+        " JOIN VISIT v ON v.VisitID = t.VisitID"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " WHERE t.ScanFilePath = ?", (f"uploads/{name}",))
+    user = current_user()
+    if row is not None and not (
+            user["role"] == "admin"
+            or (user["role"] == "patient" and user["id"] == row["PatientID"])
+            or (user["role"] == "doctor" and user["id"] == row["DoctorID"])):
+        abort(403)
+    return send_from_directory(app.config["UPLOAD_FOLDER"], name)
 
 
 if IS_VERCEL:

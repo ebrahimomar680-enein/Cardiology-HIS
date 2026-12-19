@@ -48,31 +48,31 @@
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments by Status') }}</div>
-      <div class="card-body"><canvas id="statusChart" height="220"></canvas></div>
+      <div class="card-body"><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Day') }}</div>
-      <div class="card-body"><canvas id="dayChart" height="220"></canvas></div>
+      <div class="card-body"><div class="chart-box"><canvas id="dayChart"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Doctor') }}</div>
-      <div class="card-body"><canvas id="doctorChart" height="220"></canvas></div>
+      <div class="card-body"><div class="chart-box"><canvas id="doctorChart"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Revenue per Month (EGP)') }}</div>
-      <div class="card-body"><canvas id="revenueChart" height="220"></canvas></div>
+      <div class="card-body"><div class="chart-box"><canvas id="revenueChart"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('New Patients per Month') }}</div>
-      <div class="card-body"><canvas id="growthChart" height="220"></canvas></div>
+      <div class="card-body"><div class="chart-box"><canvas id="growthChart"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
@@ -99,7 +99,7 @@
   <div class="col-lg-4">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Doctor') }}</div>
-      <table class="table table-hover align-middle mb-0">
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
         <thead><tr><th>{{ tr('Doctor') }}</th><th class="text-end">{{ tr('Appointments') }}</th></tr></thead>
         <tbody>
         {% for r in appointments_per_doctor %}
@@ -109,13 +109,13 @@
           <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Tests per Type') }}</div>
-      <table class="table table-hover align-middle mb-0">
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
         <thead><tr><th>{{ tr('Test Type') }}</th><th class="text-end">{{ tr('Count') }}</th></tr></thead>
         <tbody>
         {% for r in tests_per_type %}
@@ -125,13 +125,13 @@
           <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Payments per Month') }}</div>
-      <table class="table table-hover align-middle mb-0">
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
         <thead><tr><th>{{ tr('Month') }}</th><th class="text-end">{{ tr('Total (EGP)') }}</th></tr></thead>
         <tbody>
         {% for r in payments_per_month %}
@@ -141,7 +141,7 @@
           <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
   </div>
 </div>
@@ -169,7 +169,24 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-  var palette = ['#8E2434', '#C0392B', '#E57373', '#5D1622', '#B76E79', '#7B241C', '#D98880', '#922B21'];
+  /* Chart.js colours follow the light/dark theme, incl. live toggling. */
+  function cardioChartTheme() {
+    var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    Chart.defaults.color = dark ? '#c9ccd3' : '#4a4f57';
+    Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.13)' : 'rgba(38,41,47,.10)';
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    if (Chart.defaults.elements && Chart.defaults.elements.arc) {
+      Chart.defaults.elements.arc.borderColor = dark ? '#1f2229' : '#ffffff';
+    }
+  }
+  cardioChartTheme();
+  function cardioWatchTheme(ids) {
+    new MutationObserver(function () {
+      cardioChartTheme();
+      ids.forEach(function (id) { var c = Chart.getChart(id); if (c) { c.update(); } });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+  }
+  var palette = ['#B03A4C', '#C0392B', '#E57373', '#C99A3C', '#B76E79', '#2E9E62', '#D98880', '#922B21'];
   var statusLabels = {{ chart_data.status_labels | tojson }};
   var statusValues = {{ chart_data.status_values | tojson }};
   var dayLabels = {{ chart_data.day_labels | tojson }};
@@ -184,28 +201,29 @@
   new Chart(document.getElementById('statusChart'), {
     type: 'doughnut',
     data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: palette }] },
-    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
   });
   new Chart(document.getElementById('dayChart'), {
     type: 'bar',
-    data: { labels: dayLabels, datasets: [{ label: {{ tr('Appointments')|tojson }}, data: dayValues, backgroundColor: '#8E2434' }] },
-    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    data: { labels: dayLabels, datasets: [{ label: {{ tr('Appointments')|tojson }}, data: dayValues, backgroundColor: '#B03A4C' }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
   new Chart(document.getElementById('doctorChart'), {
     type: 'bar',
     data: { labels: doctorLabels, datasets: [{ label: {{ tr('Appointments')|tojson }}, data: doctorValues, backgroundColor: palette }] },
-    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
   new Chart(document.getElementById('revenueChart'), {
     type: 'line',
     data: { labels: revenueLabels, datasets: [{ label: {{ tr('Revenue (EGP)')|tojson }}, data: revenueValues,
-            borderColor: '#8E2434', backgroundColor: 'rgba(142, 36, 52, 0.15)', fill: true, tension: 0.3 }] },
-    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+            borderColor: '#B03A4C', backgroundColor: 'rgba(176, 58, 76, 0.16)', fill: true, tension: 0.3 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
   });
   new Chart(document.getElementById('growthChart'), {
     type: 'bar',
     data: { labels: growthLabels, datasets: [{ label: {{ tr('New Patients')|tojson }}, data: growthValues, backgroundColor: '#2e9e62' }] },
-    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
+  cardioWatchTheme(['statusChart','dayChart','doctorChart','revenueChart','growthChart']);
 </script>
 {% endblock %}

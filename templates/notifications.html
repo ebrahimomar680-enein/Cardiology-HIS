@@ -9,6 +9,6 @@
 <i class="bi bi-bell-fill me-2" style="color:#8E2434;"></i>{{ tr(n.Title) }}
 {% if n.Body %}<div class="small text-muted">{{ n.Body }}</div>{% endif %}
 <div class="small text-muted">{{ n.CreatedAt }}</div></a>
-{% else %}<div class="list-group-item text-muted">{{ tr('No notifications yet.') }}</div>{% endfor %}
+{% else %}<div class="empty-state"><div class="empty-icon" aria-hidden="true"><i class="bi bi-bell-slash"></i></div><p class="text-muted mb-0">{{ tr('No notifications yet.') }}</p></div>{% endfor %}
 </div></div></div>
 {% endblock %}

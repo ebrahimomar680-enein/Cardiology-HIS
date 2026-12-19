@@ -73,11 +73,11 @@
             <form method="post" action="{{ url_for('admin_edit_service', service_id=s.ServiceID) }}" class="row g-2 align-items-end p-2">
               <div class="col-md-3">
                 <label class="form-label small fw-semibold">{{ tr('Name') }}</label>
-                <input type="text" name="name" class="form-control form-control-sm" value="{{ tr(s.Name) }}" required>
+                <input type="text" name="name" class="form-control form-control-sm" value="{{ s.Name }}" required>
               </div>
               <div class="col-md-2">
                 <label class="form-label small fw-semibold">{{ tr('Category') }}</label>
-                <input type="text" name="category" class="form-control form-control-sm" value="{{ tr(s.Category) }}" list="category-list" required>
+                <input type="text" name="category" class="form-control form-control-sm" value="{{ s.Category }}" list="category-list" required>
               </div>
               <div class="col-md-2">
                 <label class="form-label small fw-semibold">{{ tr('Price (EGP)') }}</label>
@@ -95,7 +95,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-semibold">{{ tr('Description') }}</label>
-                <textarea name="description" class="form-control form-control-sm" rows="2">{{ tr(s.Description or '') }}</textarea>
+                <textarea name="description" class="form-control form-control-sm" rows="2">{{ s.Description or '' }}</textarea>
               </div>
               <div class="col-md-4">
                 <label class="form-label small fw-semibold">{{ tr('Preparation') }}</label>

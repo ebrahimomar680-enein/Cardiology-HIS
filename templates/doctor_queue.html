@@ -16,6 +16,6 @@
 <form method="post" action="{{ url_for('doctor_queue_update', appointment_id=a.AppointmentID, status='done') }}"><button class="btn btn-sm btn-outline-success">{{ tr('Done') }}</button></form>
 <a class="btn btn-sm btn-crimson" href="{{ url_for('create_visit', appointment_id=a.AppointmentID) }}">{{ tr('Record Visit') }}</a>
 </span></div>
-{% else %}<div class="list-group-item text-muted">{{ tr('No appointments today.') }}</div>{% endfor %}
+{% else %}<div class="empty-state"><div class="empty-icon" aria-hidden="true"><i class="bi bi-list-ol"></i></div><p class="text-muted mb-0">{{ tr('No appointments today.') }}</p></div>{% endfor %}
 </div>
 {% endblock %}

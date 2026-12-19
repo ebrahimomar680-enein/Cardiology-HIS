@@ -6,6 +6,15 @@ here when Arabic is chosen; text that is not in this dictionary
 """
 
 AR = {
+    'Please enter a valid date of birth, gender and blood type.': 'من فضلك أدخل تاريخ ميلاد ونوعًا وفصيلة دم صحيحة.',
+    'Please choose a valid doctor.': 'من فضلك اختر طبيبًا صحيحًا.',
+    'Please choose a valid appointment time.': 'من فضلك اختر وقت موعد صحيحًا.',
+    'Please enter valid vital signs.': 'من فضلك أدخل علامات حيوية صحيحة.',
+    'Please enter a diagnosis.': 'من فضلك أدخل التشخيص.',
+    'Please enter valid dates.': 'من فضلك أدخل تواريخ صحيحة.',
+    'Please enter the test type.': 'من فضلك أدخل نوع الفحص.',
+    'Please enter a valid duration in days.': 'من فضلك أدخل مدة صحيحة بالأيام.',
+    'Please enter the medication name.': 'من فضلك أدخل اسم الدواء.',
     '&middot; Age': '· العمر',
     '&middot; Blood type': '· فصيلة الدم',
     '&middot; Clinic room': '· غرفة العيادة',

@@ -1,25 +1,84 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('Appointment Ticket') }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-7">
-<div class="card shadow print-area" style="border-top:6px solid #8E2434;"><div class="card-body p-4">
-<div class="d-flex justify-content-between align-items-start">
-<div><h1 class="h4 fw-bold" style="color:#8E2434;">CardioCare HIS</h1>
-<div class="text-muted">{{ tr('Appointment Ticket') }}</div></div>
-<div class="text-center">{{ qr_svg|safe }}<div class="small fw-semibold">{{ code }}</div></div></div>
-<hr>
-<div class="row g-3">
-<div class="col-6"><div class="small text-muted">{{ tr('Patient') }}</div><div class="fw-semibold">{{ appt.PatientName }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Doctor') }}</div><div class="fw-semibold">{{ tr('Dr.') }} {{ appt.DoctorName }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Date') }}</div><div class="fw-semibold">{{ appt.ApptDate }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Time') }}</div><div class="fw-semibold">{{ appt.ApptTime }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Service') }}</div><div class="fw-semibold">{{ tr(appt.ServiceName or 'Cardiology Consultation') }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Clinic room') }}</div><div class="fw-semibold">{{ appt.ClinicRoom or '—' }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Status') }}</div><div class="fw-semibold">{{ tr(appt.Status) }}</div></div>
-<div class="col-6"><div class="small text-muted">{{ tr('Reason') }}</div><div class="fw-semibold">{{ appt.Reason or '—' }}</div></div>
+<div class="row justify-content-center"><div class="col-lg-7 col-md-9">
+<div class="card shadow print-area print-card ticket-card" data-bs-theme="light">
+
+  <!-- Crimson header band -->
+  <div class="print-head d-flex flex-wrap align-items-center gap-3">
+    <span class="print-head-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>
+    <div class="flex-grow-1">
+      <h1 class="h4 fw-bold mb-0">CardioCare <span style="color:#e8c47c;">HIS</span></h1>
+      <div class="print-head-sub small">{{ tr('Cardiology Department') }}</div>
+    </div>
+    <span class="print-head-pill"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>{{ tr('Appointment Ticket') }}</span>
+  </div>
+
+  <!-- Details -->
+  <div class="ticket-body">
+    <svg class="ticket-watermark" viewBox="0 0 600 120" aria-hidden="true" focusable="false">
+      <path d="M0 65 H150 L166 65 L176 42 L188 88 L198 65 H330 L346 65 L356 30 L370 98 L380 65 H600"/>
+    </svg>
+    <div class="row g-4">
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Patient') }}</div>
+        <div class="ticket-value" dir="auto">{{ appt.PatientName }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-person-vcard-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Doctor') }}</div>
+        <div class="ticket-value" dir="auto">{{ tr('Dr.') }} {{ appt.DoctorName }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-calendar-heart-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Date') }}</div>
+        <div class="ticket-value" dir="ltr">{{ appt.ApptDate }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-clock-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Time') }}</div>
+        <div class="ticket-value" dir="ltr">{{ appt.ApptTime }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Service') }}</div>
+        <div class="ticket-value">{{ tr(appt.ServiceName or 'Cardiology Consultation') }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-door-open-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Clinic room') }}</div>
+        <div class="ticket-value" dir="auto">{{ appt.ClinicRoom or '—' }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span>
+        <div><div class="ticket-label">{{ tr('Status') }}</div>
+        <div class="ticket-value">{{ tr(appt.Status) }}</div></div>
+      </div>
+      <div class="col-sm-6 ticket-detail">
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-journal-medical"></i></span>
+        <div><div class="ticket-label">{{ tr('Reason') }}</div>
+        <div class="ticket-value" dir="auto">{{ appt.Reason or '—' }}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Perforated stub: QR + ticket code -->
+  <div class="ticket-perforation" aria-hidden="true"></div>
+  <div class="ticket-stub d-flex flex-wrap align-items-center gap-4">
+    <div class="text-center">
+      <div class="qr-box">{{ qr_svg|safe }}</div>
+    </div>
+    <div class="flex-grow-1">
+      <div class="ticket-label">{{ tr('Card code') }}</div>
+      <div class="ticket-code" dir="ltr">{{ code }}</div>
+      <p class="ticket-footnote mb-0 mt-2">
+        <i class="bi bi-info-circle-fill me-1" style="color:#8e2434;" aria-hidden="true"></i>{{ tr('Please arrive 15 minutes early and bring this ticket and your previous reports.') }}
+      </p>
+    </div>
+  </div>
+
 </div>
-<p class="small text-muted mt-3">{{ tr('Please arrive 15 minutes early and bring this ticket and your previous reports.') }}</p>
-</div></div>
 <button class="btn btn-crimson mt-3 d-print-none" onclick="window.print()"><i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}</button>
 </div></div>
 {% endblock %}

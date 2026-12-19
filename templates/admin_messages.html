@@ -30,6 +30,6 @@
   {% endfor %}
 </div>
 {% else %}
-<div class="card shadow-sm"><div class="card-body text-center text-muted py-5">{{ tr('No messages yet.') }}</div></div>
+<div class="empty-state"><div class="empty-icon" aria-hidden="true"><i class="bi bi-envelope-open"></i></div><p class="text-muted mb-0">{{ tr('No messages yet.') }}</p></div>
 {% endif %}
 {% endblock %}

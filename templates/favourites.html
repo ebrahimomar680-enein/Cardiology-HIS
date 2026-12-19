@@ -34,9 +34,10 @@
   {% endfor %}
 </div>
 {% else %}
-<div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
-  {{ tr('You have no favourite services yet.') }}<br>
+<div class="empty-state">
+  <div class="empty-icon" aria-hidden="true"><i class="bi bi-heart"></i></div>
+  <p class="text-muted mb-0">{{ tr('You have no favourite services yet.') }}</p>
   <a href="{{ url_for('services') }}" class="btn btn-crimson mt-3">{{ tr('Browse services') }}</a>
-</div></div>
+</div>
 {% endif %}
 {% endblock %}

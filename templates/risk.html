@@ -6,7 +6,7 @@
 <p class="text-muted">{{ tr('Estimate your 10-year heart risk in one minute. Answer the questions below.') }}</p>
 <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;"><div class="card-body">
 <form method="post"><div class="row g-3">
-<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Age') }}</label><input type="number" name="age" class="form-control" min="18" max="100" required></div>
+<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Age') }}</label><input type="number" name="age" class="form-control" min="18" max="100" placeholder="45" required></div>
 <div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Gender') }}</label>
 <select name="gender" class="form-select"><option value="Male">{{ tr('Male') }}</option><option value="Female">{{ tr('Female') }}</option></select></div>
 <div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Systolic blood pressure (mmHg)') }}</label><input type="number" name="systolic" class="form-control" min="80" max="220" placeholder="120" required></div>

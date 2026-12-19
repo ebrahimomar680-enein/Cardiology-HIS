@@ -51,9 +51,10 @@
   </div>
 </div>
 {% else %}
-<div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
-  {{ tr('You have no appointments yet.') }}<br>
+<div class="empty-state">
+  <div class="empty-icon" aria-hidden="true"><i class="bi bi-calendar-heart"></i></div>
+  <p class="text-muted mb-0">{{ tr('You have no appointments yet.') }}</p>
   <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson mt-3">{{ tr('Book your first appointment') }}</a>
-</div></div>
+</div>
 {% endif %}
 {% endblock %}

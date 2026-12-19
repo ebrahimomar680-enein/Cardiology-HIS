@@ -357,25 +357,44 @@ h1, h2, h3, h4, h5, h6 { color: var(--bs-emphasis-color); letter-spacing: -.01em
 .vital strong { font-size: 1.22rem; color: #fff; }
 .vital span { color: rgba(255, 255, 255, .7); font-size: .8rem; }
 
-.hero-chips { position: relative; }
+/* Reserve a dedicated band above and below the vitals panel for the
+   floating chips, so they sit fully outside the panel and can never
+   cover the Lead II label, the ECG trace, or the vital values. */
+.hero-chips { position: relative; padding: 4.5rem 0; }
 .float-chip {
-  position: absolute; z-index: 3; display: flex; align-items: center; gap: .65rem;
+  position: absolute; z-index: 3; display: flex; align-items: center; gap: .6rem;
+  max-width: calc(100% - 1.5rem); pointer-events: none;
   background: var(--warm-surface); color: var(--ink); border-radius: 1rem;
-  padding: .65rem .95rem; box-shadow: var(--shadow-lg); border: 1px solid var(--line);
+  padding: .55rem .9rem; box-shadow: var(--shadow-lg); border: 1px solid var(--line);
   animation: floaty 5s ease-in-out infinite;
 }
 .float-chip .chip-icon {
-  width: 2.3rem; height: 2.3rem; border-radius: .7rem; flex: 0 0 auto;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
+  width: 2.15rem; height: 2.15rem; border-radius: .65rem; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
   background: var(--crimson-soft); color: var(--crimson);
 }
-.float-chip strong { display: block; line-height: 1.1; color: var(--bs-emphasis-color); }
-.float-chip small { color: var(--ink-muted); font-weight: 600; }
-.float-chip.chip-a { top: -1.4rem; left: -1rem; }
-.float-chip.chip-b { bottom: -1.5rem; right: -.6rem; animation-delay: -2.4s; }
-@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.float-chip strong { display: block; line-height: 1.15; color: var(--bs-emphasis-color); }
+.float-chip small { color: var(--ink-muted); font-weight: 600; line-height: 1.25; }
+/* Chip A floats in the reserved band above the panel (drifts up, away);
+   chip B floats in the reserved band below it (drifts down, away). */
+.float-chip.chip-a { top: .45rem; inset-inline-start: .75rem; }
+.float-chip.chip-b { bottom: .45rem; inset-inline-end: .75rem; animation: floaty-down 5s ease-in-out -2.4s infinite; }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes floaty-down { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (max-width: 767.98px) {
+  /* Stacked hero: tighter reserved bands and more compact chips. */
+  .hero-chips { padding: 3.85rem 0; }
+  .float-chip { padding: .45rem .75rem; gap: .5rem; border-radius: .85rem; }
+  .float-chip .chip-icon { width: 1.85rem; height: 1.85rem; font-size: .95rem; }
+  .float-chip strong { font-size: .92rem; }
+  .float-chip small { font-size: .8rem; }
+  .float-chip.chip-a { top: .25rem; inset-inline-start: .35rem; }
+  .float-chip.chip-b { bottom: .25rem; inset-inline-end: .35rem; }
+}
 @media (max-width: 575.98px) {
-  .float-chip.chip-a { left: .2rem; } .float-chip.chip-b { right: .2rem; }
+  /* Chips are hidden below sm (d-none d-sm-flex in home.html),
+     so no reserved band is needed around the panel. */
+  .hero-chips { padding: 0; }
 }
 
 /* ------------------------------------------------ Stats / counters */
@@ -777,3 +796,302 @@ html[dir="rtl"] .back-to-top { right: auto; left: 1.25rem; }
   body { background: #fff !important; }
   .print-area { box-shadow: none !important; border: 1px solid #ccc !important; }
 }
+
+/* ===== Printable cards: always light, even in dark mode =====
+   Ticket, visit summary and emergency wallet card must look like
+   clean printed paper on screen too: white background, dark text,
+   crimson accents and a high-contrast black QR code on white. */
+.print-card {
+  --bs-card-bg: #ffffff;
+  --bs-body-color: #1c1f24;
+  --bs-secondary-color: #5b6068;
+  --bs-border-color: #d8d2cc;
+  --bs-emphasis-color: #111318;
+  background-color: #ffffff !important;
+  color: #1c1f24 !important;
+  border: 1px solid #d8d2cc;
+  color-scheme: light;
+}
+.print-card .card-body { background-color: #ffffff !important; color: #1c1f24 !important; }
+.print-card .text-muted { color: #5b6068 !important; }
+.print-card hr { border-color: #d8d2cc !important; opacity: 1; }
+.print-card dt, .print-card dd { color: #1c1f24 !important; }
+.print-card .qr-box {
+  background: #ffffff;
+  border: 2px solid #1c1f24;
+  border-radius: .5rem;
+  padding: .5rem;
+  display: inline-block;
+  line-height: 0;
+}
+.print-card .qr-box svg { background: #ffffff; }
+.print-card .qr-box svg rect { fill: #000000 !important; }
+.print-card .qr-code-text { color: #111318 !important; letter-spacing: .02em; }
+/* User-entered text (e.g. an Arabic reason) keeps its own direction */
+.print-card [dir="auto"] { unicode-bidi: plaintext; }
+
+@media print {
+  .print-card {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: 1px solid #999 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print { display: none !important; }
+}
+
+/* ============================================================
+   Visual audit fixes (dark contrast, RTL, mobile, print)
+   ============================================================ */
+
+/* Native controls / scrollbars follow the theme (date picker icon etc.) */
+html[data-bs-theme="light"] { color-scheme: light; }
+html[data-bs-theme="dark"] { color-scheme: dark; }
+html, body { overflow-x: clip; }
+img, svg { max-width: 100%; }
+
+/* .btn-crimson / .text-crimson are used across ~30 templates but were
+   never defined: those buttons rendered transparent. Define them. */
+.btn-crimson {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #8e2434;
+  --bs-btn-border-color: #8e2434;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #6d1a28;
+  --bs-btn-hover-border-color: #6d1a28;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #5c1521;
+  --bs-btn-active-border-color: #5c1521;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #8e2434;
+  --bs-btn-disabled-border-color: #8e2434;
+  box-shadow: 0 6px 16px rgba(142, 36, 52, .28);
+}
+.text-crimson { color: var(--crimson); }
+[data-bs-theme="dark"] .text-crimson { color: #e58a99; }
+
+/* Inline style="color:#8E2434" headings: 1.9:1 on the dark card.
+   Lift them in dark mode, except inside always-light print cards. */
+[data-bs-theme="dark"] [style*="color:#8E2434"],
+[data-bs-theme="dark"] [style*="color: #8E2434"] { color: #e58a99 !important; }
+[data-bs-theme="dark"] .print-card [style*="color:#8E2434"],
+[data-bs-theme="dark"] .print-card [style*="color: #8E2434"] { color: #8e2434 !important; }
+
+/* bg-white card headers / bg-light cells glare as white strips in dark */
+.card-header.bg-white { background-color: var(--warm-surface) !important; }
+td.bg-light, .bg-light { background-color: var(--warm-muted) !important; color: var(--ink); }
+[data-bs-theme="dark"] .btn-outline-dark {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--warm-muted);
+  --bs-btn-hover-border-color: var(--line);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--warm-muted);
+}
+.list-group {
+  --bs-list-group-bg: var(--warm-surface);
+  --bs-list-group-color: var(--ink);
+  --bs-list-group-border-color: var(--line);
+  --bs-list-group-action-color: var(--ink);
+  --bs-list-group-action-hover-color: var(--bs-emphasis-color);
+  --bs-list-group-action-hover-bg: var(--crimson-softer);
+  --bs-list-group-action-active-bg: var(--crimson-soft);
+  --bs-list-group-action-active-color: var(--bs-emphasis-color);
+}
+.progress { --bs-progress-bg: var(--warm-muted); }
+.form-control::placeholder { opacity: 1; } /* muted colour alone is ~5:1 */
+
+/* Notification badge: separated from the bell, never rotates with it */
+.notif-badge {
+  font-size: .65rem; line-height: 1; min-width: 1.15rem;
+  padding: .28em .38em; z-index: 2;
+  border: 2px solid var(--warm-surface);
+}
+.btn-theme-toggle:hover { transform: none; }
+#themeToggle:hover { transform: rotate(12deg); }
+
+/* ---- Arabic: letter-spacing disconnects joined Arabic letters ---- */
+html[lang="ar"] .eyebrow, html[lang="ar"] .brand-sub,
+html[lang="ar"] .user-role, html[lang="ar"] .table thead th,
+html[lang="ar"] .footer-heading, html[lang="ar"] .detail-label,
+html[lang="ar"] .category-chip, html[lang="ar"] .vital small,
+html[lang="ar"] .ecg-label, html[lang="ar"] .ticket-label {
+  letter-spacing: 0; text-transform: none;
+}
+
+/* ---- RTL: physical sides -> logical sides ---- */
+.user-badge { padding-inline-start: .25rem; padding-inline-end: .8rem; }
+.footer-heading::after { left: auto; inset-inline-start: 0; }
+.footer-links a { transition: color .2s ease, padding-inline-start .2s ease; }
+.footer-links a:hover { padding-left: 0; padding-inline-start: .3rem; }
+.footer-links a i { margin-right: 0; margin-inline-end: .35rem; }
+.team-code { margin-left: 0; margin-inline-start: .4rem; }
+.day-chip { margin-right: 0; margin-inline-end: .25rem; }
+.step-number { right: auto; inset-inline-end: 1.2rem; }
+.demo-account { text-align: start; }
+html[dir="rtl"] .demo-account:hover { transform: translateX(-3px); }
+.doctor-card { text-align: start; }
+.ecg-live::before { margin-right: 0; margin-inline-end: .4rem; }
+[dir="ltr"] { unicode-bidi: isolate; }
+
+/* ---- Tables on small screens ---- */
+.table-responsive {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border-radius: inherit; scrollbar-width: thin;
+}
+.table td { overflow-wrap: break-word; }
+.table td[colspan] { padding-block: 1.6rem !important; background: var(--crimson-softer); }
+.list-group-item.text-muted { padding-block: 1.4rem; text-align: center; }
+@media (max-width: 575.98px) {
+  .table td, .table thead th { padding: .6rem .65rem; }
+  .table { font-size: .92rem; }
+  .btn-sm { padding: .42rem .7rem; } /* bigger tap targets in tables */
+  .section { padding: 2.4rem 0; }
+  .page-hero { padding: 2.4rem 0 2.8rem; }
+  .hero { padding: 2.8rem 0 3.8rem; }
+  .vital strong { font-size: 1.02rem; }
+  .vital { padding: .55rem .55rem; }
+  .filter-bar { margin-top: -1.8rem; }
+  .user-badge { max-width: 11rem; }
+  .empty-state { padding: 2.2rem 1rem; }
+}
+
+/* ---- Charts: fixed-height box so Chart.js does not balloon ---- */
+.chart-box { position: relative; height: 260px; }
+.chart-box canvas { max-width: 100%; }
+@media (max-width: 575.98px) { .chart-box { height: 220px; } }
+
+/* ============================================================
+   Premium print cards: ticket / visit summary / emergency card
+   Always light paper, even in dark mode; QR stays black on white.
+   ============================================================ */
+.print-head {
+  position: relative; overflow: hidden; color: #fff;
+  background:
+    radial-gradient(420px 200px at 92% -40%, rgba(201, 154, 60, .5), transparent 62%),
+    radial-gradient(360px 220px at -6% 130%, rgba(255, 255, 255, .16), transparent 55%),
+    linear-gradient(122deg, #4c111c 0%, #8e2434 58%, #5c1521 115%);
+  padding: 1.35rem 1.6rem;
+  border-bottom: 3px solid #c99a3c;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.print-head h1, .print-head h2 { color: #fff !important; }
+.print-head .print-head-sub { color: rgba(255, 255, 255, .85); }
+.print-head-mark {
+  width: 3rem; height: 3rem; flex: 0 0 auto; border-radius: .9rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .38);
+}
+.print-head-pill {
+  display: inline-flex; align-items: center; gap: .4rem; font-weight: 700;
+  font-size: .8rem; color: #fff; white-space: nowrap;
+  background: rgba(255, 255, 255, .15);
+  border: 1px solid rgba(255, 255, 255, .4);
+  border-radius: 999px; padding: .32rem .85rem;
+}
+.print-head .qr-box { border-color: #fff; padding: .35rem; }
+.print-head .qr-code-text { color: #fff !important; }
+.print-card { border-radius: 1.25rem; overflow: hidden; }
+.print-card .qr-box svg { width: 132px; height: 132px; display: block; }
+
+/* Ticket */
+.ticket-card { position: relative; }
+.ticket-body { position: relative; padding: 1.6rem; }
+.ticket-watermark {
+  position: absolute; inset-inline-end: -1rem; bottom: .4rem;
+  width: 62%; max-width: 380px; opacity: .055; pointer-events: none;
+}
+.ticket-watermark path { fill: none; stroke: #8e2434; stroke-width: 5;
+  stroke-linejoin: round; stroke-linecap: round; }
+.ticket-detail { display: flex; gap: .75rem; align-items: flex-start; position: relative; }
+.ticket-detail-icon {
+  width: 2.45rem; height: 2.45rem; flex: 0 0 auto; border-radius: .75rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.12rem; color: #8e2434; background: #fdf1f2;
+  border: 1px solid #f7e3e6;
+}
+.ticket-label {
+  font-size: .7rem; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: #8a6d72;
+}
+.ticket-value { font-weight: 700; color: #1c1f24; overflow-wrap: break-word; }
+.ticket-value[dir="ltr"] { text-align: start; }
+.ticket-perforation {
+  position: relative; border-top: 2px dashed #d9b8be; margin: 0 1.6rem;
+}
+.ticket-perforation::before, .ticket-perforation::after {
+  content: ""; position: absolute; top: -14px; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--warm-bg);
+  border: 1px solid #e3d5d0;
+}
+.ticket-perforation::before { inset-inline-start: -40px; }
+.ticket-perforation::after { inset-inline-end: -40px; }
+.ticket-stub {
+  position: relative; padding: 1.35rem 1.6rem 1.5rem;
+  background: linear-gradient(180deg, #fdf6f4, #ffffff);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.ticket-stub .qr-box svg { width: 124px; height: 124px; }
+.ticket-code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-weight: 800; letter-spacing: .14em; color: #4c111c; font-size: 1.02rem;
+}
+.ticket-footnote { color: #5b6068; font-size: .88rem; }
+@media (max-width: 575.98px) {
+  .ticket-body, .ticket-stub { padding-inline: 1.1rem; }
+  .print-head { padding-inline: 1.1rem; }
+  .ticket-perforation { margin-inline: 1.1rem; }
+  .ticket-perforation::before { inset-inline-start: -32px; }
+  .ticket-perforation::after { inset-inline-end: -32px; }
+  .ticket-stub .qr-box svg { width: 108px; height: 108px; }
+}
+
+/* ---- Print: force clean light paper whatever the screen theme ---- */
+@media print {
+  @page { margin: 12mm; }
+  header, footer, .flash-wrap, #backToTop, .btn, .no-print, .d-print-none {
+    display: none !important;
+  }
+  body { background: #fff !important; color: #000 !important; }
+  .card, .list-group-item { background: #fff !important; color: #000 !important;
+    box-shadow: none !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+  .print-card, .ticket-card { break-inside: avoid; border: 1px solid #cbb9b4 !important; }
+  .ticket-perforation::before, .ticket-perforation::after { background: #fff; }
+  .table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .table-responsive { overflow: visible; }
+}
+
+/* Dashboard templates render bare h1/.row/.card with no .container:
+   give them the same gutters/max-width as container pages instead of
+   touching the screen edges (and rows overflowing by their gutters). */
+main > h1, main > h2, main > p, main > form, main > .card,
+main > .d-flex, main > .list-group, main > .alert, main > .btn-group,
+main > .empty-state, main > ul {
+  width: calc(100% - 2rem); max-width: 1296px; margin-inline: auto;
+}
+main > .row { width: calc(100% - .5rem); max-width: 1320px; margin-inline: auto; }
+main > *:not(section):not(.container):first-child { margin-top: 1.75rem; }
+main > *:not(section):not(.container):not(script):last-child { margin-bottom: 2.5rem; }
+main:has(> script:last-child) { padding-bottom: 2.5rem; }
+@media print {
+  main > h1, main > .row, main > .card { width: 100%; margin-top: 0; }
+}
+
+.print-head .qr-box svg { width: 84px; height: 84px; }
+#walletCard .qr-box svg { width: 104px; height: 104px; }
+
+/* Semantic colours that are too dark on the dark surface */
+[data-bs-theme="dark"] .text-success { color: #63d68f !important; }
+[data-bs-theme="dark"] .text-danger { color: #f08a97 !important; }
+.alert-info {
+  --bs-alert-color: var(--crimson-dark);
+  --bs-alert-bg: var(--crimson-softer);
+  --bs-alert-border-color: var(--crimson-soft);
+}
+[data-bs-theme="dark"] .alert-info { --bs-alert-color: #f0aab6; }

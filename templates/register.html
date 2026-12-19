@@ -138,7 +138,7 @@
                       {% for day in weekdays %}
                       <span class="workday-check">
                         <input class="btn-check" type="checkbox" name="workdays"
-                               value="{{ tr(day) }}" id="day-{{ day|lower }}" autocomplete="off">
+                               value="{{ day }}" id="day-{{ day|lower }}" autocomplete="off">
                         <label class="btn btn-outline-secondary" for="day-{{ day|lower }}">{{ tr(day) }}</label>
                       </span>
                       {% endfor %}

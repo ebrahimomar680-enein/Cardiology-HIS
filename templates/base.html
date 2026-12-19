@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8e2434">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238e2434'/%3E%3Cpath d='M32 53S13 41.6 13 28.4A10.6 10.6 0 0 1 32 20a10.6 10.6 0 0 1 19 8.4C51 41.6 32 53 32 53z' fill='%23fff'/%3E%3Cpath d='M18 33h8l3-7 5 13 3.5-6H46' fill='none' stroke='%238e2434' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238e2434'/%3E%3Cpath d='M32 53S13 41.6 13 28.4A10.6 10.6 0 0 1 32 20a10.6 10.6 0 0 1 19 8.4C51 41.6 32 53 32 53z' fill='%23fff'/%3E%3C/svg%3E">
   <meta name="description" content="CardioCare HIS — Cardiology Department Hospital Information System. Book appointments, explore cardiac services and meet our specialists.">
   <title>{% block title %}{{ tr('CardioCare HIS') }}{% endblock %} {{ tr('· CardioCare HIS') }}</title>
   <script>
@@ -97,7 +100,7 @@
             <a class="btn btn-theme-toggle position-relative" href="{{ url_for('global_search') }}" aria-label="{{ tr('Search') }}" title="{{ tr('Search') }}"><i class="bi bi-search"></i></a>
             <a class="btn btn-theme-toggle position-relative" href="{{ url_for('notifications') }}" aria-label="{{ tr('Notifications') }}" title="{{ tr('Notifications') }}">
               <i class="bi bi-bell-fill"></i>
-              {% if unread_notifications %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications }}</span>{% endif %}
+              {% if unread_notifications %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge">{{ unread_notifications if unread_notifications <= 99 else '99+' }}</span>{% endif %}
             </a>
             {% endif %}
             <div class="btn-group btn-group-sm lang-switch" role="group" aria-label="{{ tr('Language / اللغة') }}">
