@@ -5,7 +5,7 @@
 {% set doctors = doctors|default([], true) %}
 
 <section class="page-hero">
-  <div class="container position-relative">
+  <div class="container position-relative reveal" style="--reveal-delay:0s">
     <span class="eyebrow"><i class="bi bi-person-vcard"></i>{{ tr('Our Specialists') }}</span>
     <h1 class="display-6 mt-3">{{ tr('Meet your cardiologists') }}</h1>
     <p class="lead mb-0" style="max-width: 44rem">
@@ -16,7 +16,7 @@
 
 <section class="pb-5">
   <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3 reveal" style="--reveal-delay:.1s">
       <p class="mb-0 fw-bold">
         {{ doctors|length }} {{ 'doctor' if doctors|length == 1 else 'doctors' }} {{ tr('in the department') }}
       </p>
@@ -27,15 +27,15 @@
     <div class="row g-4">
       {% for d in doctors %}
       {% set parts = (d.FullName or 'Doctor').split() %}
-      <div class="col-md-6 col-lg-4 reveal">
-        <article class="card doctor-card lift-card h-100">
+      <div class="col-md-6 col-lg-4 reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 3) * 0.1) }}s">
+        <article class="card doctor-card doc-card card-rule lift-card h-100">
           <div class="card-body d-flex flex-column p-4">
-            <div class="d-flex align-items-center gap-3 mb-3">
-              <span class="doctor-avatar" aria-hidden="true">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span>
-              <div>
-                <h2 class="h5 fw-bold mb-1">{{ d.FullName }}</h2>
-                <div class="doctor-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
-                <div class="small mt-1">
+            <div class="doc-head d-flex align-items-center gap-3 mb-3">
+              <span class="doc-avatar" style="border-radius:50%" aria-hidden="true"><span class="doc-avatar-initials">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span></span>
+              <div class="doc-head-text">
+                <div class="doctor-specialty doc-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
+                <h2 class="h4 fw-bold mb-1 doc-name">{{ d.FullName }}</h2>
+                <div class="doc-rating small">
                   {% if d.ReviewCount %}
                     <span style="color:#c99a3c;">{% for i in range(5) %}{{ '★' if i < (d.AvgRating|round) else '☆' }}{% endfor %}</span>
                     <strong>{{ d.AvgRating }}</strong> ({{ d.ReviewCount }} {{ tr('reviews') }})
@@ -46,26 +46,26 @@
               </div>
             </div>
 
-            <ul class="list-unstyled mb-3">
-              <li class="mb-2">
-                <i class="bi bi-door-open text-primary me-2"></i>
-                {{ tr('Clinic room:') }} <strong>{{ d.ClinicRoom or '—' }}</strong>
+            <ul class="list-unstyled doc-meta mb-3">
+              <li class="doc-meta-row">
+                <span class="doc-meta-label"><i class="bi bi-door-open" aria-hidden="true"></i>{{ tr('Clinic room:') }}</span>
+                <strong class="doc-meta-value">{{ d.ClinicRoom or '—' }}</strong>
               </li>
               {% if d.Phone %}
-              <li class="mb-2">
-                <i class="bi bi-telephone text-primary me-2"></i>
-                <a class="text-decoration-none" href="tel:{{ d.Phone }}">{{ d.Phone }}</a>
+              <li class="doc-meta-row">
+                <span class="doc-meta-label"><i class="bi bi-telephone" aria-hidden="true"></i>{{ tr('Phone') }}</span>
+                <a class="doc-meta-value text-decoration-none" href="tel:{{ d.Phone }}" dir="ltr">{{ d.Phone }}</a>
               </li>
               {% endif %}
-              <li>
-                <i class="bi bi-calendar2-week text-primary me-2"></i>{{ tr('Working days') }}
-                <div class="mt-2 ms-4">
+              <li class="doc-meta-row doc-meta-days">
+                <span class="doc-meta-label"><i class="bi bi-calendar2-week" aria-hidden="true"></i>{{ tr('Working days') }}</span>
+                <span class="doc-meta-value doc-days">
                   {% for day in (d.WorkDays or '').split(', ') if day.strip() %}
                     <span class="day-chip">{{ tr(day.strip()) }}</span>
                   {% else %}
                     <span class="text-muted">{{ tr('To be announced') }}</span>
                   {% endfor %}
-                </div>
+                </span>
               </li>
             </ul>
 
@@ -95,24 +95,24 @@
     </div>
 
     <div class="row g-4 mt-4">
-      <div class="col-md-4 reveal">
-        <div class="card lift-card info-card">
-          <div class="info-icon"><i class="bi bi-award"></i></div>
-          <h3 class="h5 fw-bold">{{ tr('Consultant-led care') }}</h3>
+      <div class="col-md-4 reveal" style="--reveal-delay:0s">
+        <div class="card lift-card info-card card-flat">
+          <span class="card-index" aria-hidden="true">01</span>
+          <h3 class="h5 fw-bold"><i class="bi bi-award text-primary me-2" aria-hidden="true"></i>{{ tr('Consultant-led care') }}</h3>
           <p class="text-muted mb-0">{{ tr('Every clinic is led by a cardiology consultant, supported by the department’s nursing and diagnostics team.') }}</p>
         </div>
       </div>
-      <div class="col-md-4 reveal">
-        <div class="card lift-card info-card">
-          <div class="info-icon"><i class="bi bi-file-earmark-medical"></i></div>
-          <h3 class="h5 fw-bold">{{ tr('One shared record') }}</h3>
+      <div class="col-md-4 reveal" style="--reveal-delay:.1s">
+        <div class="card lift-card info-card card-rule">
+          <span class="card-index" aria-hidden="true">02</span>
+          <h3 class="h5 fw-bold"><i class="bi bi-file-earmark-medical text-primary me-2" aria-hidden="true"></i>{{ tr('One shared record') }}</h3>
           <p class="text-muted mb-0">{{ tr('Whichever doctor you see, your visits, tests and prescriptions stay together in a single medical record.') }}</p>
         </div>
       </div>
-      <div class="col-md-4 reveal">
-        <div class="card lift-card info-card">
-          <div class="info-icon"><i class="bi bi-calendar2-heart"></i></div>
-          <h3 class="h5 fw-bold">{{ tr('Book on their clinic day') }}</h3>
+      <div class="col-md-4 reveal" style="--reveal-delay:.2s">
+        <div class="card lift-card info-card card-flat">
+          <span class="card-index" aria-hidden="true">03</span>
+          <h3 class="h5 fw-bold"><i class="bi bi-calendar2-heart text-primary me-2" aria-hidden="true"></i>{{ tr('Book on their clinic day') }}</h3>
           <p class="text-muted mb-0">{{ tr('Appointments are only offered on each doctor’s working days, so your booking always matches their clinic.') }}</p>
         </div>
       </div>

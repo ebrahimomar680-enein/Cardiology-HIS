@@ -426,6 +426,8 @@ AR = {
     'Prices are shown in EGP on each service card before you book. Payment is recorded against your appointment, and your full payment history stays available in your account.': 'الأسعار موضحة بالجنيه على كل بطاقة خدمة قبل الحجز. ويتم تسجيل الدفع على موعدك، ويظل سجل مدفوعاتك الكامل متاحًا في حسابك.',
     'Profile': 'الملف الشخصي',
     'Project Team': 'فريق المشروع',
+    'Team Leader': 'قائد الفريق',
+    'Team Member': 'عضو الفريق',
     'Questions about a service, an appointment or your records? Send a message and the department will reply during clinic hours.': 'لديك سؤال عن خدمة أو موعد أو سجلاتك؟ أرسل رسالة وسيرد القسم خلال ساعات العيادة.',
     'Questions about a service, your appointment or your records? The department team replies during clinic hours.': 'لديك سؤال عن خدمة أو موعدك أو سجلاتك؟ يرد فريق القسم خلال ساعات العيادة.',
     'Questions, answered': 'أسئلة وإجاباتها',

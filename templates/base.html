@@ -161,7 +161,7 @@
   <footer class="app-footer mt-auto">
     <div class="container py-5">
       <div class="row g-4">
-        <div class="col-lg-4 col-md-6">
+        <div class="col-lg-5 col-md-6">
           <a class="footer-brand d-flex align-items-center gap-2 mb-3" href="{{ url_for('home') }}">
             <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>
             <span>{{ tr('CardioCare') }} <span class="brand-accent">{{ tr('HIS') }}</span></span>
@@ -191,16 +191,7 @@
           </ul>
         </div>
 
-        <div class="col-lg-3 col-md-6">
-          <h6 class="footer-heading">{{ tr('Project Team') }}</h6>
-          <ul class="list-unstyled footer-team">
-            <li><i class="bi bi-person-badge me-2"></i>{{ tr('Omar Ibrahim Abouelenein') }} <span class="team-code">4250184</span></li>
-            <li><i class="bi bi-person-badge me-2"></i>{{ tr('Logine Fathy Ahmed') }} <span class="team-code">4250187</span></li>
-            <li><i class="bi bi-person-badge me-2"></i>{{ tr('Ahmed Hamza') }} <span class="team-code">1230151</span></li>
-          </ul>
-        </div>
-
-        <div class="col-lg-3 col-md-6">
+        <div class="col-lg-5 col-md-6">
           <h6 class="footer-heading">{{ tr('Department') }}</h6>
           <ul class="list-unstyled footer-text footer-contact">
             <li><i class="bi bi-geo-alt me-2"></i>{{ tr('Cardiology Department, Main Hospital Building') }}</li>
@@ -212,6 +203,40 @@
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {{ tr('Chest pain or an emergency? Call') }} <strong>123</strong> {{ tr('immediately.') }}
           </p>
+        </div>
+      </div>
+
+      <!-- Project team: leader first, members alongside -->
+      <div class="team-strip" role="group" aria-label="{{ tr('Project Team') }}">
+        <div class="team-strip-head">
+          <span class="team-strip-eyebrow">{{ tr('Project Team') }}</span>
+          <span class="team-strip-note">{{ tr('Biomedical Engineering Department') }}</span>
+        </div>
+        <div class="team-leader">
+          <span class="team-avatar team-avatar-leader" style="border-radius:50%" aria-hidden="true">OA</span>
+          <span class="team-person-text">
+            <span class="leader-badge"><i class="bi bi-star-fill" aria-hidden="true"></i>{{ tr('Team Leader') }}</span>
+            <strong class="team-name">{{ tr('Omar Ibrahim Abouelenein') }}</strong>
+            <span class="team-code">4250184</span>
+          </span>
+        </div>
+        <div class="team-members">
+          <div class="team-member">
+            <span class="team-avatar" style="border-radius:50%" aria-hidden="true">LA</span>
+            <span class="team-person-text">
+              <span class="team-role">{{ tr('Team Member') }}</span>
+              <strong class="team-name">{{ tr('Logine Fathy Ahmed') }}</strong>
+              <span class="team-code">4250187</span>
+            </span>
+          </div>
+          <div class="team-member">
+            <span class="team-avatar" style="border-radius:50%" aria-hidden="true">AH</span>
+            <span class="team-person-text">
+              <span class="team-role">{{ tr('Team Member') }}</span>
+              <strong class="team-name">{{ tr('Ahmed Hamza') }}</strong>
+              <span class="team-code">1230151</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -229,6 +254,31 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    /* Reveal-on-scroll: adds .reveal-visible (stagger via --reveal-delay).
+       Reduced motion (or no IntersectionObserver): show everything at once. */
+    (function () {
+      var els = document.querySelectorAll('.reveal:not(.reveal-visible)');
+      if (!els.length) return;
+      var reduced = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced || !('IntersectionObserver' in window)) {
+        els.forEach(function (el) {
+          el.classList.add('reveal-visible', 'revealed');
+        });
+        return;
+      }
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('reveal-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      els.forEach(function (el) { observer.observe(el); });
+    })();
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -99,11 +99,10 @@
         ('bi-clipboard2-data', stats.visits|default(0, true), 'Completed Visits', 'Recorded in the system')
       ] %}
       {% for icon, value, label, sub in stat_cards %}
-      <div class="col-6 col-lg reveal">
-        <div class="stat-card">
-          <div class="stat-icon"><i class="bi {{ icon }}"></i></div>
+      <div class="col-6 col-lg reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 4) * 0.1) }}s">
+        <div class="stat-card card-flat">
           <div class="stat-number"><span class="counter" data-target="{{ value }}">0</span></div>
-          <div class="stat-label">{{ tr(label) }}</div>
+          <div class="stat-label"><i class="bi {{ icon }} stat-glyph" aria-hidden="true"></i>{{ tr(label) }}</div>
           <div class="stat-sub">{{ sub }}</div>
         </div>
       </div>
@@ -111,7 +110,7 @@
     </div>
 
     {% if categories %}
-    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 reveal">
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 reveal" style="--reveal-delay:.1s">
       {% for c in categories %}
       <a class="meta-chip text-decoration-none" href="{{ url_for('services', category=c.Category) }}">
         <i class="bi {{ category_icons.get(c.Category, 'bi-heart-pulse') }}"></i>
@@ -127,15 +126,15 @@
 <section class="section">
   <div class="container">
     <div class="row align-items-end mb-4">
-      <div class="col-md-8 reveal">
-        <span class="eyebrow"><i class="bi bi-clipboard2-pulse"></i>{{ tr('Our Services') }}</span>
+      <div class="col-md-8 reveal" style="--reveal-delay:0s">
+        <span class="eyebrow eyebrow-numbered"><span class="eyebrow-num" aria-hidden="true">01</span>{{ tr('Our Services') }}</span>
         <h2 class="section-title mt-2">{{ tr('Cardiac services & diagnostics') }}</h2>
         <div class="title-rule"></div>
         <p class="section-subtitle mb-0">
           {{ tr('From a first consultation and ECG to echocardiography, stress testing and long-term monitoring — with clear prices and preparation instructions.') }}
         </p>
       </div>
-      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal">
+      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal" style="--reveal-delay:.1s">
         <a class="btn btn-outline-primary" href="{{ url_for('services') }}">
           {{ tr('View all services') }} <i class="bi bi-arrow-right ms-1"></i></a>
       </div>
@@ -143,20 +142,17 @@
 
     <div class="row g-4">
       {% for s in services[:6] %}
-      <div class="col-md-6 col-lg-4 reveal">
-        <article class="card service-card lift-card h-100">
+      <div class="col-md-6 col-lg-4 reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 3) * 0.1) }}s">
+        <article class="card service-card lift-card h-100 {% if loop.index is odd %}card-rule{% else %}card-flat{% endif %}">
           <div class="card-body d-flex flex-column p-4">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-              <span class="service-icon"><i class="bi {{ category_icons.get(s.Category, 'bi-heart-pulse') }}"></i></span>
-              <span class="category-chip">{{ tr(s.Category or 'Cardiology') }}</span>
-            </div>
-            <h3 class="h5 fw-bold">{{ tr(s.Name) }}</h3>
+            <div class="service-cat"><i class="bi {{ category_icons.get(s.Category, 'bi-heart-pulse') }}" aria-hidden="true"></i>{{ tr(s.Category or 'Cardiology') }}</div>
+            <h3 class="h4 fw-bold service-name">{{ tr(s.Name) }}</h3>
             <p class="text-muted flex-grow-1">{{ tr(s.Description or 'Specialist cardiology service provided by our department.') }}</p>
 
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <span class="meta-chip"><i class="bi bi-clock"></i>{{ s.DurationMinutes or '—' }} {{ tr('min') }}</span>
-              {% if s.Preparation %}<span class="meta-chip"><i class="bi bi-info-circle"></i>{{ tr('Preparation needed') }}</span>{% endif %}
-            </div>
+            <p class="service-meta mb-3">
+              <span><i class="bi bi-clock" aria-hidden="true"></i>{{ s.DurationMinutes or '—' }} {{ tr('min') }}</span>
+              {% if s.Preparation %}<span class="service-meta-sep" aria-hidden="true">·</span><span><i class="bi bi-info-circle" aria-hidden="true"></i>{{ tr('Preparation needed') }}</span>{% endif %}
+            </p>
             {% if s.Preparation %}
             <p class="prep-note mb-3"><i class="bi bi-clipboard-check me-1"></i>{{ tr(s.Preparation) }}</p>
             {% endif %}
@@ -203,8 +199,8 @@
 <!-- ============================ How it works ============================ -->
 <section class="section section-alt">
   <div class="container">
-    <div class="text-center mb-5 reveal">
-      <span class="eyebrow"><i class="bi bi-signpost-2"></i>{{ tr('How It Works') }}</span>
+    <div class="text-center mb-5 reveal" style="--reveal-delay:0s">
+      <span class="eyebrow eyebrow-numbered"><span class="eyebrow-num" aria-hidden="true">02</span>{{ tr('How It Works') }}</span>
       <h2 class="section-title mt-2">{{ tr('Your visit in four simple steps') }}</h2>
       <div class="title-rule"></div>
       <p class="section-subtitle mx-auto mb-0">{{ tr('No queues at the reception desk — everything from booking to your prescription lives in your account.') }}</p>
@@ -218,11 +214,10 @@
         ('bi-file-earmark-medical', 'Follow your records', 'After the visit, view your diagnosis, test results, prescriptions and payments anytime.')
       ] %}
       {% for icon, title, text in steps %}
-      <div class="col-md-6 col-lg-3 reveal">
-        <div class="card lift-card step-card">
-          <span class="step-number">{{ loop.index }}</span>
-          <div class="step-icon"><i class="bi {{ icon }}"></i></div>
-          <h3 class="h5 fw-bold">{{ tr(title) }}</h3>
+      <div class="col-md-6 col-lg-3 reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 4) * 0.1) }}s">
+        <div class="card lift-card step-card card-flat">
+          <span class="step-number" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
+          <h3 class="h5 fw-bold"><i class="bi {{ icon }} text-primary me-2" aria-hidden="true"></i>{{ tr(title) }}</h3>
           <p class="text-muted mb-0">{{ tr(text) }}</p>
         </div>
       </div>
@@ -235,13 +230,13 @@
 <section class="section">
   <div class="container">
     <div class="row align-items-end mb-4">
-      <div class="col-md-8 reveal">
-        <span class="eyebrow"><i class="bi bi-person-vcard"></i>{{ tr('Meet the Team') }}</span>
+      <div class="col-md-8 reveal" style="--reveal-delay:0s">
+        <span class="eyebrow eyebrow-numbered"><span class="eyebrow-num" aria-hidden="true">03</span>{{ tr('Meet the Team') }}</span>
         <h2 class="section-title mt-2">{{ tr('Our cardiology specialists') }}</h2>
         <div class="title-rule"></div>
         <p class="section-subtitle mb-0">{{ tr('Experienced consultants across interventional, imaging, electrophysiology and preventive cardiology.') }}</p>
       </div>
-      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal">
+      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal" style="--reveal-delay:.1s">
         <a class="btn btn-outline-primary" href="{{ url_for('doctors') }}">
           {{ tr('All doctors') }} <i class="bi bi-arrow-right ms-1"></i></a>
       </div>
@@ -250,25 +245,32 @@
     <div class="row g-4">
       {% for d in doctors[:6] %}
       {% set parts = (d.FullName or 'Doctor').split() %}
-      <div class="col-md-6 col-lg-4 reveal">
-        <article class="card doctor-card lift-card h-100">
+      <div class="col-md-6 col-lg-4 reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 3) * 0.1) }}s">
+        <article class="card doctor-card doc-card card-rule lift-card h-100">
           <div class="card-body d-flex flex-column p-4">
-            <div class="d-flex align-items-center gap-3 mb-3">
-              <span class="doctor-avatar" aria-hidden="true">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span>
-              <div>
-                <h3 class="h5 fw-bold mb-1">{{ d.FullName }}</h3>
-                <div class="doctor-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
+            <div class="doc-head d-flex align-items-center gap-3 mb-3">
+              <span class="doc-avatar" style="border-radius:50%" aria-hidden="true"><span class="doc-avatar-initials">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span></span>
+              <div class="doc-head-text">
+                <div class="doctor-specialty doc-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
+                <h3 class="h4 fw-bold mb-0 doc-name">{{ d.FullName }}</h3>
               </div>
             </div>
-            <p class="mb-2"><i class="bi bi-door-open text-primary me-2"></i>{{ tr('Clinic room:') }} <strong>{{ d.ClinicRoom or '—' }}</strong></p>
-            <div class="mb-3">
-              <i class="bi bi-calendar2-week text-primary me-2"></i>
+            <ul class="list-unstyled doc-meta mb-3">
+              <li class="doc-meta-row">
+                <span class="doc-meta-label"><i class="bi bi-door-open" aria-hidden="true"></i>{{ tr('Clinic room:') }}</span>
+                <strong class="doc-meta-value">{{ d.ClinicRoom or '—' }}</strong>
+              </li>
+              <li class="doc-meta-row doc-meta-days">
+                <span class="doc-meta-label"><i class="bi bi-calendar2-week" aria-hidden="true"></i>{{ tr('Working days') }}</span>
+                <span class="doc-meta-value doc-days">
               {% for day in (d.WorkDays or '').split(', ') if day.strip() %}
                 <span class="day-chip">{{ tr(day.strip()) }}</span>
               {% else %}
                 <span class="text-muted">{{ tr('Working days to be announced') }}</span>
               {% endfor %}
-            </div>
+                </span>
+              </li>
+            </ul>
             <div class="mt-auto pt-2 border-top">
               {% if user and user.role == 'patient' %}
               <a class="btn btn-primary w-100" href="{{ url_for('book_appointment', doctor_id=d.DoctorID) }}">
@@ -297,18 +299,19 @@
 <!-- ============================ Health tips ============================ -->
 <section class="section">
   <div class="container">
-    <span class="eyebrow"><i class="bi bi-heart-pulse"></i>{{ tr('Heart-Healthy Living') }}</span>
-    <h2 class="section-title mt-2">{{ tr('Small habits, stronger heart') }}</h2>
-    <div class="alert alert-success shadow-sm mt-3">
+    <span class="eyebrow eyebrow-numbered reveal" style="--reveal-delay:0s"><span class="eyebrow-num" aria-hidden="true">04</span>{{ tr('Heart-Healthy Living') }}</span>
+    <h2 class="section-title mt-2 reveal" style="--reveal-delay:.1s">{{ tr('Small habits, stronger heart') }}</h2>
+    <div class="alert alert-success shadow-sm mt-3 reveal" style="--reveal-delay:.2s">
       <strong><i class="bi bi-lightbulb me-1"></i>{{ tr('Heart tip of the day') }}: {{ tr(health_tip.title) }}</strong>
       — {{ tr(health_tip.body) }}
     </div>
     <div class="row g-3 mt-1">
       {% for tip_title, tip_body in health_tips %}
-      <div class="col-md-6 col-lg-4">
-        <div class="card h-100 shadow-sm" style="border-top:4px solid #2e9e62;">
+      <div class="col-md-6 col-lg-4 reveal" style="--reveal-delay:{{ '%.1f'|format((loop.index0 % 3) * 0.1) }}s">
+        <div class="card tip-card h-100 {% if loop.index is odd %}card-flat{% else %}card-rule{% endif %}">
           <div class="card-body">
-            <div class="fw-bold"><i class="bi bi-check-circle me-1" style="color:#2e9e62;"></i>{{ tr(tip_title) }}</div>
+            <span class="card-index" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
+            <div class="fw-bold tip-title">{{ tr(tip_title) }}</div>
             <p class="text-muted small mb-0 mt-1">{{ tr(tip_body) }}</p>
           </div>
         </div>
@@ -322,14 +325,14 @@
 <section class="section section-alt">
   <div class="container">
     <div class="row g-5">
-      <div class="col-lg-4 reveal">
-        <span class="eyebrow"><i class="bi bi-patch-question"></i>{{ tr('FAQ') }}</span>
+      <div class="col-lg-4 reveal" style="--reveal-delay:0s">
+        <span class="eyebrow eyebrow-numbered"><span class="eyebrow-num" aria-hidden="true">05</span>{{ tr('FAQ') }}</span>
         <h2 class="section-title mt-2">{{ tr('Questions, answered') }}</h2>
         <div class="title-rule"></div>
         <p class="text-muted">{{ tr('Everything patients usually ask before their first cardiology visit. Still unsure? Send us a message below.') }}</p>
         <a class="btn btn-primary" href="{{ url_for('contact') }}"><i class="bi bi-envelope me-1"></i>{{ tr('Contact the Department') }}</a>
       </div>
-      <div class="col-lg-8 reveal">
+      <div class="col-lg-8 reveal" style="--reveal-delay:.1s">
         {% set faqs = [
           ('How do I book an appointment?', 'Create a free patient account, open Services or Doctors, choose what you need and press Book. Pick one of the doctor’s working days and a free time slot — your appointment is confirmed immediately and appears in My Appointments.'),
           ('Do I need a referral to see a cardiologist?', 'No referral is required for a first consultation. If you have previous ECGs, echo reports or lab results, bring them along — or mention them in a message to the department — so the doctor can review your history.'),
@@ -345,7 +348,7 @@
               <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button"
                       data-bs-toggle="collapse" data-bs-target="#homeFaq{{ loop.index }}"
                       aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="homeFaq{{ loop.index }}">
-                <i class="bi bi-heart-pulse text-primary me-2"></i>{{ tr(question) }}
+                {{ tr(question) }}
               </button>
             </h3>
             <div id="homeFaq{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
@@ -363,7 +366,7 @@
 <!-- ============================ Contact ============================ -->
 <section class="section" id="contact">
   <div class="container">
-    <div class="card contact-panel reveal">
+    <div class="card contact-panel reveal" style="--reveal-delay:0s">
       <div class="row g-0">
         <div class="col-lg-5">
           <div class="map-panel h-100">
