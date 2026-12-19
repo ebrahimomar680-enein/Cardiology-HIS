@@ -2178,34 +2178,65 @@ html[lang="ar"] .service-name,html[lang="ar"] .tip-title { font-family: "Cairo",
 .app-navbar .nav-link:hover { background:var(--crimson-softer); color:var(--crimson); }
 .app-navbar .nav-link.active { background:var(--crimson-soft); color:var(--crimson); }
 
-/* ---------- Project team: simple professional list ---------- */
-.team-list { margin-top:2.6rem; border-top:1px solid rgba(255,255,255,.12); padding-top:1.6rem; }
-.team-list-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.4rem 1.5rem; margin-bottom:1rem; }
-.team-list-title { color:#fff; font-weight:800; font-size:1.05rem; margin:0; }
-.team-list-title i { color:#e58a99; margin-inline-end:.45rem; }
-.team-list-note { color:#9aa0ab; font-size:.88rem; }
-.team-rows { list-style:none; margin:0; padding:0; }
-.team-row {
-  display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
-  padding:.85rem 1rem; border-radius:.75rem;
-  transition:background-color .2s ease;
+/* ---------- Project team credits: university credits band ---------- */
+.team-credits {
+  margin-top: 3rem;
+  padding: 2.2rem 1rem 0.4rem;
+  border-top: 1px solid rgba(255,255,255,.12);
+  text-align: center;
 }
-.team-row + .team-row { border-top:1px solid rgba(255,255,255,.07); }
-.team-row:hover { background:rgba(255,255,255,.04); }
-.team-row-leader { background:rgba(142,36,52,.22); border:1px solid rgba(229,138,153,.35); }
-.team-row-leader + .team-row { border-top:0; margin-top:.35rem; }
-.team-row-name { color:#fff; font-weight:700; font-size:1rem; }
-.team-row-role { color:#a8adb8; font-size:.88rem; }
-.team-row-code { margin-inline-start:auto; color:#d9c69c; font-weight:700; font-size:.88rem; direction:ltr; unicode-bidi:isolate; }
-.leader-badge {
-  display:inline-flex; align-items:center; gap:.35rem;
-  background:var(--crimson); color:#fff; border:0; border-radius:999px;
-  font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:none;
-  padding:.25rem .7rem;
+.team-credits-head {
+  display: flex; align-items: center; gap: 1.4rem;
+  max-width: 44rem; margin: 0 auto 2rem;
 }
-@media (max-width:575.98px){
-  .team-row { gap:.35rem .8rem; padding:.8rem .75rem; }
-  .team-row-code { margin-inline-start:0; }
+.team-credits-rule {
+  flex: 1 1 auto; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201,154,60,.55));
+}
+.team-credits-rule:last-child {
+  background: linear-gradient(90deg, rgba(201,154,60,.55), transparent);
+}
+.team-credits-heading h6 {
+  margin: 0; color: #fff; font-size: .82rem; font-weight: 800;
+  letter-spacing: .32em; text-transform: uppercase; text-indent: .32em;
+}
+.team-credits-heading p {
+  margin: .45rem 0 0; color: #9aa0ab; font-size: .86rem;
+}
+html[lang="ar"] .team-credits-heading h6 { letter-spacing: .08em; text-indent: 0; font-size: .95rem; }
+.team-credits-grid {
+  display: grid; grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: center; max-width: 62rem; margin: 0 auto;
+}
+.team-credit { padding: .4rem 1.6rem 1.4rem; }
+.team-credit + .team-credit { border-inline-start: 1px solid rgba(255,255,255,.10); }
+.team-credit-role {
+  margin: 0 0 .55rem; color: #a8adb8; font-size: .72rem; font-weight: 700;
+  letter-spacing: .24em; text-transform: uppercase; text-indent: .24em;
+}
+html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-size: .82rem; }
+.team-credit-name {
+  margin: 0; color: #ece7dd; font-size: 1.06rem; font-weight: 700; line-height: 1.45;
+}
+.team-credit-code {
+  margin: .5rem 0 0; color: #8f96a3; font-size: .86rem; font-weight: 600;
+  letter-spacing: .14em; direction: ltr; unicode-bidi: isolate;
+}
+.team-credit-leader { position: relative; padding-top: 1.15rem; }
+.team-credit-leader::before {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 3.2rem; height: 2px; background: #c99a3c;
+}
+.team-credit-leader .team-credit-role { color: #e3c07f; }
+.team-credit-leader .team-credit-name { color: #fff; font-size: 1.34rem; font-weight: 800; }
+.team-credit-leader .team-credit-code { color: #d9c69c; }
+@media (max-width: 767.98px) {
+  .team-credits { padding-top: 1.8rem; }
+  .team-credits-grid { grid-template-columns: 1fr; }
+  .team-credit { padding: 1rem 1rem 1.15rem; }
+  .team-credit + .team-credit { border-inline-start: 0; border-top: 1px solid rgba(255,255,255,.08); }
+  /* Leader first on mobile */
+  .team-credit-leader { order: -1; }
 }
 .service-index { display:none !important; }
 .service-row:hover { padding-inline-start:0; background:var(--warm-surface); }
