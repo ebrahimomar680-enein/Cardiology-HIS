@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Visit Details - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h3 mb-0 text-crimson" style="color:#8E2434;">{{ tr('Visit Details') }}</h1>
+<a class="btn btn-sm btn-outline-dark ms-auto" href="{{ url_for('visit_print', visit_id=visit.VisitID) }}"><i class="bi bi-printer me-1"></i>{{ tr('Print Summary') }}</a></div>
+
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <p class="mb-1"><strong>{{ tr('Patient:') }}</strong> {{ visit.PatientName }}</p>
+        <p class="mb-1"><strong>{{ tr('Doctor:') }}</strong> {{ tr('Dr.') }} {{ visit.DoctorName }}</p>
+        <p class="mb-1"><strong>{{ tr('Visit date:') }}</strong> {{ visit.VisitDate }}</p>
+        {% if visit.ApptDate %}<p class="mb-0"><strong>{{ tr('Appointment date:') }}</strong> {{ visit.ApptDate }}</p>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <p class="mb-1"><strong>{{ tr('Blood pressure:') }}</strong>
+          {% if visit.BPSystolic and visit.BPDiastolic %}{{ visit.BPSystolic }}/{{ visit.BPDiastolic }} {{ tr('mmHg') }}{% else %}—{% endif %}</p>
+        <p class="mb-1"><strong>{{ tr('Heart rate:') }}</strong> {% if visit.HeartRate %}{{ visit.HeartRate }} {{ tr('bpm') }}{% else %}—{% endif %}</p>
+      </div>
+    </div>
+    <hr>
+    <p class="mb-1"><strong>{{ tr('Diagnosis:') }}</strong> {{ visit.Diagnosis or '—' }}</p>
+    {% if visit.Notes %}<p class="mb-0"><strong>{{ tr('Notes:') }}</strong> {{ visit.Notes }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Tests & Scans') }}</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>{{ tr('Test') }}</th><th>{{ tr('Ordered') }}</th><th>{{ tr('Result') }}</th><th>{{ tr('Summary') }}</th><th>{{ tr('Scan') }}</th></tr></thead>
+          <tbody>
+          {% for t in tests %}
+            <tr>
+              <td>{{ tr(t.TestType) }}</td><td>{{ t.OrderDate or '—' }}</td><td>{{ tr(t.ResultDate or 'Pending') }}</td>
+              <td>{{ t.ResultSummary or '—' }}</td>
+              <td>{% if t.ScanFilePath %}<a href="{{ url_for('uploaded_file', filename=t.ScanFilePath.split('/')[-1]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">{{ tr('View') }}</a>{% else %}—{% endif %}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">{{ tr('No tests for this visit.') }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if user and user.role == 'doctor' %}
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Add Test') }}</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('add_test', visit_id=visit.VisitID) }}" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label for="test_type" class="form-label fw-semibold">{{ tr('Test type') }}</label>
+            <input type="text" name="test_type" id="test_type" class="form-control" placeholder="{{ tr('e.g. ECG, Echocardiogram, Blood test') }}" required>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="order_date" class="form-label fw-semibold">{{ tr('Order date') }}</label>
+              <input type="date" name="order_date" id="order_date" class="form-control" value="{{ today }}">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="result_date" class="form-label fw-semibold">{{ tr('Result date') }}</label>
+              <input type="date" name="result_date" id="result_date" class="form-control">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="result_summary" class="form-label fw-semibold">{{ tr('Result summary') }}</label>
+            <textarea name="result_summary" id="result_summary" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="scan" class="form-label fw-semibold">{{ tr('Scan file') }}</label>
+            <input type="file" name="scan" id="scan" class="form-control" accept="image/*,.pdf">
+          </div>
+          <button type="submit" class="btn btn-crimson">{{ tr('Add Test') }}</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Prescriptions') }}</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>{{ tr('Medication') }}</th><th>{{ tr('Dosage') }}</th><th>{{ tr('Frequency') }}</th><th>{{ tr('Duration') }}</th></tr></thead>
+          <tbody>
+          {% for p in prescriptions %}
+            <tr><td>{{ p.Medication }}</td><td>{{ p.Dosage or '—' }}</td><td>{{ p.Frequency or '—' }}</td>
+                <td>{% if p.DurationDays %}{{ p.DurationDays }} {{ tr('days') }}{% else %}—{% endif %}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted text-center py-3">{{ tr('No prescriptions for this visit.') }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if user and user.role == 'doctor' %}
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Add Prescription') }}</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('add_prescription', visit_id=visit.VisitID) }}">
+          <div class="mb-3">
+            <label for="medication" class="form-label fw-semibold">{{ tr('Medication') }}</label>
+            <input type="text" name="medication" id="medication" class="form-control" required>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="dosage" class="form-label fw-semibold">{{ tr('Dosage') }}</label>
+              <input type="text" name="dosage" id="dosage" class="form-control" placeholder="{{ tr('e.g. 5 mg') }}">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="frequency" class="form-label fw-semibold">{{ tr('Frequency') }}</label>
+              <input type="text" name="frequency" id="frequency" class="form-control" placeholder="{{ tr('e.g. Twice daily') }}">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="duration_days" class="form-label fw-semibold">{{ tr('Duration (days)') }}</label>
+              <input type="number" name="duration_days" id="duration_days" class="form-control" min="1">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-crimson">{{ tr('Add Prescription') }}</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

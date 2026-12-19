@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Visit Summary') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<div class="card shadow print-area" style="border-top:6px solid #8E2434;"><div class="card-body p-4">
+<div class="d-flex justify-content-between align-items-start">
+<div><h1 class="h4 fw-bold" style="color:#8E2434;">CardioCare HIS</h1>
+<div class="text-muted">{{ tr('Visit Summary') }} · {{ visit.VisitDate }}</div></div>
+<div class="text-center">{{ qr_svg|safe }}<div class="small fw-semibold">{{ code }}</div></div></div>
+<hr>
+<p><strong>{{ tr('Patient') }}:</strong> {{ visit.PatientName }} · <strong>{{ tr('Doctor') }}:</strong> {{ tr('Dr.') }} {{ visit.DoctorName }}</p>
+<p><strong>{{ tr('Diagnosis') }}:</strong> {{ visit.Diagnosis or '—' }}</p>
+<p><strong>{{ tr('Blood Pressure') }}:</strong> {{ visit.BPSystolic or '—' }}/{{ visit.BPDiastolic or '—' }} {{ tr('mmHg') }} ·
+<strong>{{ tr('Heart Rate') }}:</strong> {{ visit.HeartRate or '—' }} {{ tr('bpm') }}</p>
+{% if visit.Notes %}<p><strong>{{ tr('Notes') }}:</strong> {{ visit.Notes }}</p>{% endif %}
+<h2 class="h6 fw-bold mt-4">{{ tr('Tests & Scans') }}</h2>
+<ul>{% for t in tests %}<li>{{ tr(t.TestType) }} — {{ t.ResultSummary or tr('Pending') }}</li>{% else %}<li class="text-muted">{{ tr('No tests for this visit.') }}</li>{% endfor %}</ul>
+<h2 class="h6 fw-bold mt-3">{{ tr('Prescriptions') }}</h2>
+<ul>{% for p in prescriptions %}<li>{{ p.Medication }} {{ p.Dosage or '' }} · {{ p.Frequency or '' }} · {{ p.DurationDays or '' }} {{ tr('days') }}</li>{% else %}<li class="text-muted">{{ tr('No prescriptions for this visit.') }}</li>{% endfor %}</ul>
+</div></div>
+<button class="btn btn-crimson mt-3 d-print-none" onclick="window.print()"><i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}</button>
+</div></div>
+{% endblock %}

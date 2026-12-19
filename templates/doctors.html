@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Doctors') }}{% endblock %}
+
+{% block content %}
+{% set doctors = doctors|default([], true) %}
+
+<section class="page-hero">
+  <div class="container position-relative">
+    <span class="eyebrow"><i class="bi bi-person-vcard"></i>{{ tr('Our Specialists') }}</span>
+    <h1 class="display-6 mt-3">{{ tr('Meet your cardiologists') }}</h1>
+    <p class="lead mb-0" style="max-width: 44rem">
+      {{ tr('Consultants across interventional cardiology, cardiac imaging, electrophysiology and prevention — check their clinic days and book directly.') }}
+    </p>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+      <p class="mb-0 fw-bold">
+        {{ doctors|length }} {{ 'doctor' if doctors|length == 1 else 'doctors' }} {{ tr('in the department') }}
+      </p>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('services') }}">
+        <i class="bi bi-clipboard2-pulse me-1"></i>{{ tr('Browse services instead') }}</a>
+    </div>
+
+    <div class="row g-4">
+      {% for d in doctors %}
+      {% set parts = (d.FullName or 'Doctor').split() %}
+      <div class="col-md-6 col-lg-4 reveal">
+        <article class="card doctor-card lift-card h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <span class="doctor-avatar" aria-hidden="true">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span>
+              <div>
+                <h2 class="h5 fw-bold mb-1">{{ d.FullName }}</h2>
+                <div class="doctor-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
+                <div class="small mt-1">
+                  {% if d.ReviewCount %}
+                    <span style="color:#c99a3c;">{% for i in range(5) %}{{ '★' if i < (d.AvgRating|round) else '☆' }}{% endfor %}</span>
+                    <strong>{{ d.AvgRating }}</strong> ({{ d.ReviewCount }} {{ tr('reviews') }})
+                  {% else %}
+                    <span class="text-muted">{{ tr('No reviews yet') }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <ul class="list-unstyled mb-3">
+              <li class="mb-2">
+                <i class="bi bi-door-open text-primary me-2"></i>
+                {{ tr('Clinic room:') }} <strong>{{ d.ClinicRoom or '—' }}</strong>
+              </li>
+              {% if d.Phone %}
+              <li class="mb-2">
+                <i class="bi bi-telephone text-primary me-2"></i>
+                <a class="text-decoration-none" href="tel:{{ d.Phone }}">{{ d.Phone }}</a>
+              </li>
+              {% endif %}
+              <li>
+                <i class="bi bi-calendar2-week text-primary me-2"></i>{{ tr('Working days') }}
+                <div class="mt-2 ms-4">
+                  {% for day in (d.WorkDays or '').split(', ') if day.strip() %}
+                    <span class="day-chip">{{ tr(day.strip()) }}</span>
+                  {% else %}
+                    <span class="text-muted">{{ tr('To be announced') }}</span>
+                  {% endfor %}
+                </div>
+              </li>
+            </ul>
+
+            <div class="mt-auto pt-3 border-top">
+              {% if user and user.role == 'patient' %}
+              <a class="btn btn-primary w-100" href="{{ url_for('book_appointment', doctor_id=d.DoctorID) }}">
+                <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book with') }} {{ parts[0] }}</a>
+              {% else %}
+              <a class="btn btn-outline-primary w-100" href="{{ url_for('register') }}">
+                <i class="bi bi-calendar2-check me-1"></i>{{ tr('Register to Book') }}</a>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-person-vcard"></i></div>
+          <h2 class="h5 fw-bold">{{ tr('No doctors listed yet') }}</h2>
+          <p class="text-muted">{{ tr('Our specialists will appear here once they are registered in the system.') }}</p>
+          <a class="btn btn-primary" href="{{ url_for('contact') }}">
+            <i class="bi bi-envelope me-1"></i>{{ tr('Contact the department') }}</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-4 mt-4">
+      <div class="col-md-4 reveal">
+        <div class="card lift-card info-card">
+          <div class="info-icon"><i class="bi bi-award"></i></div>
+          <h3 class="h5 fw-bold">{{ tr('Consultant-led care') }}</h3>
+          <p class="text-muted mb-0">{{ tr('Every clinic is led by a cardiology consultant, supported by the department’s nursing and diagnostics team.') }}</p>
+        </div>
+      </div>
+      <div class="col-md-4 reveal">
+        <div class="card lift-card info-card">
+          <div class="info-icon"><i class="bi bi-file-earmark-medical"></i></div>
+          <h3 class="h5 fw-bold">{{ tr('One shared record') }}</h3>
+          <p class="text-muted mb-0">{{ tr('Whichever doctor you see, your visits, tests and prescriptions stay together in a single medical record.') }}</p>
+        </div>
+      </div>
+      <div class="col-md-4 reveal">
+        <div class="card lift-card info-card">
+          <div class="info-icon"><i class="bi bi-calendar2-heart"></i></div>
+          <h3 class="h5 fw-bold">{{ tr('Book on their clinic day') }}</h3>
+          <p class="text-muted mb-0">{{ tr('Appointments are only offered on each doctor’s working days, so your booking always matches their clinic.') }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

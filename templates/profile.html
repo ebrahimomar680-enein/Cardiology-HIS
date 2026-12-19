@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('My Profile') }}{% endblock %}
+
+{% block content %}
+{% set workdays = workdays|default([], true) %}
+{% set parts = (row.FullName or user.name or 'User').split() %}
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 col-xl-8">
+
+        <div class="card auth-card reveal revealed">
+          <div class="profile-head">
+            <div class="d-flex flex-wrap align-items-center gap-4">
+              <span class="profile-avatar" aria-hidden="true">
+                {{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}
+              </span>
+              <div>
+                <span class="role-pill">
+                  <i class="bi {% if user.role == 'doctor' %}bi-person-vcard{% elif user.role == 'admin' %}bi-shield-lock{% else %}bi-person-heart{% endif %}"></i>
+                  {{ tr(user.role|capitalize) }} {{ tr('account') }}
+                </span>
+                <h1 class="h3 mt-2 mb-1">{{ row.FullName or user.name }}</h1>
+                <p class="mb-0" style="color: rgba(255,255,255,.85)">
+                  <i class="bi bi-envelope me-1"></i>{{ row.Email or '—' }}
+                  {% if user.role == 'doctor' and row.SubSpecialty %}
+                    <span class="mx-1">·</span><i class="bi bi-heart-pulse me-1"></i>{{ tr(row.SubSpecialty) }}
+                  {% elif user.role == 'patient' and age is not none %}
+                    <span class="mx-1">·</span><i class="bi bi-cake2 me-1"></i>{{ age }} {{ tr('years old') }}
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="auth-body pt-2">
+            <div class="detail-item">
+              <span class="detail-icon"><i class="bi bi-person-badge"></i></span>
+              <div>
+                <div class="detail-label">{{ tr('Full name') }}</div>
+                <div class="detail-value">{{ row.FullName or user.name }}</div>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-icon"><i class="bi bi-envelope"></i></span>
+              <div>
+                <div class="detail-label">{{ tr('Email') }}</div>
+                <div class="detail-value">{{ row.Email or '—' }}</div>
+              </div>
+            </div>
+
+            {% if row.Phone %}
+            <div class="detail-item">
+              <span class="detail-icon"><i class="bi bi-telephone"></i></span>
+              <div>
+                <div class="detail-label">{{ tr('Phone') }}</div>
+                <div class="detail-value"><a class="text-decoration-none" href="tel:{{ row.Phone }}">{{ row.Phone }}</a></div>
+              </div>
+            </div>
+            {% endif %}
+
+            {% if user.role == 'patient' %}
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-calendar-heart"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Date of birth') }}</div>
+                  <div class="detail-value">{{ row.DateOfBirth or '—' }}
+                    {% if age is not none %}
+                      <span class="text-muted fw-normal fs-6">({{ age }} {{ tr('years old — age is derived, not stored)') }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-gender-ambiguous"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Gender') }}</div>
+                  <div class="detail-value">{{ tr(row.Gender or '—') }}</div>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-droplet-half"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Blood type') }}</div>
+                  <div class="detail-value">
+                    {% if row.BloodType %}
+                      <span class="blood-badge"><i class="bi bi-droplet-fill"></i>{{ row.BloodType }}</span>
+                    {% else %}—{% endif %}
+                  </div>
+                </div>
+              </div>
+
+            {% elif user.role == 'doctor' %}
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-heart-pulse"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Sub-specialty') }}</div>
+                  <div class="detail-value">{{ tr(row.SubSpecialty or 'Cardiology') }}</div>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-door-open"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Clinic room') }}</div>
+                  <div class="detail-value">{{ row.ClinicRoom or '—' }}</div>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-calendar2-week"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Working days') }}</div>
+                  <div class="detail-value">
+                    {% for day in workdays %}
+                      <span class="day-chip">{{ tr(day) }}</span>
+                    {% else %}
+                      <span class="text-muted fw-normal">{{ tr('No working days set') }}</span>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+            {% elif user.role == 'admin' %}
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-shield-lock"></i></span>
+                <div>
+                  <div class="detail-label">{{ tr('Access level') }}</div>
+                  <div class="detail-value">{{ tr('Department administrator') }}</div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Role shortcuts -->
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          {% if user.role == 'patient' %}
+            <a class="btn btn-primary" href="{{ url_for('patient_dashboard') }}">
+              <i class="bi bi-speedometer2 me-1"></i>{{ tr('My Dashboard') }}</a>
+            <a class="btn btn-outline-primary" href="{{ url_for('book_appointment') }}">
+              <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book Appointment') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('my_appointments') }}">
+              <i class="bi bi-calendar2-week me-1"></i>{{ tr('My Appointments') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('my_records') }}">
+              <i class="bi bi-file-earmark-medical me-1"></i>{{ tr('My Records') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('favourites') }}">
+              <i class="bi bi-heart me-1"></i>{{ tr('Favourites') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('payments') }}">
+              <i class="bi bi-credit-card me-1"></i>{{ tr('Payments') }}</a>
+          {% elif user.role == 'doctor' %}
+            <a class="btn btn-primary" href="{{ url_for('doctor_dashboard') }}">
+              <i class="bi bi-speedometer2 me-1"></i>{{ tr('Doctor Dashboard') }}</a>
+            <a class="btn btn-outline-primary" href="{{ url_for('doctor_appointments') }}">
+              <i class="bi bi-calendar2-week me-1"></i>{{ tr('My Appointments') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('doctor_patients') }}">
+              <i class="bi bi-people me-1"></i>{{ tr('My Patients') }}</a>
+          {% elif user.role == 'admin' %}
+            <a class="btn btn-primary" href="{{ url_for('admin_dashboard') }}">
+              <i class="bi bi-speedometer2 me-1"></i>{{ tr('Admin Dashboard') }}</a>
+            <a class="btn btn-outline-primary" href="{{ url_for('admin_users') }}">
+              <i class="bi bi-people me-1"></i>{{ tr('Users') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('admin_services') }}">
+              <i class="bi bi-clipboard2-pulse me-1"></i>{{ tr('Services') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('admin_payments') }}">
+              <i class="bi bi-credit-card me-1"></i>{{ tr('Payments') }}</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('admin_messages') }}">
+              <i class="bi bi-envelope me-1"></i>{{ tr('Messages') }}</a>
+          {% endif %}
+          <a class="btn btn-outline-secondary ms-md-auto" href="{{ url_for('logout') }}">
+            <i class="bi bi-box-arrow-right me-1"></i>{{ tr('Logout') }}</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

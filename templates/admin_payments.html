@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Payments - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 text-crimson" style="color:#8E2434;">{{ tr('Payments') }}</h1>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm text-center" style="border-top:4px solid #198754;">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-success">{{ '%.2f'|format(total_paid or 0) }} {{ tr('EGP') }}</div>
+        <div class="text-muted">{{ tr('Total Paid') }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm text-center" style="border-top:4px solid #8E2434;">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-crimson" style="color:#8E2434;">{{ '%.2f'|format(total_pending or 0) }} {{ tr('EGP') }}</div>
+        <div class="text-muted">{{ tr('Total Pending') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>#</th><th>{{ tr('Patient') }}</th><th>{{ tr('Appointment') }}</th><th>{{ tr('Amount') }}</th><th>{{ tr('Method') }}</th><th>{{ tr('Payment Date') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Update Status') }}</th></tr>
+      </thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td>{{ p.PaymentID }}</td>
+          <td>{{ p.PatientName or '—' }}</td>
+          <td>#{{ p.AppointmentID }}</td>
+          <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}</td>
+          <td>{{ tr(p.Method) }}</td>
+          <td>{{ p.PaymentDate or '—' }}</td>
+          <td><span class="badge {% if p.Status == 'Paid' %}bg-success{% elif p.Status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(p.Status) }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('admin_update_payment', payment_id=p.PaymentID) }}" class="d-flex gap-1">
+              <select name="status" class="form-select form-select-sm" aria-label="{{ tr('Payment status') }}">
+                {% for st in ['Paid', 'Pending', 'Refunded'] %}
+                <option value="{{ st }}" {% if p.Status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-crimson">{{ tr('Save') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-3">{{ tr('No payments yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

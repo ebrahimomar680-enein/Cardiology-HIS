@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Record Visit - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Record Visit') }}</h1>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <p class="mb-1"><strong>{{ tr('Patient:') }}</strong> {{ appointment.PatientName }}</p>
+        <p class="mb-1"><strong>{{ tr('Appointment:') }}</strong> #{{ appointment.AppointmentID }} &mdash; {{ appointment.ApptDate }} {{ tr('at') }} {{ appointment.ApptTime }}</p>
+        {% if appointment.ServiceName %}<p class="mb-1"><strong>{{ tr('Service:') }}</strong> {{ tr(appointment.ServiceName) }}</p>{% endif %}
+        {% if appointment.Reason %}<p class="mb-0"><strong>{{ tr('Reason:') }}</strong> {{ appointment.Reason }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-3">
+            <label for="diagnosis" class="form-label fw-semibold">{{ tr('Diagnosis') }}</label>
+            <textarea name="diagnosis" id="diagnosis" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="bp_systolic" class="form-label fw-semibold">{{ tr('BP Systolic (mmHg)') }}</label>
+              <input type="number" name="bp_systolic" id="bp_systolic" class="form-control" min="0" placeholder="120">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="bp_diastolic" class="form-label fw-semibold">{{ tr('BP Diastolic (mmHg)') }}</label>
+              <input type="number" name="bp_diastolic" id="bp_diastolic" class="form-control" min="0" placeholder="80">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="heart_rate" class="form-label fw-semibold">{{ tr('Heart Rate (bpm)') }}</label>
+              <input type="number" name="heart_rate" id="heart_rate" class="form-control" min="0" placeholder="72">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="notes" class="form-label fw-semibold">{{ tr('Notes') }}</label>
+            <textarea name="notes" id="notes" class="form-control" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn btn-crimson">{{ tr('Save Visit') }}</button>
+          <a href="{{ url_for('doctor_appointments') }}" class="btn btn-outline-secondary">{{ tr('Back to Appointments') }}</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

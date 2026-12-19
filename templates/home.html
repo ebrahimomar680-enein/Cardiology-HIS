@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Home') }}{% endblock %}
+
+{% block content %}
+{% set stats = stats|default({}, true) %}
+{% set services = services|default([], true) %}
+{% set doctors = doctors|default([], true) %}
+{% set categories = categories|default([], true) %}
+{% set category_icons = {
+  'Consultation': 'bi-clipboard2-pulse',
+  'Diagnostics': 'bi-activity',
+  'Imaging': 'bi-heart-pulse',
+  'Laboratory': 'bi-droplet-half',
+  'Procedures': 'bi-bandaid',
+  'Monitoring': 'bi-graph-up-arrow',
+  'Rehabilitation': 'bi-person-walking',
+  'Prevention': 'bi-shield-plus'
+} %}
+
+<!-- ============================ Hero ============================ -->
+<section class="hero">
+  <div class="container position-relative">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="eyebrow"><i class="bi bi-heart-pulse-fill"></i>{{ tr('Cardiology Department') }}</span>
+        <h1 class="mt-3">{{ tr('Expert heart care,') }}<br><span class="hero-accent">{{ tr('booked in minutes.') }}</span></h1>
+        <p class="lead mt-3">
+          {{ tr('CardioCare HIS brings the whole cardiology journey together — appointments, diagnostic services, visit records, tests, prescriptions and payments — in one secure place for patients and doctors.') }}
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          {% if user and user.role == 'patient' %}
+            <a class="btn btn-light btn-lg" href="{{ url_for('book_appointment') }}">
+              <i class="bi bi-calendar2-check me-2"></i>{{ tr('Book an Appointment') }}</a>
+            <a class="btn btn-ghost-light btn-lg" href="{{ url_for('services') }}">
+              <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Explore Services') }}</a>
+          {% elif user %}
+            <a class="btn btn-light btn-lg" href="{{ url_for('profile') }}">
+              <i class="bi bi-person-circle me-2"></i>{{ tr('My Profile') }}</a>
+            <a class="btn btn-ghost-light btn-lg" href="{{ url_for('services') }}">
+              <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Explore Services') }}</a>
+          {% else %}
+            <a class="btn btn-light btn-lg" href="{{ url_for('register') }}">
+              <i class="bi bi-person-plus me-2"></i>{{ tr('Create Free Account') }}</a>
+            <a class="btn btn-ghost-light btn-lg" href="{{ url_for('services') }}">
+              <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Explore Services') }}</a>
+          {% endif %}
+        </div>
+        <div class="hero-trust mt-4">
+          <span><i class="bi bi-shield-check me-1"></i>{{ tr('Secure medical records') }}</span>
+          <span><i class="bi bi-calendar2-week me-1"></i>{{ tr('Same-week appointments') }}</span>
+          <span><i class="bi bi-people me-1"></i>{{ tr('Specialist cardiologists') }}</span>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="hero-chips">
+          <div class="float-chip chip-a d-none d-sm-flex">
+            <span class="chip-icon"><i class="bi bi-calendar2-check"></i></span>
+            <span><strong>{{ stats.appointments|default(0, true) }} {{ tr('appointments') }}</strong>
+            <small>{{ tr('booked through the system') }}</small></span>
+          </div>
+
+          <div class="ecg-panel" aria-hidden="true">
+            <div class="ecg-label">
+              <span><i class="bi bi-activity me-1"></i>{{ tr('Lead II · ECG') }}</span>
+              <span class="ecg-live">{{ tr('Live rhythm') }}</span>
+            </div>
+            <svg class="ecg-svg" viewBox="0 0 600 170" role="img" aria-label="{{ tr('Electrocardiogram trace') }}">
+              <path class="ecg-line ecg-line-faint" d="M0 95 H70 L86 95 L96 72 L108 118 L118 95 H168 L180 58 L194 132 L206 95 H286 L302 95 L312 72 L324 118 L334 95 H384 L396 58 L410 132 L422 95 H502 L518 95 L528 72 L540 118 L550 95 H600"/>
+              <path class="ecg-line" d="M0 95 H70 L86 95 L96 72 L108 118 L118 95 H168 L180 58 L194 132 L206 95 H286 L302 95 L312 72 L324 118 L334 95 H384 L396 58 L410 132 L422 95 H502 L518 95 L528 72 L540 118 L550 95 H600"/>
+            </svg>
+            <div class="vital-row">
+              <div class="vital"><small>{{ tr('Heart rate') }}</small><strong>72</strong> <span>{{ tr('bpm') }}</span></div>
+              <div class="vital"><small>{{ tr('Blood pressure') }}</small><strong>120/80</strong> <span>{{ tr('mmHg') }}</span></div>
+              <div class="vital"><small>{{ tr('SpO₂') }}</small><strong>98</strong> <span>%</span></div>
+            </div>
+          </div>
+
+          <div class="float-chip chip-b d-none d-sm-flex">
+            <span class="chip-icon"><i class="bi bi-person-vcard"></i></span>
+            <span><strong>{{ stats.doctors|default(0, true) }} {{ tr('specialists') }}</strong>
+            <small>{{ tr('ready to see you') }}</small></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Stats ============================ -->
+<section class="section pb-2">
+  <div class="container">
+    <div class="row g-4">
+      {% set stat_cards = [
+        ('bi-person-vcard', stats.doctors|default(0, true), 'Specialist Doctors', 'Cardiologists on the team'),
+        ('bi-people', stats.patients|default(0, true), 'Registered Patients', 'Trusting us with their hearts'),
+        ('bi-calendar2-check', stats.appointments|default(0, true), 'Appointments', 'Booked through CardioCare'),
+        ('bi-clipboard2-pulse', stats.services|default(0, true), 'Cardiac Services', 'Diagnostics & treatments'),
+        ('bi-clipboard2-data', stats.visits|default(0, true), 'Completed Visits', 'Recorded in the system')
+      ] %}
+      {% for icon, value, label, sub in stat_cards %}
+      <div class="col-6 col-lg reveal">
+        <div class="stat-card">
+          <div class="stat-icon"><i class="bi {{ icon }}"></i></div>
+          <div class="stat-number"><span class="counter" data-target="{{ value }}">0</span></div>
+          <div class="stat-label">{{ tr(label) }}</div>
+          <div class="stat-sub">{{ sub }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if categories %}
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 reveal">
+      {% for c in categories %}
+      <a class="meta-chip text-decoration-none" href="{{ url_for('services', category=c.Category) }}">
+        <i class="bi {{ category_icons.get(c.Category, 'bi-heart-pulse') }}"></i>
+        {{ tr(c.Category) }} · {{ c.Total }}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============================ Services preview ============================ -->
+<section class="section">
+  <div class="container">
+    <div class="row align-items-end mb-4">
+      <div class="col-md-8 reveal">
+        <span class="eyebrow"><i class="bi bi-clipboard2-pulse"></i>{{ tr('Our Services') }}</span>
+        <h2 class="section-title mt-2">{{ tr('Cardiac services & diagnostics') }}</h2>
+        <div class="title-rule"></div>
+        <p class="section-subtitle mb-0">
+          {{ tr('From a first consultation and ECG to echocardiography, stress testing and long-term monitoring — with clear prices and preparation instructions.') }}
+        </p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal">
+        <a class="btn btn-outline-primary" href="{{ url_for('services') }}">
+          {{ tr('View all services') }} <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% for s in services[:6] %}
+      <div class="col-md-6 col-lg-4 reveal">
+        <article class="card service-card lift-card h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="service-icon"><i class="bi {{ category_icons.get(s.Category, 'bi-heart-pulse') }}"></i></span>
+              <span class="category-chip">{{ tr(s.Category or 'Cardiology') }}</span>
+            </div>
+            <h3 class="h5 fw-bold">{{ tr(s.Name) }}</h3>
+            <p class="text-muted flex-grow-1">{{ tr(s.Description or 'Specialist cardiology service provided by our department.') }}</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="meta-chip"><i class="bi bi-clock"></i>{{ s.DurationMinutes or '—' }} {{ tr('min') }}</span>
+              {% if s.Preparation %}<span class="meta-chip"><i class="bi bi-info-circle"></i>{{ tr('Preparation needed') }}</span>{% endif %}
+            </div>
+            {% if s.Preparation %}
+            <p class="prep-note mb-3"><i class="bi bi-clipboard-check me-1"></i>{{ tr(s.Preparation) }}</p>
+            {% endif %}
+
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top">
+              <div class="service-price">{{ "{:,.0f}".format((s.Price or 0)|float) }} <small>{{ tr('EGP') }}</small></div>
+              <div class="d-flex align-items-center gap-2">
+                {% if user and user.role == 'patient' %}
+                <form method="post" action="{{ url_for('toggle_favourite', service_id=s.ServiceID) }}" class="d-inline">
+                  <button type="submit" class="fav-btn {% if s.IsFavourite %}is-favourite{% endif %}"
+                          aria-pressed="{{ 'true' if s.IsFavourite else 'false' }}"
+                          title="{{ tr('Remove from favourites' if s.IsFavourite else 'Add to favourites') }}"
+                          aria-label="Toggle favourite for {{ tr(s.Name) }}">
+                    <i class="bi {% if s.IsFavourite %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                  </button>
+                </form>
+                <a class="btn btn-primary" href="{{ url_for('book_appointment', service_id=s.ServiceID) }}">
+                  <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book') }}</a>
+                {% else %}
+                <a class="fav-btn text-decoration-none" href="{{ url_for('register') }}"
+                   title="{{ tr('Register to save favourites') }}" aria-label="Register to save {{ tr(s.Name) }} as favourite">
+                  <i class="bi bi-heart"></i></a>
+                <a class="btn btn-primary" href="{{ url_for('register') }}">
+                  <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book') }}</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+          <h3 class="h5 fw-bold">{{ tr('Services are being prepared') }}</h3>
+          <p class="text-muted mb-0">{{ tr('Please check back shortly, or contact the department for help.') }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================ How it works ============================ -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="text-center mb-5 reveal">
+      <span class="eyebrow"><i class="bi bi-signpost-2"></i>{{ tr('How It Works') }}</span>
+      <h2 class="section-title mt-2">{{ tr('Your visit in four simple steps') }}</h2>
+      <div class="title-rule"></div>
+      <p class="section-subtitle mx-auto mb-0">{{ tr('No queues at the reception desk — everything from booking to your prescription lives in your account.') }}</p>
+    </div>
+
+    <div class="row g-4">
+      {% set steps = [
+        ('bi-person-plus', 'Create your account', 'Register as a patient in under a minute with your name, email and blood type.'),
+        ('bi-search-heart', 'Choose a service & doctor', 'Browse cardiac services, compare prices and pick a specialist on their working day.'),
+        ('bi-calendar2-check', 'Book your appointment', 'Reserve a time slot instantly — the system prevents double-booking the same slot.'),
+        ('bi-file-earmark-medical', 'Follow your records', 'After the visit, view your diagnosis, test results, prescriptions and payments anytime.')
+      ] %}
+      {% for icon, title, text in steps %}
+      <div class="col-md-6 col-lg-3 reveal">
+        <div class="card lift-card step-card">
+          <span class="step-number">{{ loop.index }}</span>
+          <div class="step-icon"><i class="bi {{ icon }}"></i></div>
+          <h3 class="h5 fw-bold">{{ tr(title) }}</h3>
+          <p class="text-muted mb-0">{{ tr(text) }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Doctors preview ============================ -->
+<section class="section">
+  <div class="container">
+    <div class="row align-items-end mb-4">
+      <div class="col-md-8 reveal">
+        <span class="eyebrow"><i class="bi bi-person-vcard"></i>{{ tr('Meet the Team') }}</span>
+        <h2 class="section-title mt-2">{{ tr('Our cardiology specialists') }}</h2>
+        <div class="title-rule"></div>
+        <p class="section-subtitle mb-0">{{ tr('Experienced consultants across interventional, imaging, electrophysiology and preventive cardiology.') }}</p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0 reveal">
+        <a class="btn btn-outline-primary" href="{{ url_for('doctors') }}">
+          {{ tr('All doctors') }} <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% for d in doctors[:6] %}
+      {% set parts = (d.FullName or 'Doctor').split() %}
+      <div class="col-md-6 col-lg-4 reveal">
+        <article class="card doctor-card lift-card h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <span class="doctor-avatar" aria-hidden="true">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span>
+              <div>
+                <h3 class="h5 fw-bold mb-1">{{ d.FullName }}</h3>
+                <div class="doctor-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
+              </div>
+            </div>
+            <p class="mb-2"><i class="bi bi-door-open text-primary me-2"></i>{{ tr('Clinic room:') }} <strong>{{ d.ClinicRoom or '—' }}</strong></p>
+            <div class="mb-3">
+              <i class="bi bi-calendar2-week text-primary me-2"></i>
+              {% for day in (d.WorkDays or '').split(', ') if day.strip() %}
+                <span class="day-chip">{{ tr(day.strip()) }}</span>
+              {% else %}
+                <span class="text-muted">{{ tr('Working days to be announced') }}</span>
+              {% endfor %}
+            </div>
+            <div class="mt-auto pt-2 border-top">
+              {% if user and user.role == 'patient' %}
+              <a class="btn btn-primary w-100" href="{{ url_for('book_appointment', doctor_id=d.DoctorID) }}">
+                <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book with') }} {{ parts[0] }}</a>
+              {% else %}
+              <a class="btn btn-outline-primary w-100" href="{{ url_for('register') }}">
+                <i class="bi bi-calendar2-check me-1"></i>{{ tr('Register to Book') }}</a>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-person-vcard"></i></div>
+          <h3 class="h5 fw-bold">{{ tr('No doctors listed yet') }}</h3>
+          <p class="text-muted mb-0">{{ tr('Our specialists will appear here once they are registered in the system.') }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Health tips ============================ -->
+<section class="section">
+  <div class="container">
+    <span class="eyebrow"><i class="bi bi-heart-pulse"></i>{{ tr('Heart-Healthy Living') }}</span>
+    <h2 class="section-title mt-2">{{ tr('Small habits, stronger heart') }}</h2>
+    <div class="alert alert-success shadow-sm mt-3">
+      <strong><i class="bi bi-lightbulb me-1"></i>{{ tr('Heart tip of the day') }}: {{ tr(health_tip.title) }}</strong>
+      — {{ tr(health_tip.body) }}
+    </div>
+    <div class="row g-3 mt-1">
+      {% for tip_title, tip_body in health_tips %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm" style="border-top:4px solid #2e9e62;">
+          <div class="card-body">
+            <div class="fw-bold"><i class="bi bi-check-circle me-1" style="color:#2e9e62;"></i>{{ tr(tip_title) }}</div>
+            <p class="text-muted small mb-0 mt-1">{{ tr(tip_body) }}</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FAQ ============================ -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-4 reveal">
+        <span class="eyebrow"><i class="bi bi-patch-question"></i>{{ tr('FAQ') }}</span>
+        <h2 class="section-title mt-2">{{ tr('Questions, answered') }}</h2>
+        <div class="title-rule"></div>
+        <p class="text-muted">{{ tr('Everything patients usually ask before their first cardiology visit. Still unsure? Send us a message below.') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('contact') }}"><i class="bi bi-envelope me-1"></i>{{ tr('Contact the Department') }}</a>
+      </div>
+      <div class="col-lg-8 reveal">
+        {% set faqs = [
+          ('How do I book an appointment?', 'Create a free patient account, open Services or Doctors, choose what you need and press Book. Pick one of the doctor’s working days and a free time slot — your appointment is confirmed immediately and appears in My Appointments.'),
+          ('Do I need a referral to see a cardiologist?', 'No referral is required for a first consultation. If you have previous ECGs, echo reports or lab results, bring them along — or mention them in a message to the department — so the doctor can review your history.'),
+          ('How should I prepare for my test?', 'Preparation depends on the service: some blood tests need fasting, and stress tests need comfortable clothing and shoes. The exact instructions are shown on every service card and again when you book.'),
+          ('Can I see my test results and prescriptions online?', 'Yes. After your visit, the doctor records your diagnosis, vital signs, tests and prescriptions. You can review everything anytime from My Records, and track what you paid under Payments.'),
+          ('How do I pay for a service?', 'Prices are shown in EGP on each service card before you book. Payment is recorded against your appointment, and your full payment history stays available in your account.'),
+          ('What if I need to cancel or reschedule?', 'Open My Appointments and cancel the booking — the slot is released for other patients right away. You can then book a new time that suits you. For urgent symptoms, do not wait for an appointment: call 123.')
+        ] %}
+        <div class="accordion" id="homeFaq">
+          {% for question, answer in faqs %}
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#homeFaq{{ loop.index }}"
+                      aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="homeFaq{{ loop.index }}">
+                <i class="bi bi-heart-pulse text-primary me-2"></i>{{ tr(question) }}
+              </button>
+            </h3>
+            <div id="homeFaq{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
+                 data-bs-parent="#homeFaq">
+              <div class="accordion-body">{{ tr(answer) }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Contact ============================ -->
+<section class="section" id="contact">
+  <div class="container">
+    <div class="card contact-panel reveal">
+      <div class="row g-0">
+        <div class="col-lg-5">
+          <div class="map-panel h-100">
+            <div class="map-pin"><i class="bi bi-geo-alt-fill"></i></div>
+            <h3 class="h4 fw-bold">{{ tr('Visit the department') }}</h3>
+            <p class="mb-4" style="color: rgba(255,255,255,.85)">
+              {{ tr('Cardiology Department, Main Hospital Building.') }}<br>
+              {{ tr('Clinics run Saturday to Thursday, 9 AM – 3 PM.') }}
+            </p>
+            <ul class="list-unstyled mb-0" style="color: rgba(255,255,255,.9)">
+              <li class="mb-2"><i class="bi bi-telephone me-2"></i>+20 2 2365 0000</li>
+              <li class="mb-2"><i class="bi bi-envelope me-2"></i>{{ tr('cardiology@cardio.his') }}</li>
+              <li><i class="bi bi-exclamation-triangle me-2"></i>{{ tr('Emergency? Call') }} <strong>123</strong> {{ tr('now.') }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="p-4 p-md-5">
+            <span class="eyebrow"><i class="bi bi-envelope"></i>{{ tr('Get in Touch') }}</span>
+            <h2 class="section-title mt-2">{{ tr('Send us a message') }}</h2>
+            <p class="text-muted">{{ tr('Questions about a service, your appointment or your records? The department team replies during clinic hours.') }}</p>
+            <form method="post" action="{{ url_for('contact') }}">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="homeContactName">{{ tr('Your name') }}</label>
+                  <input class="form-control" id="homeContactName" name="name" required
+                         value="{{ user.name if user else '' }}" placeholder="{{ tr('Full name') }}" autocomplete="name">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="homeContactEmail">{{ tr('Your email') }}</label>
+                  <input class="form-control" type="email" id="homeContactEmail" name="email" required
+                         placeholder="{{ tr('you@example.com') }}" autocomplete="email">
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="homeContactSubject">{{ tr('Subject') }}</label>
+                  <input class="form-control" id="homeContactSubject" name="subject"
+                         placeholder="{{ tr('e.g. Question about echocardiography') }}">
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="homeContactMessage">{{ tr('Message') }}</label>
+                  <textarea class="form-control" id="homeContactMessage" name="message" rows="4" required
+                            placeholder="{{ tr('How can we help you?') }}"></textarea>
+                </div>
+                <div class="col-12">
+                  <button class="btn btn-primary btn-lg" type="submit">
+                    <i class="bi bi-send me-2"></i>{{ tr('Send Message') }}</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

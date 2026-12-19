@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Daily Queue') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-list-ol me-1"></i>{{ tr('Daily Queue') }}</h1>
+<p class="text-muted">{{ today }} · {{ tr("Today's patients in order. Move each patient from waiting to in visit to done.") }}</p>
+<div class="list-group shadow-sm">
+{% for a in queue %}
+<div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+<span class="badge rounded-pill" style="background:#8E2434;">{{ loop.index }}</span>
+<strong>{{ a.ApptTime }}</strong><span>{{ a.PatientName }}</span>
+<span class="text-muted small">{{ tr(a.ServiceName or 'Cardiology Consultation') }} · {{ a.Reason or '' }}</span>
+<span class="badge {% if a.QueueStatus=='Done' %}bg-success{% elif a.QueueStatus=='In Visit' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(a.QueueStatus or 'Waiting') }}</span>
+<span class="ms-auto d-flex gap-1">
+<form method="post" action="{{ url_for('doctor_queue_update', appointment_id=a.AppointmentID, status='waiting') }}"><button class="btn btn-sm btn-outline-secondary">{{ tr('Waiting') }}</button></form>
+<form method="post" action="{{ url_for('doctor_queue_update', appointment_id=a.AppointmentID, status='in-visit') }}"><button class="btn btn-sm btn-outline-warning">{{ tr('In Visit') }}</button></form>
+<form method="post" action="{{ url_for('doctor_queue_update', appointment_id=a.AppointmentID, status='done') }}"><button class="btn btn-sm btn-outline-success">{{ tr('Done') }}</button></form>
+<a class="btn btn-sm btn-crimson" href="{{ url_for('create_visit', appointment_id=a.AppointmentID) }}">{{ tr('Record Visit') }}</a>
+</span></div>
+{% else %}<div class="list-group-item text-muted">{{ tr('No appointments today.') }}</div>{% endfor %}
+</div>
+{% endblock %}

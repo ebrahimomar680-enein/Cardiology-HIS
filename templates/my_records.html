@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('My Records - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 text-crimson" style="color:#8E2434;">{{ tr('My Medical Records') }}</h1>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Visits') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>{{ tr('Date') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Diagnosis') }}</th><th>{{ tr('Blood Pressure') }}</th><th>{{ tr('Heart Rate') }}</th><th>{{ tr('Notes') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for v in visits %}
+        <tr>
+          <td>{{ v.VisitDate }}</td><td>{{ tr('Dr.') }} {{ v.DoctorName }}</td><td>{{ v.Diagnosis or '—' }}</td>
+          <td>{% if v.BPSystolic and v.BPDiastolic %}{{ v.BPSystolic }}/{{ v.BPDiastolic }} {{ tr('mmHg') }}{% else %}—{% endif %}</td>
+          <td>{% if v.HeartRate %}{{ v.HeartRate }} {{ tr('bpm') }}{% else %}—{% endif %}</td>
+          <td>{{ v.Notes or '—' }}</td>
+          <td><a href="{{ url_for('visit_detail', visit_id=v.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('Details') }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-muted text-center py-3">{{ tr('No visits recorded yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Tests & Scans') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>{{ tr('Test') }}</th><th>{{ tr('Ordered') }}</th><th>{{ tr('Result Date') }}</th><th>{{ tr('Result Summary') }}</th><th>{{ tr('Scan') }}</th></tr></thead>
+      <tbody>
+      {% for t in tests %}
+        <tr>
+          <td>{{ tr(t.TestType) }}</td><td>{{ t.OrderDate or '—' }}</td><td>{{ tr(t.ResultDate or 'Pending') }}</td>
+          <td>{{ t.ResultSummary or '—' }}</td>
+          <td>{% if t.ScanFilePath %}<a href="{{ url_for('uploaded_file', filename=t.ScanFilePath.split('/')[-1]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">{{ tr('View Scan') }}</a>{% else %}—{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-muted text-center py-3">{{ tr('No tests recorded yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Prescriptions') }}</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>{{ tr('Medication') }}</th><th>{{ tr('Dosage') }}</th><th>{{ tr('Frequency') }}</th><th>{{ tr('Duration') }}</th></tr></thead>
+          <tbody>
+          {% for p in prescriptions %}
+            <tr><td>{{ p.Medication }}</td><td>{{ p.Dosage or '—' }}</td><td>{{ tr(p.Frequency or '—') }}</td>
+                <td>{% if p.DurationDays %}{{ p.DurationDays }} {{ tr('days') }}{% else %}—{% endif %}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted text-center py-3">{{ tr('No prescriptions yet.') }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-crimson" style="color:#8E2434;">{{ tr('Payments') }}</span>
+        <a href="{{ url_for('payments') }}" class="small">{{ tr('Manage payments') }}</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>#</th><th>{{ tr('Appointment') }}</th><th>{{ tr('Amount') }}</th><th>{{ tr('Method') }}</th><th>{{ tr('Date') }}</th><th>{{ tr('Status') }}</th></tr></thead>
+          <tbody>
+          {% for p in payments %}
+            <tr><td>{{ p.PaymentID }}</td><td>#{{ p.AppointmentID }}</td>
+                <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}</td><td>{{ tr(p.Method) }}</td><td>{{ p.PaymentDate or '—' }}</td>
+                <td><span class="badge {% if p.Status == 'Paid' %}bg-success{% elif p.Status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(p.Status) }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="6" class="text-muted text-center py-3">{{ tr('No payments yet.') }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

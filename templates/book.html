@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Book Appointment - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Book an Appointment') }}</h1>
+    <div class="alert alert-info">
+      {{ tr("Appointments can only be booked on the doctor's working days (shown next to each doctor), and a doctor cannot have two appointments at the same date and time — if the slot you pick is already taken, you will be asked to choose another time.") }}
+    </div>
+    <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-3">
+            <label for="doctor_id" class="form-label fw-semibold">{{ tr('Doctor') }}</label>
+            <select name="doctor_id" id="doctor_id" class="form-select" required>
+              <option value="">{{ tr('-- Select a doctor --') }}</option>
+              {% for d in doctors %}
+              <option value="{{ d.DoctorID }}" {% if selected_doctor and selected_doctor|string == d.DoctorID|string %}selected{% endif %}>
+                {{ tr('Dr.') }} {{ d.FullName }}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="service_id" class="form-label fw-semibold">{{ tr('Service') }} <span class="text-muted fw-normal">{{ tr('(optional)') }}</span></label>
+            <select name="service_id" id="service_id" class="form-select">
+              <option value="">{{ tr('-- No specific service --') }}</option>
+              {% for s in services %}
+              <option value="{{ s.ServiceID }}" {% if selected_service and selected_service|string == s.ServiceID|string %}selected{% endif %}>
+                {{ tr(s.Name) }} — {{ '%.2f'|format(s.Price) }} {{ tr('EGP') }}{% if s.DurationMinutes %} ({{ s.DurationMinutes }} {{ tr('min)') }}{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="appt_date" class="form-label fw-semibold">{{ tr('Date') }}</label>
+              <input type="date" name="appt_date" id="appt_date" class="form-control" min="{{ today }}" value="{{ selected_date }}" required>
+              <div class="form-text">{{ tr("Must be one of the doctor's working days.") }}</div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="appt_time" class="form-label fw-semibold">{{ tr('Time') }}</label>
+              <select name="appt_time" id="appt_time" class="form-select" required>
+                <option value="">{{ tr('-- Select a time --') }}</option>
+                {% for hour in range(9, 17) %}
+                  {% for minute in ['00', '30'] %}
+                    {% if not (hour == 16 and minute == '30') %}
+                    <option value="{{ '%02d:%s'|format(hour, minute) }}" {% if selected_time == '%02d:%s'|format(hour, minute) %}selected{% endif %}>{{ '%02d:%s'|format(hour, minute) }}</option>
+                    {% endif %}
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="reason" class="form-label fw-semibold">{{ tr('Reason for visit') }}</label>
+            <textarea name="reason" id="reason" class="form-control" rows="3" placeholder="{{ tr('e.g. Chest pain, follow-up, routine check-up') }}"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-crimson">{{ tr('Book Appointment') }}</button>
+          <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary">{{ tr('My Appointments') }}</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4" style="border-top:4px solid #c99a3c;">
+      <div class="card-body">
+        <h2 class="h5 fw-bold"><i class="bi bi-stars me-1"></i>{{ tr('Smart suggestions: next available slots') }}</h2>
+        <p class="text-muted small">{{ tr('The earliest free appointment with each doctor, calculated automatically from their working days and current bookings.') }}</p>
+        <div class="row g-3">
+          {% for item in suggestions %}
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div class="fw-semibold">{{ tr('Dr.') }} {{ item.doctor.FullName }}</div>
+              <div class="small text-muted mb-2">{{ tr(item.doctor.SubSpecialty or 'Cardiology') }}</div>
+              {% for slot in item.slots %}
+              <a class="btn btn-sm btn-outline-primary me-1 mb-1" href="{{ url_for('book_appointment', doctor_id=item.doctor.DoctorID, date=slot.date, time=slot.time) }}">{{ tr(slot.weekday) }} {{ slot.date }} · {{ slot.time }}</a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

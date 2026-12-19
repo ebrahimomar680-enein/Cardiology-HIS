@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Admin Dashboard - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 text-crimson" style="color:#8E2434;">{{ tr('Admin Dashboard') }}</h1>
+
+<div class="row g-3 mb-4">
+  {% set stats = [
+    ('Patients', counts.patients, 'admin_users'),
+    ('Doctors', counts.doctors, 'admin_users'),
+    ('Appointments', counts.appointments, 'admin_dashboard'),
+    ('Visits', counts.visits, 'admin_dashboard'),
+    ('Tests', counts.tests, 'admin_dashboard'),
+    ('Services', counts.services, 'admin_services'),
+    ('Messages', counts.messages, 'admin_messages')
+  ] %}
+  {% for label, value, endpoint in stats %}
+  <div class="col-6 col-md-3 col-xl">
+    <a href="{{ url_for(endpoint) }}" class="text-decoration-none">
+      <div class="card h-100 text-center shadow-sm" style="border-top:4px solid #8E2434;">
+        <div class="card-body">
+          <div class="display-6 fw-bold text-crimson" style="color:#8E2434;">{{ value }}</div>
+          <div class="text-muted small">{{ tr(label) }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-md-3 col-xl">
+    <a href="{{ url_for('admin_payments') }}" class="text-decoration-none">
+      <div class="card h-100 text-center shadow-sm" style="border-top:4px solid #198754;">
+        <div class="card-body">
+          <div class="h3 fw-bold text-success pt-2">{{ '%.2f'|format(counts.revenue or 0) }}</div>
+          <div class="text-muted small">{{ tr('Revenue (EGP)') }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('admin_users') }}" class="btn btn-crimson">{{ tr('Manage Users') }}</a>
+  <a href="{{ url_for('admin_services') }}" class="btn btn-outline-secondary">{{ tr('Manage Services') }}</a>
+  <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary">{{ tr('Payments') }}</a>
+  <a href="{{ url_for('admin_messages') }}" class="btn btn-outline-secondary">{{ tr('Messages') }}</a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments by Status') }}</div>
+      <div class="card-body"><canvas id="statusChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Day') }}</div>
+      <div class="card-body"><canvas id="dayChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Doctor') }}</div>
+      <div class="card-body"><canvas id="doctorChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Revenue per Month (EGP)') }}</div>
+      <div class="card-body"><canvas id="revenueChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('New Patients per Month') }}</div>
+      <div class="card-body"><canvas id="growthChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Busiest Hours') }}</div>
+      <div class="card-body">
+        {% for h in busiest_hours %}
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span dir="ltr" style="width:3.5rem;">{{ h.hour }}</span>
+          <div class="progress flex-grow-1" style="height:1rem;">
+            <div class="progress-bar" style="width: {{ h.pct }}%; background-color: rgba(142,36,52,{{ 0.25 + 0.75 * h.pct / 100 }});"></div>
+          </div>
+          <strong>{{ h.total }}</strong>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">{{ tr('No data yet.') }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Appointments per Doctor') }}</div>
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>{{ tr('Doctor') }}</th><th class="text-end">{{ tr('Appointments') }}</th></tr></thead>
+        <tbody>
+        {% for r in appointments_per_doctor %}
+          <tr><td>{{ tr('Dr.') }} {{ r.DoctorName or r.FullName or r.Name }}</td>
+              <td class="text-end">{{ r.Count if r.Count is defined and r.Count is not none else (r.Total if r.Total is defined and r.Total is not none else r.Appointments) }}</td></tr>
+        {% else %}
+          <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Tests per Type') }}</div>
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>{{ tr('Test Type') }}</th><th class="text-end">{{ tr('Count') }}</th></tr></thead>
+        <tbody>
+        {% for r in tests_per_type %}
+          <tr><td>{{ tr(r.TestType or r.Name) }}</td>
+              <td class="text-end">{{ r.Count if r.Count is defined and r.Count is not none else r.Total }}</td></tr>
+        {% else %}
+          <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Payments per Month') }}</div>
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>{{ tr('Month') }}</th><th class="text-end">{{ tr('Total (EGP)') }}</th></tr></thead>
+        <tbody>
+        {% for r in payments_per_month %}
+          <tr><td>{{ r.Month or r.PaymentMonth or r.Label }}</td>
+              <td class="text-end">{{ '%.2f'|format(r.Total if r.Total is defined and r.Total is not none else (r.Revenue if r.Revenue is defined and r.Revenue is not none else (r.Amount or 0))) }}</td></tr>
+        {% else %}
+          <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-bold text-crimson" style="color:#8E2434;">{{ tr('Recent Messages') }}</span>
+    <a href="{{ url_for('admin_messages') }}" class="small">{{ tr('View all') }}</a>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for m in recent_messages %}
+    <li class="list-group-item">
+      <div class="d-flex justify-content-between">
+        <span class="fw-semibold">{{ tr(m.Subject or '(no subject)') }}</span>
+        <small class="text-muted">{{ m.SentAt or '' }}</small>
+      </div>
+      <small class="text-muted">{{ tr('From') }} {{ m.SenderName }}{% if m.SenderEmail %} &lt;{{ m.SenderEmail }}&gt;{% endif %}</small>
+      {% if m.MessageBody %}<div class="small">{{ m.MessageBody }}</div>{% endif %}
+    </li>
+    {% else %}
+    <li class="list-group-item text-muted">{{ tr('No messages yet.') }}</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  var palette = ['#8E2434', '#C0392B', '#E57373', '#5D1622', '#B76E79', '#7B241C', '#D98880', '#922B21'];
+  var statusLabels = {{ chart_data.status_labels | tojson }};
+  var statusValues = {{ chart_data.status_values | tojson }};
+  var dayLabels = {{ chart_data.day_labels | tojson }};
+  var dayValues = {{ chart_data.day_values | tojson }};
+  var doctorLabels = {{ chart_data.doctor_labels | tojson }};
+  var doctorValues = {{ chart_data.doctor_values | tojson }};
+  var revenueLabels = {{ chart_data.revenue_labels | tojson }};
+  var revenueValues = {{ chart_data.revenue_values | tojson }};
+  var growthLabels = {{ chart_data.growth_labels | tojson }};
+  var growthValues = {{ chart_data.growth_values | tojson }};
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: palette }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+  new Chart(document.getElementById('dayChart'), {
+    type: 'bar',
+    data: { labels: dayLabels, datasets: [{ label: {{ tr('Appointments')|tojson }}, data: dayValues, backgroundColor: '#8E2434' }] },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+  new Chart(document.getElementById('doctorChart'), {
+    type: 'bar',
+    data: { labels: doctorLabels, datasets: [{ label: {{ tr('Appointments')|tojson }}, data: doctorValues, backgroundColor: palette }] },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: { labels: revenueLabels, datasets: [{ label: {{ tr('Revenue (EGP)')|tojson }}, data: revenueValues,
+            borderColor: '#8E2434', backgroundColor: 'rgba(142, 36, 52, 0.15)', fill: true, tension: 0.3 }] },
+    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+  });
+  new Chart(document.getElementById('growthChart'), {
+    type: 'bar',
+    data: { labels: growthLabels, datasets: [{ label: {{ tr('New Patients')|tojson }}, data: growthValues, backgroundColor: '#2e9e62' }] },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+</script>
+{% endblock %}

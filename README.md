@@ -1,0 +1,192 @@
+# Cardiology Department HIS — Phase 2 (v3)
+
+A web-based Hospital Information System for a **Cardiology department**,
+built as the Phase 2 implementation of our Database final project
+(SBES150, Cairo University). It implements the Phase 1 ER design as a
+working system for visitors, patients, doctors and an admin.
+
+**Team**
+
+| Name | Code |
+|---|---|
+| Omar Ibrahim Abouelenein | 4250184 |
+| Logine Fathy Ahmed | 4250187 |
+| Ahmed Hamza | 1230151 |
+
+## What the site includes
+
+**Public site (no login needed)**
+- Home page with hero, animated department statistics, services preview,
+  how-it-works steps, doctors preview, FAQ accordion and contact form
+- **Services & prices catalogue** — 12 cardiology services (consultation,
+  ECG, echo, stress test, Holter, ABPM, coronary CT, cardiac MRI, labs,
+  pacemaker check) with EGP prices, duration and preparation notes;
+  live **search**, **category filter**, **sort** by name/price/duration,
+  and a **favourite** (heart) toggle for patients
+- Doctors page — subspecialty, clinic room, working days, book button
+- Contact page + FAQ; messages land in the admin inbox
+- **Dark mode** toggle (remembered in the browser), responsive Bootstrap 5
+- **Inside features** — heart **risk calculator** (guest/patient, with
+  disclaimer), patient **health tracker** (BP/heart-rate log + chart +
+  high-reading flags), **smart appointment suggestions** (next free
+  slots per doctor), **notifications center** (bell + unread count for
+  booking/visit/test/payment events), **printable appointment ticket
+  and visit summary** with QR-style code, **global search**
+  (admin/doctor; patients search their own records), and a doctor
+  **daily queue** (waiting → in visit → done)
+- **Arabic / English language toggle** (EN | عربي in the navbar): the
+  whole site switches to Arabic with right-to-left layout; the choice
+  is remembered (session + cookie). Default is English.
+
+**Patient** — dashboard with upcoming appointments and counters,
+**tomorrow-appointment banner**, **waiting-time estimate** for today's
+appointment and a rotating **heart tip of the day**; book an appointment
+(doctor + optional service, working-day rule, double-booking prevented);
+**reschedule** or cancel; **My Treatment (ملفي العلاجي)** — one page with
+visits/diagnoses, test results with scans, all prescriptions and today's
+doses; **medication schedule** — daily dose checklist generated from
+prescriptions (morning/afternoon/evening/night by frequency), tick each
+dose as taken, today's progress, last-7-days adherence, **dose reminders**
+(in-app notification + optional browser notification) and
+**appointment reminder the day before**; **emergency card** (blood type,
+allergies, conditions, emergency contact, printable wallet card with
+QR-style code); **rate your doctor** 1–5 stars after a visit; my records;
+**pay for an appointment** and payment history (cannot pay twice or pay
+for someone else); favourites list.
+
+**Doctor** — dashboard (today + upcoming appointments, counters,
+**patient rating average + recent reviews**; averages also shown on the
+public Doctors page);
+appointments with today/upcoming/completed filters; patient list;
+record a visit (diagnosis, blood pressure systolic/diastolic, heart
+rate, notes) which completes the appointment; order tests with scan
+upload (PNG/JPG/PDF); write prescriptions.
+
+**Admin** — statistics dashboard with **Chart.js charts** (appointments
+by status, per day, per doctor; revenue by month) plus data tables;
+create doctor/admin accounts; **busiest-hours heatmap table** and
+**new-patients-per-month chart**; **safe delete** (users with clinical or
+financial history cannot be deleted); manage services and prices
+(add/edit/deactivate/delete); update payment statuses; contact-message
+inbox.
+
+## How to run it (step by step, Windows)
+
+1. **Install Python**: go to <https://www.python.org/downloads/>, download
+   Python 3, run the installer and tick **"Add python.exe to PATH"**.
+2. **Unzip** this project folder somewhere easy, e.g. your Desktop.
+3. **Open a terminal in the folder**: open the folder in File Explorer,
+   click the address bar at the top, type `cmd` and press Enter.
+   A black window opens — leave everything already written in it as it is.
+4. **Install Flask** (only the first time). Type this line exactly
+   (note the spaces) and press Enter:
+   ```
+   pip install -r requirements.txt
+   ```
+   Wait until it finishes and a new empty line appears.
+5. **Start the app**. Type and press Enter:
+   ```
+   python app.py
+   ```
+   You should see `Running on http://127.0.0.1:5000`.
+   (If `python` is not recognised, try `py app.py`.)
+   The first run automatically creates the database
+   `database/cardiology_his.db` and fills it with demo data
+   (5 doctors, 8 patients, 12 services, appointments, visits, payments).
+6. **Open the site**: in your browser go to <http://127.0.0.1:5000>
+7. **Stop the app**: click the black terminal window and press `Ctrl + C`.
+   Closing it with the X is also fine; data stays saved in the database.
+
+> macOS/Linux: same steps, use `python3` / `pip3` if needed.
+> Internet is needed for Bootstrap/Chart.js CDN styling; the app logic
+> itself runs locally.
+
+## Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@cardio.his` | `admin123` |
+| Doctor (Sat/Mon/Wed) | `sara@cardio.his` | `doctor123` |
+| Doctor (Sun/Tue/Thu) | `karim@cardio.his` | `doctor123` |
+| Patient | `ahmed@patient.his` | `patient123` |
+| Patient | `mona@patient.his` | `patient123` |
+
+Suggested demo path: browse Services and search "echo" → log in as
+Ahmed → dashboard → book with Dr. Sara on a Monday → pay for it →
+log in as Dr. Sara → record the visit, add a test with a scan and a
+prescription → log in as admin → charts, users, services, payments.
+
+## Database design
+
+Created from `database/schema.sql` — the Phase 1 mapping (10 tables)
+plus v3 tables. Two engines are supported with the **same code**:
+
+- **PostgreSQL (Supabase)** when the `DATABASE_URL` environment
+  variable is set — used for the live Vercel deployment so data
+  persists permanently. See `SUPABASE_STEPS_AR.md` for the
+  click-by-click setup (Arabic).
+- **SQLite** file otherwise — zero setup for local runs/demos.
+
+A thin adapter in `app.py` (`PgConnection` / `translate_sql`)
+converts SQLite-style SQL (`?` placeholders, `INSERT OR IGNORE`,
+`date('now')`, `strftime`, `GROUP_CONCAT`) to PostgreSQL dialect,
+and `schema_for_postgres()` converts the DDL (`AUTOINCREMENT` →
+`SERIAL`, date/time columns → ISO `TEXT`, exactly how SQLite stores
+them). Tables and demo seed are created automatically and
+idempotently on first start against an empty database.
+
+| Table | Notes |
+|---|---|
+| `ADMIN` / `PATIENT` / `DOCTOR` | Accounts; passwords hashed, never plain text. Patient age is **derived** from `DateOfBirth`. Gender/BloodType restricted by `CHECK` |
+| `DOCTOR_WORKDAY` | Multivalued `WorkingDays` attribute of DOCTOR; PK = (DoctorID, WorkDay) |
+| `APPOINTMENT` | `UNIQUE(DoctorID, ApptDate, ApptTime)` prevents double-booking; Status ∈ Booked/Completed/Cancelled; optional `ServiceID` |
+| `VISIT` | 1:1 with APPOINTMENT; composite BloodPressure split into `BPSystolic`/`BPDiastolic` + `HeartRate` |
+| `TEST` | `ScanFilePath` for uploaded scans; `CHECK (ResultDate >= OrderDate)` |
+| `PRESCRIPTION` | Medication, dosage, frequency, duration per visit |
+| `PAYMENT` | Amount/method/date/status; `AppointmentID` links a payment to the appointment it pays for |
+| `CONTACT_MESSAGE` | `PatientID` nullable — visitors can write without an account |
+| `SERVICE` (v3) | Department price list: name, category, price, duration, preparation, active flag |
+| `FAVOURITE` (v3) | Services a patient saved; PK = (PatientID, ServiceID) |
+| `HEALTH_READING` | Patient BP/heart-rate log for the health tracker |
+| `NOTIFICATION` | In-app notifications; `DedupeKey` unique index stops duplicate reminders |
+| `MEDICATION_LOG` | One row per dose marked taken; `UNIQUE(PrescriptionID, DoseDate, DoseSlot)` |
+| `DOCTOR_REVIEW` | Patient 1–5 star rating per visit; `UNIQUE(VisitID)` |
+| `PATIENT` extra columns | Allergies, Conditions, EmergencyContactName/Phone for the emergency card |
+
+Databases created by earlier versions are upgraded automatically on
+start-up (new tables/columns are added if missing; data is kept).
+
+## Project structure
+
+```
+phase2_app/
+├── app.py                  # all routes and database logic (commented)
+├── translations.py         # Arabic UI dictionary used by tr()
+├── requirements.txt        # Python packages needed (Flask)
+├── README.md               # this file
+├── CODE_GUIDE.md           # Arabic + English guide to understanding the code
+├── tests_smoke.py          # automated checks (python tests_smoke.py)
+├── database/
+│   ├── schema.sql          # CREATE TABLE statements
+│   └── cardiology_his.db   # SQLite database (created on first run)
+├── templates/              # one Jinja HTML file per page
+└── static/
+    ├── css/style.css       # crimson/charcoal theme + dark mode
+    ├── js/app.js           # dark-mode toggle, animated counters
+    └── uploads/            # uploaded patient scans
+```
+
+## Tests
+
+```
+python tests_smoke.py
+```
+
+Runs **87 automated checks** against a temporary database: public
+pages, services search/filter/sort, registration, favourites, booking
+rules (working day, double-booking, past date), reschedule/cancel,
+payments (including double-payment rejection), doctor visit/test/
+prescription flow with scan upload, admin charts/users/services/
+payments/messages, role protection, Arabic RTL, medication schedule +
+dose ticking + reminders, My Treatment, emergency card, doctor
+reviews, waiting-time estimate, health tips and admin analytics.

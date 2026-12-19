@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Register') }}{% endblock %}
+
+{% block content %}
+{% set weekdays = weekdays|default(['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], true) %}
+{% set blood_types = blood_types|default(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true) %}
+
+<section class="auth-wrap">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 col-xl-8">
+        <div class="card auth-card reveal revealed">
+          <div class="auth-head">
+            <span class="eyebrow"><i class="bi bi-person-plus"></i>{{ tr('Join CardioCare') }}</span>
+            <h1 class="h3 mt-2 mb-1">{{ tr('Create your account') }}</h1>
+            <p>{{ tr('Patients book appointments and follow their records; doctors manage their clinics and visits.') }}</p>
+          </div>
+
+          <div class="auth-body">
+            <form method="post" action="{{ url_for('register') }}">
+
+              <!-- Role choice -->
+              <fieldset class="mb-4">
+                <legend class="form-label fs-6">{{ tr('I am registering as') }}</legend>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="role-option role-selected" for="rolePatient">
+                      <input class="form-check-input visually-hidden" type="radio" name="role"
+                             id="rolePatient" value="patient" checked>
+                      <span class="role-icon"><i class="bi bi-person-heart"></i></span>
+                      <span class="d-block fw-bold fs-5">{{ tr('Patient') }}</span>
+                      <span class="text-muted small">{{ tr('Book appointments, view test results, prescriptions and payments.') }}</span>
+                    </label>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="role-option" for="roleDoctor">
+                      <input class="form-check-input visually-hidden" type="radio" name="role"
+                             id="roleDoctor" value="doctor">
+                      <span class="role-icon"><i class="bi bi-person-vcard"></i></span>
+                      <span class="d-block fw-bold fs-5">{{ tr('Doctor') }}</span>
+                      <span class="text-muted small">{{ tr('See your appointments and patients, record visits and prescriptions.') }}</span>
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Shared fields -->
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="name">{{ tr('Full name') }} <span class="text-primary">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input class="form-control" id="name" name="name" required
+                           placeholder="{{ tr('e.g. Ahmed Mohamed') }}" autocomplete="name">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="email">{{ tr('Email address') }} <span class="text-primary">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input class="form-control" type="email" id="email" name="email" required
+                           placeholder="{{ tr('you@example.com') }}" autocomplete="email">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="phone">{{ tr('Phone') }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                    <input class="form-control" type="tel" id="phone" name="phone"
+                           placeholder="{{ tr('e.g. 0100 123 4567') }}" autocomplete="tel">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="password">{{ tr('Password') }} <span class="text-primary">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input class="form-control" type="password" id="password" name="password" required
+                           minlength="6" placeholder="{{ tr('At least 6 characters') }}" autocomplete="new-password">
+                    <button class="btn btn-outline-secondary" type="button"
+                            data-toggle-password="password" aria-label="{{ tr('Show password') }}">
+                      <i class="bi bi-eye"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Patient-only fields -->
+              <div id="patientFields" class="mt-4">
+                <h2 class="h6 fw-bold text-primary mb-3">
+                  <i class="bi bi-person-heart me-1"></i>{{ tr('Patient details') }}</h2>
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label" for="dateOfBirth">{{ tr('Date of birth') }} <span class="text-primary">*</span></label>
+                    <input class="form-control" type="date" id="dateOfBirth" name="date_of_birth" data-required>
+                    <div class="form-text">{{ tr('Your age is calculated from this date.') }}</div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="gender">{{ tr('Gender') }}</label>
+                    <select class="form-select" id="gender" name="gender">
+                      <option value="Male">{{ tr('Male') }}</option>
+                      <option value="Female">{{ tr('Female') }}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="bloodType">{{ tr('Blood type') }}</label>
+                    <select class="form-select" id="bloodType" name="blood_type">
+                      {% for blood in blood_types %}
+                      <option value="{{ blood }}">{{ blood }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Doctor-only fields -->
+              <div id="doctorFields" class="mt-4 d-none">
+                <h2 class="h6 fw-bold text-primary mb-3">
+                  <i class="bi bi-person-vcard me-1"></i>{{ tr('Doctor details') }}</h2>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="subspecialty">{{ tr('Sub-specialty') }}</label>
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="bi bi-heart-pulse"></i></span>
+                      <input class="form-control" id="subspecialty" name="subspecialty"
+                             placeholder="{{ tr('e.g. Interventional Cardiology') }}">
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="clinicRoom">{{ tr('Clinic room') }}</label>
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="bi bi-door-open"></i></span>
+                      <input class="form-control" id="clinicRoom" name="clinic_room"
+                             placeholder="{{ tr('e.g. Room 203') }}">
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <span class="form-label d-block">{{ tr('Working days') }} <span class="text-primary">*</span></span>
+                    <div class="d-flex flex-wrap gap-2">
+                      {% for day in weekdays %}
+                      <span class="workday-check">
+                        <input class="btn-check" type="checkbox" name="workdays"
+                               value="{{ tr(day) }}" id="day-{{ day|lower }}" autocomplete="off">
+                        <label class="btn btn-outline-secondary" for="day-{{ day|lower }}">{{ tr(day) }}</label>
+                      </span>
+                      {% endfor %}
+                    </div>
+                    <div class="form-text">{{ tr('Patients can only book appointments on the days you choose.') }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-lg w-100 mt-4" type="submit">
+                <i class="bi bi-person-plus me-2"></i>{{ tr('Create Account') }}</button>
+
+              <p class="text-muted small text-center mt-3 mb-0">
+                <i class="bi bi-shield-check me-1"></i>
+                {{ tr('Your password is stored hashed — never as plain text.') }}
+              </p>
+            </form>
+
+            <p class="text-center mt-3 mb-0">
+              {{ tr('Already have an account?') }}
+              <a class="fw-bold" href="{{ url_for('login') }}">{{ tr('Sign in') }}</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

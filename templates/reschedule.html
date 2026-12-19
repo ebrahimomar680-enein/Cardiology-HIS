@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Reschedule Appointment - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Reschedule Appointment') }}</h1>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <p class="mb-1"><strong>{{ tr('Doctor:') }}</strong> {{ tr('Dr.') }} {{ appointment.DoctorName }}</p>
+        <p class="mb-1"><strong>{{ tr('Current slot:') }}</strong> {{ appointment.ApptDate }} {{ tr('at') }} {{ appointment.ApptTime }}</p>
+        {% if appointment.WorkDays %}<p class="mb-0"><strong>{{ tr('Working days:') }}</strong> {{ appointment.WorkDays }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="alert alert-info">
+      {{ tr("The new date must be one of the doctor's working days, and the new time must not already be booked for this doctor.") }}
+    </div>
+    <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
+      <div class="card-body">
+        <form method="post">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="appt_date" class="form-label fw-semibold">{{ tr('New date') }}</label>
+              <input type="date" name="appt_date" id="appt_date" class="form-control" min="{{ today }}" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="appt_time" class="form-label fw-semibold">{{ tr('New time') }}</label>
+              <select name="appt_time" id="appt_time" class="form-select" required>
+                <option value="">{{ tr('-- Select a time --') }}</option>
+                {% for hour in range(9, 17) %}
+                  {% for minute in ['00', '30'] %}
+                    {% if not (hour == 16 and minute == '30') %}
+                    <option value="{{ '%02d:%s'|format(hour, minute) }}">{{ '%02d:%s'|format(hour, minute) }}</option>
+                    {% endif %}
+                  {% endfor %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-crimson">{{ tr('Save New Slot') }}</button>
+          <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary">{{ tr('Back to My Appointments') }}</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

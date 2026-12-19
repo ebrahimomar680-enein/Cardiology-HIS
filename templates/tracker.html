@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Health Tracker') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3" style="color:#8E2434;"><i class="bi bi-activity me-1"></i>{{ tr('Health Tracker') }}</h1>
+<p class="text-muted">{{ tr('Log your blood pressure and heart rate, and watch your trend over time.') }}</p>
+<div class="row g-4">
+<div class="col-lg-4"><div class="card shadow-sm" style="border-top:4px solid #8E2434;"><div class="card-body">
+<h2 class="h5 fw-bold">{{ tr('Add a reading') }}</h2>
+<form method="post">
+<label class="form-label">{{ tr('Date') }}</label><input type="date" name="reading_date" class="form-control mb-2" value="{{ today }}">
+<label class="form-label">{{ tr('Systolic (upper number)') }}</label><input type="number" name="systolic" class="form-control mb-2" placeholder="120" required>
+<label class="form-label">{{ tr('Diastolic (lower number)') }}</label><input type="number" name="diastolic" class="form-control mb-2" placeholder="80" required>
+<label class="form-label">{{ tr('Heart Rate (bpm)') }}</label><input type="number" name="heart_rate" class="form-control mb-2" placeholder="72">
+<label class="form-label">{{ tr('Notes') }}</label><input type="text" name="note" class="form-control mb-3">
+<button class="btn btn-crimson w-100">{{ tr('Save reading') }}</button></form>
+</div></div></div>
+<div class="col-lg-8">
+<div class="card shadow-sm mb-4"><div class="card-body"><canvas id="bpChart" height="160"></canvas></div></div>
+<div class="card shadow-sm"><div class="card-body"><h2 class="h5 fw-bold">{{ tr('My readings') }}</h2>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ tr('Date') }}</th><th>{{ tr('Blood Pressure') }}</th><th>{{ tr('Heart Rate') }}</th><th>{{ tr('Status') }}</th></tr></thead><tbody>
+{% for r in readings|reverse %}
+<tr><td>{{ r.ReadingDate }}</td><td>{{ r.BPSystolic }}/{{ r.BPDiastolic }} {{ tr('mmHg') }}</td><td>{{ r.HeartRate or '—' }}</td>
+<td>{% if r.BPSystolic >= 140 or r.BPDiastolic >= 90 %}<span class="badge bg-danger">{{ tr('High — tell your doctor') }}</span>{% elif r.BPSystolic >= 130 or r.BPDiastolic >= 85 %}<span class="badge bg-warning text-dark">{{ tr('Slightly high') }}</span>{% else %}<span class="badge bg-success">{{ tr('Normal') }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="text-muted">{{ tr('No readings yet. Add your first reading.') }}</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('bpChart'), {type:'line', data:{labels:{{ chart_labels|tojson }}, datasets:[
+{label:{{ tr('Systolic')|tojson }}, data:{{ chart_systolic|tojson }}, borderColor:'#8E2434', tension:.3},
+{label:{{ tr('Diastolic')|tojson }}, data:{{ chart_diastolic|tojson }}, borderColor:'#c99a3c', tension:.3},
+{label:{{ tr('Heart Rate')|tojson }}, data:{{ chart_hr|tojson }}, borderColor:'#2e9e62', tension:.3}]},
+options:{responsive:true, scales:{y:{beginAtZero:false}}}});
+</script>
+{% endblock %}

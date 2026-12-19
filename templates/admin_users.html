@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Manage Users - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 text-crimson" style="color:#8E2434;">{{ tr('Manage Users') }}</h1>
+
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Create Doctor / Admin Account') }}</div>
+  <div class="card-body">
+    <form method="post">
+      <div class="row">
+        <div class="col-md-3 mb-3">
+          <label for="role" class="form-label fw-semibold">{{ tr('Role') }}</label>
+          <select name="role" id="role" class="form-select" required>
+            <option value="doctor">{{ tr('Doctor') }}</option>
+            <option value="admin">{{ tr('Admin') }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="name" class="form-label fw-semibold">{{ tr('Full name') }}</label>
+          <input type="text" name="name" id="name" class="form-control" required>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="email" class="form-label fw-semibold">{{ tr('Email') }}</label>
+          <input type="email" name="email" id="email" class="form-control" required>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="phone" class="form-label fw-semibold">{{ tr('Phone') }}</label>
+          <input type="tel" name="phone" id="phone" class="form-control">
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="password" class="form-label fw-semibold">{{ tr('Password') }}</label>
+          <input type="password" name="password" id="password" class="form-control" required>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="subspecialty" class="form-label fw-semibold">{{ tr('Sub-specialty') }} <span class="text-muted fw-normal">{{ tr('(doctors)') }}</span></label>
+          <input type="text" name="subspecialty" id="subspecialty" class="form-control">
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="clinic_room" class="form-label fw-semibold">{{ tr('Clinic room') }} <span class="text-muted fw-normal">{{ tr('(doctors)') }}</span></label>
+          <input type="text" name="clinic_room" id="clinic_room" class="form-control">
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label fw-semibold d-block">{{ tr('Working days') }} <span class="text-muted fw-normal">{{ tr('(doctors)') }}</span></label>
+          {% for day in weekdays %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="workdays" value="{{ tr(day) }}" id="wd-{{ tr(day) }}">
+            <label class="form-check-label" for="wd-{{ tr(day) }}">{{ tr(day) }}</label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-crimson">{{ tr('Create Account') }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Doctors') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Phone') }}</th><th>{{ tr('Sub-specialty') }}</th><th>{{ tr('Clinic Room') }}</th><th>{{ tr('Working Days') }}</th><th class="text-end">{{ tr('Action') }}</th></tr></thead>
+      <tbody>
+      {% for d in doctors %}
+        <tr>
+          <td>{{ d.DoctorID }}</td><td class="fw-semibold">{{ tr('Dr.') }} {{ d.FullName }}</td>
+          <td>{{ d.Email or '—' }}</td><td>{{ d.Phone or '—' }}</td>
+          <td>{{ d.SubSpecialty or '—' }}</td><td>{{ d.ClinicRoom or '—' }}</td><td>{{ d.WorkDays or '—' }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('admin_delete_user', role='doctor', user_id=d.DoctorID) }}"
+                  onsubmit="return confirm('Delete Dr. {{ d.FullName }}? This cannot be undone.');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Delete') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-3">{{ tr('No doctors yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Patients') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Phone') }}</th><th>{{ tr('Gender') }}</th><th>{{ tr('Blood Type') }}</th><th>{{ tr('Date of Birth') }}</th><th class="text-end">{{ tr('Action') }}</th></tr></thead>
+      <tbody>
+      {% for p in patients %}
+        <tr>
+          <td>{{ p.PatientID }}</td><td class="fw-semibold">{{ p.FullName }}</td>
+          <td>{{ p.Email or '—' }}</td><td>{{ p.Phone or '—' }}</td>
+          <td>{{ tr(p.Gender or '—') }}</td><td>{{ p.BloodType or '—' }}</td><td>{{ p.DateOfBirth or '—' }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('admin_delete_user', role='patient', user_id=p.PatientID) }}"
+                  onsubmit="return confirm('Delete patient {{ p.FullName }}? This cannot be undone.');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Delete') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-3">{{ tr('No patients yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Admins') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Phone') }}</th><th class="text-end">{{ tr('Action') }}</th></tr></thead>
+      <tbody>
+      {% for a in admins %}
+        <tr>
+          <td>{{ a.AdminID if a.AdminID is defined and a.AdminID is not none else a.UserID }}</td>
+          <td class="fw-semibold">{{ a.FullName or a.Name }}</td>
+          <td>{{ a.Email or '—' }}</td><td>{{ a.Phone or '—' }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('admin_delete_user', role='admin', user_id=(a.AdminID if a.AdminID is defined and a.AdminID is not none else a.UserID)) }}"
+                  onsubmit="return confirm('Delete admin {{ a.FullName or a.Name }}? This cannot be undone.');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Delete') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-muted text-center py-3">{{ tr('No admins yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

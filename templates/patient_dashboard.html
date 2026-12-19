@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('My Dashboard - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1 text-crimson" style="color:#8E2434;">{{ tr('Welcome,') }} {{ patient.FullName }}</h1>
+    <p class="text-muted mb-0">{{ patient.Email }}{% if patient.Phone %} &middot; {{ patient.Phone }}{% endif %}
+      {% if age is not none %} {{ tr('· Age') }} {{ age }}{% endif %}
+      {% if patient.Gender %} &middot; {{ tr(patient.Gender) }}{% endif %}
+      {% if patient.BloodType %} {{ tr('· Blood type') }} <span class="badge" style="background-color:#8E2434;">{{ patient.BloodType }}</span>{% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson mt-2 mt-md-0">{{ tr('+ Book Appointment') }}</a>
+</div>
+
+{% for a in tomorrow_appts %}
+<div class="alert alert-warning shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+  <span><i class="bi bi-alarm-fill me-1"></i><strong>{{ tr('Appointment tomorrow') }}:</strong>
+    {{ a.DoctorName }} · <span dir="ltr">{{ a.ApptDate }} {{ a.ApptTime }}</span>
+    {% if a.ServiceName %}· {{ tr(a.ServiceName) }}{% endif %}</span>
+  <a class="btn btn-sm btn-crimson" href="{{ url_for('appointment_ticket', appointment_id=a.AppointmentID) }}">{{ tr('Ticket') }}</a>
+</div>
+{% endfor %}
+{% if waiting %}
+<div class="alert alert-info shadow-sm" role="alert">
+  <i class="bi bi-hourglass-split me-1"></i><strong>{{ tr("Today's appointment") }}</strong>
+  {{ waiting.appointment.DoctorName }} <span dir="ltr">{{ waiting.appointment.ApptTime }}</span> —
+  {{ tr('Estimated waiting time:') }} <strong>{{ waiting.minutes }} {{ tr('minutes') }}</strong>
+  ({{ waiting.ahead }} {{ tr('patients ahead of you') }})
+</div>
+{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <a href="{{ url_for('medications') }}" class="text-decoration-none">
+      <div class="card h-100 shadow-sm" style="border-top:4px solid #8E2434;">
+        <div class="card-body">
+          <div class="fw-bold" style="color:#8E2434;"><i class="bi bi-capsule me-1"></i>{{ tr("Today's medicines") }}:
+            {{ med_progress.taken }} / {{ med_progress.total }} {{ tr('doses taken') }}</div>
+          <div class="progress mt-2"><div class="progress-bar" style="width: {{ (100 * med_progress.taken / med_progress.total) if med_progress.total else 0 }}%; background-color:#8E2434;"></div></div>
+          {% if due_doses %}<div class="small text-danger mt-2"><i class="bi bi-alarm me-1"></i>{{ tr('Doses due now:') }}
+            {% for d in due_doses %}{{ d.medication }} {{ d.dosage or '' }} ({{ tr(d.slot) }}){% if not loop.last %}، {% endif %}{% endfor %}</div>{% endif %}
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm" style="border-top:4px solid #2e9e62;">
+      <div class="card-body">
+        <div class="fw-bold"><i class="bi bi-heart-pulse me-1" style="color:#2e9e62;"></i>{{ tr('Heart tip of the day') }}: {{ tr(health_tip.title) }}</div>
+        <div class="text-muted small mt-1">{{ tr(health_tip.body) }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set stats = [
+    ('Upcoming Appointments', counts.upcoming, 'my_appointments'),
+    ('Visits', counts.visits, 'my_records'),
+    ('Tests', counts.tests, 'my_records'),
+    ('Prescriptions', counts.prescriptions, 'my_records'),
+    ('Unpaid Payments', counts.unpaid, 'payments')
+  ] %}
+  {% for label, value, endpoint in stats %}
+  <div class="col-6 col-md">
+    <a href="{{ url_for(endpoint) }}" class="text-decoration-none">
+      <div class="card h-100 text-center shadow-sm" style="border-top:4px solid #8E2434;">
+        <div class="card-body">
+          <div class="display-6 fw-bold text-crimson" style="color:#8E2434;">{{ value }}</div>
+          <div class="text-muted small">{{ tr(label) }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h2 class="h5 text-crimson" style="color:#8E2434;">{{ tr('Quick Actions') }}</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('Book Appointment') }}</a>
+      <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary">{{ tr('My Appointments') }}</a>
+      <a href="{{ url_for('my_treatment') }}" class="btn btn-outline-secondary">{{ tr('My Treatment') }}</a>
+      <a href="{{ url_for('medications') }}" class="btn btn-outline-secondary">{{ tr('Medication Schedule') }}</a>
+      <a href="{{ url_for('emergency_card') }}" class="btn btn-outline-secondary">{{ tr('Emergency Card') }}</a>
+      <a href="{{ url_for('my_records') }}" class="btn btn-outline-secondary">{{ tr('My Records') }}</a>
+      <a href="{{ url_for('payments') }}" class="btn btn-outline-secondary">{{ tr('Payments') }}</a>
+      <a href="{{ url_for('favourites') }}" class="btn btn-outline-secondary">{{ tr('Favourites') }}</a>
+      <a href="{{ url_for('services') }}" class="btn btn-outline-secondary">{{ tr('Services') }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-crimson" style="color:#8E2434;">{{ tr('Upcoming Appointments') }}</span>
+        <a href="{{ url_for('my_appointments') }}" class="small">{{ tr('View all') }}</a>
+      </div>
+      <div class="card-body p-0">
+        {% if upcoming %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th></tr></thead>
+            <tbody>
+            {% for a in upcoming %}
+              <tr>
+                <td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td><td>{{ a.DoctorName }}</td>
+                <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+                <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted p-3 mb-0">{{ tr('No upcoming appointments.') }} <a href="{{ url_for('book_appointment') }}">{{ tr('Book one now') }}</a>.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Recent Visits') }}</div>
+      <ul class="list-group list-group-flush">
+        {% for v in recent_visits %}
+        <li class="list-group-item">
+          <div class="fw-semibold">{{ v.Diagnosis or 'Visit' }}</div>
+          <small class="text-muted">{{ v.VisitDate }} {{ tr('· Dr.') }} {{ v.DoctorName }}</small>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">{{ tr('No visits yet.') }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-crimson" style="color:#8E2434;">{{ tr('Favourite Services') }}</span>
+        <a href="{{ url_for('favourites') }}" class="small">{{ tr('View all') }}</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for s in favourites %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span>{{ tr(s.Name) }} <small class="text-muted">({{ tr(s.Category) }})</small></span>
+          <span class="d-flex align-items-center gap-2">
+            <span class="fw-semibold">{{ '%.2f'|format(s.Price) }} {{ tr('EGP') }}</span>
+            <a href="{{ url_for('book_appointment', service_id=s.ServiceID) }}" class="btn btn-sm btn-crimson">{{ tr('Book') }}</a>
+          </span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">{{ tr('No favourite services yet.') }} <a href="{{ url_for('services') }}">{{ tr('Browse services') }}</a>.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

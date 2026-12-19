@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Medication Schedule') }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-capsule me-1"></i>{{ tr('Medication Schedule') }}</h1>
+      <p class="text-muted mb-0">{{ tr('Your daily doses from your prescriptions. Tick each dose when you take it.') }}</p>
+    </div>
+    <button type="button" id="enableBrowserReminders" class="btn btn-outline-secondary mt-2 mt-md-0">
+      <i class="bi bi-bell me-1"></i>{{ tr('Enable browser reminders') }}
+    </button>
+  </div>
+
+  <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <strong>{{ tr("Today's progress") }}: {{ today_taken }} / {{ today_total }} {{ tr('doses taken') }}</strong>
+        <span class="text-muted small">{{ today }}</span>
+      </div>
+      <div class="progress mt-2" role="progressbar" aria-valuenow="{{ today_taken }}" aria-valuemin="0" aria-valuemax="{{ today_total or 1 }}">
+        <div class="progress-bar" style="width: {{ (100 * today_taken / today_total) if today_total else 0 }}%; background-color:#8E2434;"></div>
+      </div>
+      {% if due_doses %}
+      <div class="alert alert-warning mt-3 mb-0">
+        <i class="bi bi-alarm me-1"></i>
+        {{ tr('Doses due now:') }}
+        {% for d in due_doses %}<strong>{{ d.medication }} {{ d.dosage or '' }}</strong> ({{ tr(d.slot) }} {{ d.time }}){% if not loop.last %}، {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="fw-bold" style="color:#8E2434;">{{ tr('Doses for') }} {{ day }} — {{ taken_count }} / {{ doses|length }} {{ tr('taken') }}</span>
+      <span class="d-flex gap-1 align-items-center">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications', date=prev_day) }}">‹ {{ tr('Previous day') }}</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications') }}">{{ tr('Today') }}</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('medications', date=next_day) }}">{{ tr('Next day') }} ›</a>
+        <form method="get" class="d-flex gap-1">
+          <input type="date" name="date" class="form-control form-control-sm" value="{{ day }}">
+          <button class="btn btn-sm btn-crimson">{{ tr('Go') }}</button>
+        </form>
+      </span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+          <th>{{ tr('Taken?') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Dose') }}</th>
+          <th>{{ tr('Medication') }}</th><th>{{ tr('Dosage') }}</th>
+          <th>{{ tr('Frequency') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Status') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for d in doses %}
+          <tr class="{% if d.taken %}table-success{% elif d.state == 'Overdue' %}table-warning{% endif %}">
+            <td>
+              <form method="post" action="{{ url_for('toggle_dose') }}">
+                <input type="hidden" name="prescription_id" value="{{ d.prescription_id }}">
+                <input type="hidden" name="dose_date" value="{{ d.date }}">
+                <input type="hidden" name="dose_slot" value="{{ d.slot }}">
+                <input class="form-check-input" type="checkbox" style="width:1.4rem;height:1.4rem;"
+                       {% if d.taken %}checked{% endif %}
+                       {% if d.date > today %}disabled title="{{ tr('Future dose') }}"{% endif %}
+                       onchange="this.form.submit()"
+                       aria-label="{{ tr('Mark as taken') }} {{ d.medication }}">
+              </form>
+            </td>
+            <td dir="ltr">{{ d.time }}</td>
+            <td>{{ tr(d.slot) }}</td>
+            <td class="fw-semibold">{{ d.medication }}</td>
+            <td>{{ d.dosage or '—' }}</td>
+            <td>{{ tr(d.frequency or '—') }}</td>
+            <td>{{ d.doctor }}</td>
+            <td>
+              {% if d.state == 'Taken' %}<span class="badge bg-success"><i class="bi bi-check-lg"></i> {{ tr('Taken') }}</span>
+              {% elif d.state == 'Overdue' %}<span class="badge bg-danger">{{ tr('Overdue') }}</span>
+              {% elif d.state == 'Due now' %}<span class="badge bg-warning text-dark">{{ tr('Due now') }}</span>
+              {% else %}<span class="badge bg-secondary">{{ tr('Upcoming') }}</span>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-muted text-center py-3">{{ tr('No doses scheduled for this day.') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('My active medicines') }}</div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>{{ tr('Medication') }}</th><th>{{ tr('Dosage') }}</th><th>{{ tr('Frequency') }}</th><th>{{ tr('Dose times') }}</th><th>{{ tr('Course') }}</th><th>{{ tr('Days left') }}</th></tr></thead>
+            <tbody>
+            {% for rx in active %}
+              <tr>
+                <td class="fw-semibold">{{ rx.Medication }}</td>
+                <td>{{ rx.Dosage or '—' }}</td>
+                <td>{{ tr(rx.Frequency or '—') }}</td>
+                <td>{% for slot, clock in rx.slots %}{{ tr(slot) }} <span dir="ltr">{{ clock }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                <td dir="ltr">{{ rx.start }} → {{ rx.end }}</td>
+                <td><span class="badge" style="background-color:#8E2434;">{{ rx.days_left }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-muted text-center py-3">{{ tr('No active medicines. Prescriptions from your visits will appear here.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('Last 7 days') }}</div>
+        <ul class="list-group list-group-flush">
+          {% for h in history %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between"><span dir="ltr">{{ h.date }}</span><span>{{ h.taken }} / {{ h.total }} ({{ h.pct }}%)</span></div>
+            <div class="progress mt-1" style="height:.5rem;">
+              <div class="progress-bar" style="width: {{ h.pct }}%; background-color:#2e9e62;"></div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var due = {{ due_doses|tojson }};
+  var title = {{ tr('Medication reminder')|tojson }};
+  var btn = document.getElementById('enableBrowserReminders');
+  function showDue() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    due.forEach(function (d) {
+      var key = 'dose-reminded-' + d.date + '-' + d.prescription_id + '-' + d.slot;
+      try {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+      } catch (e) {}
+      new Notification(title, { body: d.medication + ' ' + (d.dosage || '') + ' — ' + d.slot + ' ' + d.time });
+    });
+  }
+  if (btn) {
+    btn.addEventListener('click', function () {
+      if (!('Notification' in window)) { btn.disabled = true; return; }
+      Notification.requestPermission().then(showDue);
+    });
+  }
+  showDue();
+})();
+</script>
+{% endblock %}

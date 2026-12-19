@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Sign In') }}{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-6 col-xl-5">
+        <div class="card auth-card reveal revealed">
+          <div class="auth-head text-center">
+            <span class="brand-mark mx-auto mb-3" style="width: 3.4rem; height: 3.4rem; font-size: 1.7rem;" aria-hidden="true">
+              <i class="bi bi-heart-pulse-fill"></i></span>
+            <h1 class="h3 mb-1">{{ tr('Welcome back') }}</h1>
+            <p>{{ tr('Sign in to CardioCare HIS — one form for patients, doctors and the admin.') }}</p>
+          </div>
+
+          <div class="auth-body">
+            <form method="post" action="{{ url_for('login') }}">
+              <div class="mb-3">
+                <label class="form-label" for="email">{{ tr('Email address') }}</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                  <input class="form-control form-control-lg" type="email" id="email" name="email"
+                         required placeholder="{{ tr('you@example.com') }}" autocomplete="email" autofocus>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="password">{{ tr('Password') }}</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                  <input class="form-control form-control-lg" type="password" id="password" name="password"
+                         required placeholder="{{ tr('Your password') }}" autocomplete="current-password">
+                  <button class="btn btn-outline-secondary" type="button"
+                          data-toggle-password="password" aria-label="{{ tr('Show password') }}">
+                    <i class="bi bi-eye"></i></button>
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-lg w-100" type="submit">
+                <i class="bi bi-box-arrow-in-right me-2"></i>{{ tr('Sign In') }}</button>
+
+              <p class="text-muted small text-center mt-3 mb-0">
+                <i class="bi bi-shield-check me-1"></i>
+                {{ tr('Your role is detected automatically from your email.') }}
+              </p>
+            </form>
+
+            <div class="demo-box mt-4">
+              <p class="fw-bold mb-1"><i class="bi bi-stars text-primary me-1"></i>{{ tr('Demo accounts') }}</p>
+              <p class="text-muted small mb-1">{{ tr('Click an account to fill the form, then press Sign In.') }}</p>
+
+              <button type="button" class="demo-account"
+                      data-demo-email="admin@cardio.his" data-demo-password="admin123">
+                <i class="bi bi-shield-lock"></i>
+                <span><strong>{{ tr('Admin') }}</strong>
+                  <small><code>{{ tr('admin@cardio.his') }}</code> · <code>{{ tr('admin123') }}</code></small></span>
+                <i class="bi bi-arrow-right-circle ms-auto"></i>
+              </button>
+
+              <button type="button" class="demo-account"
+                      data-demo-email="sara@cardio.his" data-demo-password="doctor123">
+                <i class="bi bi-person-vcard"></i>
+                <span><strong>{{ tr('Doctor') }}</strong>
+                  <small><code>{{ tr('sara@cardio.his') }}</code> · <code>{{ tr('doctor123') }}</code></small></span>
+                <i class="bi bi-arrow-right-circle ms-auto"></i>
+              </button>
+
+              <button type="button" class="demo-account"
+                      data-demo-email="ahmed@patient.his" data-demo-password="patient123">
+                <i class="bi bi-person-heart"></i>
+                <span><strong>{{ tr('Patient') }}</strong>
+                  <small><code>{{ tr('ahmed@patient.his') }}</code> · <code>{{ tr('patient123') }}</code></small></span>
+                <i class="bi bi-arrow-right-circle ms-auto"></i>
+              </button>
+            </div>
+
+            <p class="text-center mt-4 mb-0">
+              {{ tr('New to CardioCare?') }}
+              <a class="fw-bold" href="{{ url_for('register') }}">{{ tr('Create an account') }}</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

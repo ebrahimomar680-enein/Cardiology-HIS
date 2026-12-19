@@ -1,0 +1,2345 @@
+"""
+Cardiology Department Hospital Information System (HIS) - Phase 2 v3
+
+Flask web application built from the Phase 1 design. Database:
+PostgreSQL (e.g. Supabase) when the DATABASE_URL environment variable
+is set, otherwise a local SQLite file (zero setup for local runs).
+9 entities (PATIENT, DOCTOR, ADMIN, APPOINTMENT, VISIT, TEST,
+PRESCRIPTION, PAYMENT, CONTACT_MESSAGE) plus DOCTOR_WORKDAY (the
+multivalued WorkingDays attribute), SERVICE (department price list)
+and FAVOURITE (services a patient saved).
+
+v3 adds: a rich public site (home / services catalogue with search,
+filter, sort and favourites / doctors / contact), dark mode, patient
+dashboard with reschedule + payments, doctor dashboard + patient list,
+and an admin area with charts, user/service/payment/message management.
+
+Run it with:  python app.py   then open http://127.0.0.1:5000
+"""
+
+import os
+import re
+import sqlite3
+from datetime import date, datetime, time, timedelta
+from functools import wraps
+
+from flask import (Flask, abort, flash, g, redirect, render_template,
+                   request, send_from_directory, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
+
+from translations import AR
+
+# ----------------------------------------------------------------------
+# 1. Application setup
+# ----------------------------------------------------------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cardiology-his-student-project")
+# On Vercel (serverless) the project folder is read-only, so the SQLite
+# database and uploaded scans live in /tmp and are re-seeded on cold start.
+# Locally nothing changes: database/ and static/uploads/ are used as before.
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+# External PostgreSQL (Supabase) when DATABASE_URL is set; SQLite else.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USE_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+if IS_VERCEL:
+    app.config["DATABASE"] = "/tmp/cardiology_his.db"
+    app.config["UPLOAD_FOLDER"] = "/tmp/uploads"
+else:
+    app.config["DATABASE"] = os.path.join(BASE_DIR, "database", "cardiology_his.db")
+    app.config["UPLOAD_FOLDER"] = os.path.join(BASE_DIR, "static", "uploads")
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+
+ALLOWED_UPLOAD_EXTENSIONS = {"png", "jpg", "jpeg", "pdf"}
+WEEKDAYS = ["Saturday", "Sunday", "Monday", "Tuesday",
+            "Wednesday", "Thursday", "Friday"]
+BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+TIME_SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+              "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+              "15:00", "15:30", "16:00"]
+
+# Department price list: (name, category, description, price EGP,
+# duration minutes, preparation note)
+SERVICES_SEED = [
+    ("Cardiology Consultation", "Consultation",
+     "Full assessment by a consultant cardiologist with ECG review.",
+     600, 30, "Bring previous reports and your medication list."),
+    ("ECG (Electrocardiogram)", "Diagnostics",
+     "12-lead resting ECG recording and interpretation.",
+     250, 15, "No preparation needed. Wear a loose top."),
+    ("Echocardiography (Echo)", "Imaging",
+     "Ultrasound of the heart: chambers, valves and pumping function.",
+     1200, 40, "No fasting needed."),
+    ("Stress ECG (Exercise Test)", "Diagnostics",
+     "ECG and blood pressure monitored while walking on a treadmill.",
+     900, 45, "Light meal only; wear sports shoes. Ask us about beta-blockers."),
+    ("24-Hour Holter Monitor", "Monitoring",
+     "Continuous ECG recording for 24 hours to catch rhythm problems.",
+     1100, 20, "Shower before fitting; keep a symptom diary."),
+    ("24-Hour Blood Pressure Monitor", "Monitoring",
+     "Automatic blood pressure readings day and night (ABPM).",
+     800, 15, "Wear a short-sleeved top; keep your arm still during readings."),
+    ("Coronary CT Angiography", "Imaging",
+     "CT scan of the coronary arteries with contrast dye.",
+     4500, 30, "Fast 4 hours. Tell us about kidney problems or dye allergy."),
+    ("Cardiac MRI", "Imaging",
+     "Detailed magnetic resonance imaging of heart muscle and valves.",
+     6000, 60, "Remove all metal. Tell us about pacemakers or implants."),
+    ("Lipid Profile Blood Test", "Laboratory",
+     "Cholesterol, LDL, HDL and triglycerides.",
+     350, 10, "Fast 9-12 hours (water is allowed)."),
+    ("Troponin Blood Test", "Laboratory",
+     "Heart-muscle injury marker used in chest-pain assessment.",
+     500, 10, "No preparation needed."),
+    ("BNP Blood Test", "Laboratory",
+     "B-type natriuretic peptide, a heart-failure marker.",
+     700, 10, "No preparation needed."),
+    ("Pacemaker / ICD Check", "Monitoring",
+     "Device interrogation, battery and lead check, reprogramming if needed.",
+     750, 30, "Bring your device ID card."),
+]
+
+
+# ----------------------------------------------------------------------
+# 2. Database helpers
+# ----------------------------------------------------------------------
+# ----------------------------------------------------------------------
+# 2b. PostgreSQL adapter
+# ----------------------------------------------------------------------
+# The whole app writes SQLite-style SQL (?, INSERT OR IGNORE,
+# date('now'), strftime). When DATABASE_URL points at PostgreSQL
+# (Supabase), this thin adapter translates each statement so the
+# rest of the code stays identical for both databases.
+try:
+    import psycopg2
+    import psycopg2.extras
+except ImportError:                      # local SQLite-only install
+    psycopg2 = None
+
+DB_ERRORS = (sqlite3.Error,) + ((psycopg2.Error,) if psycopg2 else ())
+DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
+    ((psycopg2.IntegrityError,) if psycopg2 else ())
+
+
+# PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
+# returns them as written ("PatientID"). This registry restores the
+# written casing so templates/code see identical keys on both.
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'n': 'n', 't': 't'}
+
+
+class Row(dict):
+    """Dict-like row that also supports index access, like sqlite3.Row."""
+
+    def __init__(self, columns, values):
+        # PostgreSQL folds unquoted identifiers to lower case, so
+        # column names arrive as "patientid" while the app asks for
+        # "PatientID" (as SQLite returns). Match case-insensitively.
+        columns = [COLUMN_CASE.get(c.lower(), c) for c in columns]
+        super().__init__(zip(columns, values))
+        self._values = list(values)
+        self._lower = {c.lower(): v for c, v in zip(columns, values)}
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        try:
+            return super().__getitem__(key)
+        except KeyError:
+            return self._lower[key.lower()]
+
+    def __getattr__(self, name):
+        try:
+            return self._lower[name.lower()]
+        except KeyError:
+            raise AttributeError(name)
+
+
+def translate_sql(sql):
+    """Translate one SQLite-style statement to PostgreSQL dialect."""
+    sql = sql.strip().rstrip(";")
+    # INSERT OR IGNORE -> INSERT ... ON CONFLICT DO NOTHING
+    if re.match(r"(?i)INSERT\s+OR\s+IGNORE\b", sql):
+        sql = re.sub(r"(?i)^INSERT\s+OR\s+IGNORE\b", "INSERT", sql)
+        sql += " ON CONFLICT DO NOTHING"
+    # date('now') -> today's date as ISO text (date columns are TEXT)
+    sql = sql.replace("date('now')", "CURRENT_DATE::text")
+    # strftime('%Y-%m', col) -> substr(col, 1, 7) on ISO date text
+    sql = re.sub(r"strftime\('%Y-%m',\s*(MIN\([\w.]+\)|[\w.]+)\)",
+                 r"substr(\1, 1, 7)", sql)
+    # GROUP_CONCAT(x, ', ') -> string_agg(x, ', ')
+    sql = re.sub(r"(?i)\bGROUP_CONCAT\b", "string_agg", sql)
+    # LIKE is case-sensitive in PostgreSQL, insensitive in SQLite
+    sql = re.sub(r"\bLIKE\b", "ILIKE", sql)
+    # Placeholders: ? -> %s, but only outside '...' string literals
+    # (a seeded question like 'fast before my echo?' keeps its ?).
+    # Literal % anywhere must be doubled for psycopg2.
+    out, in_quote = [], False
+    for ch in sql:
+        if ch == "'":
+            in_quote = not in_quote
+            out.append(ch)
+        elif ch == "%":
+            out.append("%%")
+        elif ch == "?" and not in_quote:
+            out.append("%s")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def schema_for_postgres(schema):
+    """Convert the SQLite schema.sql to PostgreSQL DDL.
+    Date/time columns become TEXT holding ISO strings, exactly like
+    SQLite stores them, so application code sees identical values."""
+    sql = re.sub(r"(?im)^PRAGMA[^;]*;", "", schema)
+    sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT",
+                      "SERIAL PRIMARY KEY")
+    sql = re.sub(r"\bDATETIME\b", "TEXT", sql)
+    sql = re.sub(r"\bDATE\b", "TEXT", sql)
+    sql = re.sub(r"\bTIME\b", "TEXT", sql)
+    sql = sql.replace("DEFAULT CURRENT_TIMESTAMP",
+                      "DEFAULT (CURRENT_TIMESTAMP::text)")
+    return sql
+
+
+class PgCursor:
+    """Wraps a psycopg2 cursor with the sqlite3 cursor interface
+    the app uses: fetchall/fetchone, iteration, rowcount, lastrowid."""
+
+    def __init__(self, cursor, returning_row=None):
+        self._cursor = cursor
+        self._returning_row = returning_row
+        self.rowcount = cursor.rowcount
+        if returning_row is not None:
+            self.lastrowid = returning_row[0]
+        else:
+            self.lastrowid = None
+
+    def _wrap(self, row):
+        if row is None:
+            return None
+        columns = [d.name for d in self._cursor.description]
+        return Row(columns, row)
+
+    def fetchone(self):
+        if self._returning_row is not None:
+            row, self._returning_row = self._returning_row, None
+            return row
+        return self._wrap(self._cursor.fetchone())
+
+    def fetchall(self):
+        return [self._wrap(r) for r in self._cursor.fetchall()]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+class PgConnection:
+    """sqlite3-connection lookalike backed by psycopg2."""
+
+    def __init__(self, url):
+        if psycopg2 is None:
+            raise RuntimeError(
+                "DATABASE_URL is set but psycopg2 is not installed; "
+                "run: pip install psycopg2-binary")
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        # Supabase requires SSL; add it unless the URL already says.
+        if "sslmode=" not in url and "localhost" not in url \
+                and "127.0.0.1" not in url:
+            url += ("&" if "?" in url else "?") + "sslmode=require"
+        self._conn = psycopg2.connect(url)
+
+    def execute(self, sql, params=()):
+        translated = translate_sql(sql)
+        is_insert = bool(re.match(r"(?i)INSERT\b", translated))
+        if is_insert and "RETURNING" not in translated.upper():
+            translated += " RETURNING *"
+        cursor = self._conn.cursor()
+        try:
+            cursor.execute(translated, tuple(params))
+        except Exception:
+            self._conn.rollback()   # PG aborts the txn on any error
+            raise
+        returning_row = None
+        if is_insert:
+            row = cursor.fetchone()
+            if row is not None:
+                columns = [d.name for d in cursor.description]
+                returning_row = Row(columns, row)
+        return PgCursor(cursor, returning_row)
+
+    def executemany(self, sql, seq_of_params):
+        cursor = self._conn.cursor()
+        try:
+            cursor.executemany(translate_sql(sql),
+                               [tuple(p) for p in seq_of_params])
+        except Exception:
+            self._conn.rollback()
+            raise
+        return PgCursor(cursor)
+
+    def executescript(self, script):
+        cursor = self._conn.cursor()
+        try:
+            for statement in script.split(";"):
+                if statement.strip():
+                    cursor.execute(statement)
+        except Exception:
+            self._conn.rollback()
+            raise
+        return PgCursor(cursor)
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
+def get_db():
+    if "db" not in g:
+        if USE_POSTGRES:
+            g.db = PgConnection(DATABASE_URL)
+        else:
+            g.db = sqlite3.connect(app.config["DATABASE"])
+            g.db.row_factory = sqlite3.Row
+            g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(exception=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def query(sql, params=()):
+    return get_db().execute(sql, params).fetchall()
+
+
+def query_one(sql, params=()):
+    return get_db().execute(sql, params).fetchone()
+
+
+def execute(sql, params=()):
+    db = get_db()
+    cursor = db.execute(sql, params)
+    db.commit()
+    return cursor
+
+
+def _add_column_if_missing(db, table, column, definition):
+    """Tiny migration: add a column to an existing (v2) database."""
+    if USE_POSTGRES:
+        cols = [r[0] for r in db.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_name = lower(?)", (table,))]
+        # information_schema stores unquoted names lower-cased; our
+        # columns were created quoted-by-case in DDL? No: unquoted,
+        # so compare case-insensitively.
+        if column.lower() not in [c.lower() for c in cols]:
+            definition = definition.replace("INTEGER REFERENCES",
+                                            "INTEGER REFERENCES")
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+        return
+    cols = [r[1] for r in db.execute(f"PRAGMA table_info({table})")]
+    if column not in cols:
+        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def init_db():
+    """Create tables (schema.sql), migrate v2 databases, seed demo data."""
+    os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    schema_path = os.path.join(BASE_DIR, "database", "schema.sql")
+    with app.app_context():
+        db = get_db()
+        with open(schema_path, encoding="utf-8") as f:
+            schema = f.read()
+        if USE_POSTGRES:
+            schema = schema_for_postgres(schema)
+        db.executescript(schema.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS"))
+        # v3 migrations for databases created by earlier versions:
+        _add_column_if_missing(db, "APPOINTMENT", "ServiceID",
+                               "INTEGER REFERENCES SERVICE(ServiceID)")
+        _add_column_if_missing(db, "PAYMENT", "AppointmentID",
+                               "INTEGER REFERENCES APPOINTMENT(AppointmentID)")
+        _add_column_if_missing(db, "APPOINTMENT", "QueueStatus",
+                               "TEXT NOT NULL DEFAULT 'Waiting'")
+        _add_column_if_missing(db, "NOTIFICATION", "DedupeKey", "TEXT")
+        for col in ("Allergies", "Conditions", "EmergencyContactName",
+                    "EmergencyContactPhone"):
+            _add_column_if_missing(db, "PATIENT", col, "TEXT")
+        # Reminder notifications carry a DedupeKey so the same reminder
+        # (e.g. today's morning dose) is only ever created once.
+        db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_notification_dedupe"
+            " ON NOTIFICATION (Role, UserID, DedupeKey)"
+            " WHERE DedupeKey IS NOT NULL")
+        db.commit()
+        seed_demo_data(db)
+
+
+def next_weekday(weekday_name, start=None):
+    day = start or date.today()
+    while day.strftime("%A") != weekday_name:
+        day += timedelta(days=1)
+    return day
+
+
+def seed_demo_data(db):
+    """Seed rich demo data. Idempotent: safe on every start-up."""
+    # --- services price list (seed once) ---
+    if db.execute("SELECT COUNT(*) FROM SERVICE").fetchone()[0] == 0:
+        db.executemany(
+            "INSERT INTO SERVICE (Name, Category, Description, Price,"
+            " DurationMinutes, Preparation) VALUES (?, ?, ?, ?, ?, ?)",
+            SERVICES_SEED)
+
+    if db.execute("SELECT COUNT(*) FROM ADMIN").fetchone()[0] == 0:
+        db.execute(
+            "INSERT INTO ADMIN (FullName, Email, Password) VALUES (?, ?, ?)",
+            ("System Admin", "admin@cardio.his",
+             generate_password_hash("admin123")))
+
+    doctors = [
+        ("Dr. Sara Adel", "Interventional Cardiology", "01000000001",
+         "sara@cardio.his", "Room 201", ["Saturday", "Monday", "Wednesday"]),
+        ("Dr. Karim Nasser", "Electrophysiology", "01000000002",
+         "karim@cardio.his", "Room 202", ["Sunday", "Tuesday", "Thursday"]),
+        ("Dr. Heba Samir", "Echocardiography & Imaging", "01000000003",
+         "heba@cardio.his", "Room 203", ["Saturday", "Tuesday", "Thursday"]),
+        ("Dr. Omar Farouk", "Heart Failure", "01000000004",
+         "omar.farouk@cardio.his", "Room 204", ["Sunday", "Wednesday", "Friday"]),
+        ("Dr. Nour ElDin", "Preventive Cardiology", "01000000005",
+         "nour@cardio.his", "Room 205", ["Monday", "Wednesday", "Friday"]),
+    ]
+    doctor_ids = {}
+    for name, specialty, phone, email, room, workdays in doctors:
+        row = db.execute("SELECT DoctorID FROM DOCTOR WHERE Email = ?",
+                         (email,)).fetchone()
+        if row:
+            doctor_ids[email] = row[0]
+            continue
+        cur = db.execute(
+            "INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password,"
+            " ClinicRoom, AdminID) VALUES (?, ?, ?, ?, ?, ?, 1)",
+            (name, specialty, phone, email,
+             generate_password_hash("doctor123"), room))
+        doctor_ids[email] = cur.lastrowid
+        for day in workdays:
+            db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
+                       (cur.lastrowid, day))
+
+    patients = [
+        ("Ahmed Ali", "1990-05-14", "Male", "O+", "01100000001", "ahmed@patient.his"),
+        ("Mona Hassan", "1985-09-02", "Female", "A+", "01100000002", "mona@patient.his"),
+        ("Youssef Ibrahim", "1978-11-30", "Male", "B+", "01100000003", "youssef@patient.his"),
+        ("Fatma Khalil", "1969-03-21", "Female", "AB+", "01100000004", "fatma@patient.his"),
+        ("Mahmoud Reda", "2001-07-08", "Male", "A-", "01100000005", "mahmoud@patient.his"),
+        ("Salma Adel", "1995-12-01", "Female", "O-", "01100000006", "salma@patient.his"),
+        ("Tarek Aziz", "1960-06-17", "Male", "B-", "01100000007", "tarek@patient.his"),
+        ("Dina Sherif", "1988-04-25", "Female", "AB-", "01100000008", "dina@patient.his"),
+    ]
+    patient_ids = {}
+    for name, dob, gender, blood, phone, email in patients:
+        row = db.execute("SELECT PatientID FROM PATIENT WHERE Email = ?",
+                         (email,)).fetchone()
+        if row:
+            patient_ids[email] = row[0]
+            continue
+        cur = db.execute(
+            "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
+            " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name, dob, gender, blood, phone, email,
+             generate_password_hash("patient123")))
+        patient_ids[email] = cur.lastrowid
+
+    # --- sample clinical activity (only on a fresh/small database) ---
+    if db.execute("SELECT COUNT(*) FROM APPOINTMENT").fetchone()[0] < 10:
+        service_ids = {r[1]: r[0] for r in db.execute(
+            "SELECT ServiceID, Name FROM SERVICE")}
+        sara = doctor_ids["sara@cardio.his"]
+        karim = doctor_ids["karim@cardio.his"]
+        heba = doctor_ids["heba@cardio.his"]
+        ahmed = patient_ids["ahmed@patient.his"]
+        mona = patient_ids["mona@patient.his"]
+        youssef = patient_ids["youssef@patient.his"]
+        fatma = patient_ids["fatma@patient.his"]
+
+        def add_appointment(day, time, reason, status, patient, doctor, service):
+            cur = db.execute(
+                "INSERT OR IGNORE INTO APPOINTMENT (ApptDate, ApptTime, Reason,"
+                " Status, PatientID, DoctorID, ServiceID)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (day.isoformat(), time, reason, status, patient, doctor,
+                 service_ids.get(service)))
+            return cur.lastrowid
+
+        # completed visit for Ahmed with test, prescription, payment
+        past = next_weekday("Saturday", date.today() - timedelta(days=7))
+        appt = add_appointment(past, "10:00", "Chest pain follow-up",
+                               "Completed", ahmed, sara, "Cardiology Consultation")
+        if appt and not db.execute(
+                "SELECT 1 FROM VISIT WHERE AppointmentID = ?", (appt,)).fetchone():
+            cur = db.execute(
+                "INSERT INTO VISIT (VisitDate, Diagnosis, BPSystolic,"
+                " BPDiastolic, HeartRate, Notes, AppointmentID) VALUES"
+                " (?, 'Stable angina', 130, 85, 78,"
+                " 'Continue medication, review in one month.', ?)",
+                (past.isoformat(), appt))
+            visit = cur.lastrowid
+            db.execute(
+                "INSERT INTO TEST (TestType, OrderDate, ResultDate,"
+                " ResultSummary, VisitID) VALUES ('ECG', ?, ?,"
+                " 'Normal sinus rhythm, no ischaemic changes.', ?)",
+                (past.isoformat(), past.isoformat(), visit))
+            db.execute(
+                "INSERT INTO TEST (TestType, OrderDate, ResultDate,"
+                " ResultSummary, VisitID) VALUES ('Echocardiography', ?, ?,"
+                " 'EF 55%, mild LVH, valves normal.', ?)",
+                (past.isoformat(), past.isoformat(), visit))
+            db.execute(
+                "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency,"
+                " DurationDays, VisitID) VALUES ('Aspirin', '75 mg',"
+                " 'Once daily', 30, ?)", (visit,))
+            db.execute(
+                "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency,"
+                " DurationDays, VisitID) VALUES ('Atorvastatin', '40 mg',"
+                " 'Once at night', 30, ?)", (visit,))
+            db.execute(
+                "INSERT INTO PAYMENT (Amount, Method, PaymentDate, Status,"
+                " PatientID, AppointmentID) VALUES (600, 'Card', ?, 'Paid', ?, ?)",
+                (past.isoformat(), ahmed, appt))
+
+        # a second completed visit (Fatma, heart failure follow-up)
+        past2 = next_weekday("Sunday", date.today() - timedelta(days=5))
+        appt2 = add_appointment(past2, "11:00", "Shortness of breath",
+                                "Completed", fatma, karim, "Echocardiography (Echo)")
+        if appt2 and not db.execute(
+                "SELECT 1 FROM VISIT WHERE AppointmentID = ?", (appt2,)).fetchone():
+            cur = db.execute(
+                "INSERT INTO VISIT (VisitDate, Diagnosis, BPSystolic,"
+                " BPDiastolic, HeartRate, Notes, AppointmentID) VALUES"
+                " (?, 'Heart failure, NYHA class II', 140, 90, 88,"
+                " 'Start diuretic, low-salt diet, BNP in 2 weeks.', ?)",
+                (past2.isoformat(), appt2))
+            visit2 = cur.lastrowid
+            db.execute(
+                "INSERT INTO TEST (TestType, OrderDate, ResultDate,"
+                " ResultSummary, VisitID) VALUES ('BNP Blood Test', ?, ?,"
+                " 'BNP 420 pg/mL (elevated).', ?)",
+                (past2.isoformat(), past2.isoformat(), visit2))
+            db.execute(
+                "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency,"
+                " DurationDays, VisitID) VALUES ('Furosemide', '40 mg',"
+                " 'Once daily', 14, ?)", (visit2,))
+            db.execute(
+                "INSERT INTO PAYMENT (Amount, Method, PaymentDate, Status,"
+                " PatientID, AppointmentID) VALUES (1200, 'Cash', ?, 'Paid', ?, ?)",
+                (past2.isoformat(), fatma, appt2))
+
+        # upcoming booked appointments across the week
+        upcoming = [
+            ("Monday", "11:00", "Regular check-up", mona, sara, "ECG (Electrocardiogram)"),
+            ("Saturday", "09:30", "Palpitations", youssef, sara, "24-Hour Holter Monitor"),
+            ("Tuesday", "12:00", "Echo follow-up", ahmed, heba, "Echocardiography (Echo)"),
+            ("Sunday", "10:30", "Blood pressure review", fatma, karim,
+             "24-Hour Blood Pressure Monitor"),
+            ("Wednesday", "13:00", "Chest discomfort on exertion", mona, sara,
+             "Stress ECG (Exercise Test)"),
+        ]
+        for weekday, time, reason, patient, doctor, service in upcoming:
+            day = next_weekday(weekday, date.today() + timedelta(days=1))
+            add_appointment(day, time, reason, "Booked", patient, doctor, service)
+
+        # one cancelled appointment so admin charts show all statuses
+        cancelled_day = next_weekday("Monday", date.today() + timedelta(days=2))
+        add_appointment(cancelled_day, "15:00", "Annual screening", "Cancelled",
+                        youssef, sara, "Lipid Profile Blood Test")
+
+        # a pending payment for the admin/patient payment screens
+        if not db.execute("SELECT 1 FROM PAYMENT WHERE Status = 'Pending'").fetchone():
+            db.execute(
+                "INSERT INTO PAYMENT (Amount, Method, PaymentDate, Status,"
+                " PatientID) VALUES (250, 'Cash', ?, 'Pending', ?)",
+                (date.today().isoformat(), mona))
+
+        if db.execute("SELECT COUNT(*) FROM CONTACT_MESSAGE").fetchone()[0] == 0:
+            db.execute(
+                "INSERT INTO CONTACT_MESSAGE (SenderName, SenderEmail, Subject,"
+                " MessageBody) VALUES ('Visitor', 'visitor@example.com',"
+                " 'Clinic hours', 'What are the cardiology clinic working hours?')")
+            db.execute(
+                "INSERT INTO CONTACT_MESSAGE (SenderName, SenderEmail, Subject,"
+                " MessageBody, PatientID) VALUES ('Ahmed Ali',"
+                " 'ahmed@patient.his', 'Echo preparation',"
+                " 'Do I need to fast before my echocardiography?', ?)", (ahmed,))
+    # sample health readings + welcome notification for Ahmed
+    ahmed_row = db.execute(
+        "SELECT PatientID FROM PATIENT WHERE Email = 'ahmed@patient.his'"
+    ).fetchone()
+    if ahmed_row:
+        ahmed_id = ahmed_row[0]
+        if db.execute("SELECT COUNT(*) FROM HEALTH_READING"
+                      " WHERE PatientID = ?", (ahmed_id,)).fetchone()[0] == 0:
+            for days_ago, sys_bp, dia_bp, hr in [
+                    (21, 138, 88, 82), (14, 134, 86, 80), (7, 142, 90, 85),
+                    (3, 128, 82, 76), (0, 124, 80, 74)]:
+                db.execute(
+                    "INSERT INTO HEALTH_READING (PatientID, ReadingDate,"
+                    " BPSystolic, BPDiastolic, HeartRate) VALUES (?,?,?,?,?)",
+                    (ahmed_id,
+                     (date.today() - timedelta(days=days_ago)).isoformat(),
+                     sys_bp, dia_bp, hr))
+        if db.execute("SELECT COUNT(*) FROM NOTIFICATION WHERE Role='patient'"
+                      " AND UserID = ?", (ahmed_id,)).fetchone()[0] == 0:
+            db.execute(
+                "INSERT INTO NOTIFICATION (Role, UserID, Title, Body, Link)"
+                " VALUES ('patient', ?, 'Welcome to CardioCare HIS',"
+                " 'Your appointments, results and payments live here.',"
+                " '/dashboard')", (ahmed_id,))
+        # Active twice-daily medicine so Ahmed's medication schedule and
+        # dose reminders are visible immediately in the demo.
+        latest_visit = db.execute(
+            "SELECT v.VisitID, v.VisitDate FROM VISIT v"
+            " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+            " WHERE a.PatientID = ? ORDER BY v.VisitDate DESC LIMIT 1",
+            (ahmed_id,)).fetchone()
+        if latest_visit and not db.execute(
+                "SELECT 1 FROM PRESCRIPTION WHERE VisitID = ?"
+                " AND Medication = 'Bisoprolol'",
+                (latest_visit[0],)).fetchone():
+            db.execute(
+                "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency,"
+                " DurationDays, VisitID) VALUES ('Bisoprolol', '5 mg',"
+                " 'Twice daily', 30, ?)", (latest_visit[0],))
+        # Emergency-card details + sample doctor reviews for the demo.
+        db.execute(
+            "UPDATE PATIENT SET Allergies = COALESCE(Allergies, 'Penicillin'),"
+            " Conditions = COALESCE(Conditions, 'Stable angina, hypertension'),"
+            " EmergencyContactName = COALESCE(EmergencyContactName, 'Mona Ali'),"
+            " EmergencyContactPhone = COALESCE(EmergencyContactPhone,"
+            " '01000000099') WHERE PatientID = ?", (ahmed_id,))
+        if db.execute("SELECT COUNT(*) FROM DOCTOR_REVIEW").fetchone()[0] == 0:
+            for rating, comment in [(5, "Very clear explanation and kind follow-up."),
+                                    (4, "Good visit, short waiting time.")]:
+                visit_row = db.execute(
+                    "SELECT v.VisitID, a.DoctorID, a.PatientID FROM VISIT v"
+                    " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+                    " WHERE v.VisitID NOT IN (SELECT VisitID FROM DOCTOR_REVIEW)"
+                    " ORDER BY v.VisitID LIMIT 1").fetchone()
+                if visit_row:
+                    db.execute(
+                        "INSERT INTO DOCTOR_REVIEW (PatientID, DoctorID,"
+                        " VisitID, Rating, Comment) VALUES (?, ?, ?, ?, ?)",
+                        (visit_row[2], visit_row[1], visit_row[0], rating,
+                         comment))
+        # One appointment tomorrow so the day-before reminder + dashboard
+        # banner can be demonstrated. Pick a doctor who works that day.
+        tomorrow = date.today() + timedelta(days=1)
+        if not db.execute(
+                "SELECT 1 FROM APPOINTMENT WHERE PatientID = ?"
+                " AND ApptDate = ? AND Status = 'Booked'",
+                (ahmed_id, tomorrow.isoformat())).fetchone():
+            doc = db.execute(
+                "SELECT d.DoctorID FROM DOCTOR d"
+                " JOIN DOCTOR_WORKDAY w ON w.DoctorID = d.DoctorID"
+                " WHERE w.WorkDay = ? ORDER BY d.DoctorID LIMIT 1",
+                (tomorrow.strftime("%A"),)).fetchone()
+            if doc:
+                for slot in ("10:00", "11:00", "12:00", "13:00"):
+                    cur = db.execute(
+                        "INSERT OR IGNORE INTO APPOINTMENT (ApptDate,"
+                        " ApptTime, Reason, Status, PatientID, DoctorID)"
+                        " VALUES (?, ?, 'Medication review', 'Booked', ?, ?)",
+                        (tomorrow.isoformat(), slot, ahmed_id, doc[0]))
+                    if cur.rowcount:
+                        break
+    db.commit()
+
+
+# ----------------------------------------------------------------------
+# 3. Login helpers
+# ----------------------------------------------------------------------
+def current_user():
+    if "user_id" in session:
+        return {"id": session["user_id"], "role": session["role"],
+                "name": session["name"]}
+    return None
+
+
+def current_language():
+    """Chosen language: session first, then cookie, default English."""
+    lang = session.get("lang") or request.cookies.get("lang", "en")
+    return lang if lang in ("en", "ar") else "en"
+
+
+def tr(text, **values):
+    """Translate UI text. English text is the key; Arabic comes from
+    the AR dictionary in translations.py. Unknown text (names, data
+    typed by users) is shown unchanged."""
+    if text is None:
+        return ""
+    if current_language() == "ar" and ", " in str(text):
+        parts = [p.strip() for p in str(text).split(",")]
+        if all(p in AR for p in parts):
+            return "، ".join(AR[p] for p in parts)
+    result = AR.get(str(text), str(text)) if current_language() == "ar" else str(text)
+    return result.format(**values) if values else result
+
+
+def notify(role, user_id, title, body="", link=None, dedupe_key=None):
+    """Create an in-app notification for one user. With a dedupe_key the
+    same reminder is created only once (unique index + OR IGNORE)."""
+    try:
+        execute("INSERT OR IGNORE INTO NOTIFICATION"
+                " (Role, UserID, Title, Body, Link, DedupeKey)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (role, user_id, title, body, link, dedupe_key))
+    except DB_ERRORS:
+        pass  # notifications must never break the main action
+
+
+def notify_admins(title, body="", link=None):
+    for row in query("SELECT AdminID FROM ADMIN"):
+        notify("admin", row["AdminID"], title, body, link)
+
+
+# ----------------------------------------------------------------------
+# Medication schedule helpers
+# A prescription's Frequency text ("Once daily", "Twice daily",
+# "Once at night"...) is turned into daily dose slots with clock times.
+# The course runs from the visit date for DurationDays days.
+# ----------------------------------------------------------------------
+DOSE_SLOTS = {  # slot name -> scheduled clock time
+    "Morning": "08:00", "Midday": "12:00", "Afternoon": "14:00",
+    "Evening": "20:00", "Night": "21:00",
+}
+
+
+def dose_slots_for_frequency(frequency):
+    """Map frequency text to [(slot, 'HH:MM'), ...] doses per day."""
+    text = (frequency or "").strip().lower()
+    if any(w in text for w in ("four", "4 times", "qid", "every 6",
+                               "أربع", "4 مرات")):
+        names = ["Morning", "Midday", "Afternoon", "Evening"]
+    elif any(w in text for w in ("three", "3 times", "tid", "every 8",
+                                 "ثلاث", "3 مرات")):
+        names = ["Morning", "Afternoon", "Evening"]
+    elif any(w in text for w in ("twice", "2 times", "bid", "every 12",
+                                 "مرتين", "2 مرات")):
+        names = ["Morning", "Evening"]
+    elif any(w in text for w in ("night", "bedtime", "evening", "ليل",
+                                 "قبل النوم", "مساء")):
+        names = ["Night"]
+    else:  # once daily / weekly / unknown: one morning dose
+        names = ["Morning"]
+    return [(name, DOSE_SLOTS[name]) for name in names]
+
+
+def patient_prescriptions(pid):
+    """All prescriptions of a patient with visit + doctor context."""
+    return query(
+        "SELECT p.*, v.VisitDate, v.Diagnosis, d.FullName AS DoctorName"
+        " FROM PRESCRIPTION p JOIN VISIT v ON v.VisitID = p.VisitID"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " WHERE a.PatientID = ? ORDER BY v.VisitDate DESC,"
+        " p.PrescriptionID DESC", (pid,))
+
+
+def prescription_window(prescription):
+    """(start_date, end_date) of a prescription course (inclusive)."""
+    start = date.fromisoformat(str(prescription["VisitDate"]))
+    duration = prescription["DurationDays"] or 30
+    return start, start + timedelta(days=max(duration, 1) - 1)
+
+
+def doses_for_day(pid, day):
+    """Every dose scheduled for a patient on one day, with taken state."""
+    taken = {(r["PrescriptionID"], r["DoseSlot"]) for r in query(
+        "SELECT PrescriptionID, DoseSlot FROM MEDICATION_LOG"
+        " WHERE PatientID = ? AND DoseDate = ?", (pid, day.isoformat()))}
+    doses = []
+    for rx in patient_prescriptions(pid):
+        start, end = prescription_window(rx)
+        if not (start <= day <= end):
+            continue
+        # Weekly medicines are only due on the visit weekday.
+        if "week" in (rx["Frequency"] or "").lower() \
+                and day.weekday() != start.weekday():
+            continue
+        for slot, clock in dose_slots_for_frequency(rx["Frequency"]):
+            doses.append({
+                "prescription_id": rx["PrescriptionID"],
+                "medication": rx["Medication"], "dosage": rx["Dosage"],
+                "frequency": rx["Frequency"], "slot": slot, "time": clock,
+                "date": day.isoformat(), "doctor": rx["DoctorName"],
+                "taken": (rx["PrescriptionID"], slot) in taken,
+            })
+    return sorted(doses, key=lambda d: (d["time"], d["medication"]))
+
+
+def active_prescriptions(pid, day=None):
+    """Prescriptions whose course includes today (or the given day)."""
+    day = day or date.today()
+    active = []
+    for rx in patient_prescriptions(pid):
+        start, end = prescription_window(rx)
+        if start <= day <= end:
+            item = dict(rx)
+            item["start"] = start.isoformat()
+            item["end"] = end.isoformat()
+            item["days_left"] = (end - day).days + 1
+            item["slots"] = dose_slots_for_frequency(rx["Frequency"])
+            active.append(item)
+    return active
+
+
+def generate_patient_reminders(pid, now=None):
+    """Create due-dose + tomorrow-appointment reminders (deduped).
+
+    Runs on page loads for a logged-in patient, so no background job
+    is needed: opening the site surfaces anything due."""
+    now = now or datetime.now()
+    today = now.date()
+    try:
+        for dose in doses_for_day(pid, today):
+            due_at = datetime.combine(
+                today, time.fromisoformat(dose["time"]))
+            if not dose["taken"] and due_at <= now:
+                notify(
+                    "patient", pid, "Medication reminder",
+                    "medication_reminder_body|{med}|{dosage}|{slot}".format(
+                        med=dose["medication"],
+                        dosage=dose["dosage"] or "", slot=dose["slot"]),
+                    "/medications",
+                    dedupe_key="med:{}:{}:{}".format(
+                        dose["prescription_id"], dose["date"], dose["slot"]))
+        tomorrow = today + timedelta(days=1)
+        for appt in query(
+                "SELECT a.*, d.FullName AS DoctorName FROM APPOINTMENT a"
+                " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+                " WHERE a.PatientID = ? AND a.Status = 'Booked'"
+                " AND a.ApptDate = ?", (pid, tomorrow.isoformat())):
+            notify(
+                "patient", pid, "Appointment tomorrow",
+                "appointment_reminder_body|{doctor}|{date}|{time}".format(
+                    doctor=appt["DoctorName"], date=appt["ApptDate"],
+                    time=appt["ApptTime"]),
+                "/my-appointments",
+                dedupe_key="appt-reminder:{}:{}".format(
+                    appt["AppointmentID"], appt["ApptDate"]))
+    except DB_ERRORS:
+        pass  # reminders must never break the page being loaded
+
+
+@app.before_request
+def _patient_reminders_hook():
+    user = current_user()
+    if user and user["role"] == "patient" \
+            and request.endpoint not in (None, "static", "set_language"):
+        generate_patient_reminders(user["id"])
+
+
+@app.context_processor
+def inject_user():
+    lang = current_language()
+    user = current_user()
+    unread = 0
+    if user:
+        try:
+            unread = query_one(
+                "SELECT COUNT(*) n FROM NOTIFICATION WHERE Role = ?"
+                " AND UserID = ? AND IsRead = 0",
+                (user["role"], user["id"]))["n"]
+        except DB_ERRORS:
+            unread = 0
+    return {"user": user, "lang": lang, "unread_notifications": unread,
+            "dir": "rtl" if lang == "ar" else "ltr", "tr": tr}
+
+
+@app.route("/language/<lang>")
+def set_language(lang):
+    """Navbar EN | عربي switch: remember choice, return to same page."""
+    if lang in ("en", "ar"):
+        session["lang"] = lang
+    response = redirect(request.referrer or url_for("home"))
+    response.set_cookie("lang", session.get("lang", "en"),
+                        max_age=60 * 60 * 24 * 365)
+    return response
+
+
+def login_required(role=None):
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            user = current_user()
+            if user is None:
+                flash("Please log in first.", "warning")
+                return redirect(url_for("login"))
+            if role is not None and user["role"] != role:
+                flash("You do not have access to this page.", "danger")
+                return redirect(url_for("home"))
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator
+
+
+def email_already_used(email):
+    for table in ("ADMIN", "DOCTOR", "PATIENT"):
+        if query_one(f"SELECT 1 FROM {table} WHERE Email = ?", (email,)):
+            return True
+    return False
+
+
+def calculate_age(date_of_birth):
+    """Age is a derived attribute: computed, never stored."""
+    dob = date.fromisoformat(str(date_of_birth))
+    today = date.today()
+    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+
+def doctors_with_workdays():
+    return query(
+        "SELECT d.*, GROUP_CONCAT(w.WorkDay, ', ') AS WorkDays,"
+        " (SELECT ROUND(AVG(Rating), 1) FROM DOCTOR_REVIEW r"
+        "  WHERE r.DoctorID = d.DoctorID) AS AvgRating,"
+        " (SELECT COUNT(*) FROM DOCTOR_REVIEW r"
+        "  WHERE r.DoctorID = d.DoctorID) AS ReviewCount"
+        " FROM DOCTOR d LEFT JOIN DOCTOR_WORKDAY w ON w.DoctorID = d.DoctorID"
+        " GROUP BY d.DoctorID ORDER BY d.FullName")
+
+
+# Bilingual heart-health tips; one rotates in by day of year.
+HEALTH_TIPS = [
+    ("Walk 30 minutes a day",
+     "A brisk daily walk lowers blood pressure and strengthens the heart."),
+    ("Cut the salt",
+     "Aim for less than 5 g of salt a day to protect your blood pressure."),
+    ("Know your numbers",
+     "Check blood pressure, cholesterol and blood sugar at least once a year."),
+    ("Sleep well",
+     "7-8 hours of sleep helps control blood pressure and appetite hormones."),
+    ("Quit smoking",
+     "Within a year of quitting, heart-disease risk drops by about half."),
+    ("Eat more vegetables",
+     "Fill half your plate with vegetables and choose whole grains."),
+    ("Take medicines on time",
+     "Use your medication schedule and tick each dose as you take it."),
+]
+
+
+def daily_health_tip(day=None):
+    day = day or date.today()
+    title, body = HEALTH_TIPS[day.timetuple().tm_yday % len(HEALTH_TIPS)]
+    return {"title": title, "body": body}
+
+
+# ----------------------------------------------------------------------
+# 4. Public pages: home, services, doctors, contact
+# ----------------------------------------------------------------------
+@app.route("/")
+def home():
+    stats = {
+        "doctors": query_one("SELECT COUNT(*) n FROM DOCTOR")["n"],
+        "patients": query_one("SELECT COUNT(*) n FROM PATIENT")["n"],
+        "appointments": query_one("SELECT COUNT(*) n FROM APPOINTMENT")["n"],
+        "services": query_one(
+            "SELECT COUNT(*) n FROM SERVICE WHERE IsActive = 1")["n"],
+        "visits": query_one("SELECT COUNT(*) n FROM VISIT")["n"],
+    }
+    services = query(
+        "SELECT * FROM SERVICE WHERE IsActive = 1 ORDER BY Price LIMIT 6")
+    categories = query(
+        "SELECT Category, COUNT(*) AS Total FROM SERVICE WHERE IsActive = 1"
+        " GROUP BY Category ORDER BY Category")
+    return render_template("home.html", stats=stats, services=services,
+                           doctors=doctors_with_workdays()[:4],
+                           categories=categories,
+                           health_tip=daily_health_tip(),
+                           health_tips=HEALTH_TIPS)
+
+
+@app.route("/services")
+def services():
+    q = request.args.get("q", "").strip()
+    category = request.args.get("category", "All")
+    sort = request.args.get("sort", "name")
+    order = {"name": "Name", "price_low": "Price ASC",
+             "price_high": "Price DESC",
+             "duration": "DurationMinutes ASC"}.get(sort, "Name")
+    user = current_user()
+    patient_id = user["id"] if user and user["role"] == "patient" else -1
+    sql = ("SELECT s.*, EXISTS(SELECT 1 FROM FAVOURITE f"
+           " WHERE f.ServiceID = s.ServiceID AND f.PatientID = ?)"
+           " AS IsFavourite FROM SERVICE s WHERE s.IsActive = 1")
+    params = [patient_id]
+    if q:
+        sql += " AND (s.Name LIKE ? OR s.Description LIKE ? OR s.Category LIKE ?)"
+        params += [f"%{q}%"] * 3
+    if category != "All":
+        sql += " AND s.Category = ?"
+        params.append(category)
+    sql += f" ORDER BY {order}"
+    categories = [r["Category"] for r in query(
+        "SELECT DISTINCT Category FROM SERVICE WHERE IsActive = 1"
+        " ORDER BY Category")]
+    return render_template("services.html", services=query(sql, params),
+                           categories=categories, q=q, category=category,
+                           sort=sort)
+
+
+@app.route("/services/<int:service_id>/favourite", methods=["POST"])
+@login_required("patient")
+def toggle_favourite(service_id):
+    patient_id = current_user()["id"]
+    existing = query_one(
+        "SELECT 1 FROM FAVOURITE WHERE PatientID = ? AND ServiceID = ?",
+        (patient_id, service_id))
+    if existing:
+        execute("DELETE FROM FAVOURITE WHERE PatientID = ? AND ServiceID = ?",
+                (patient_id, service_id))
+        flash("Removed from your favourites.", "success")
+    else:
+        execute("INSERT OR IGNORE INTO FAVOURITE (PatientID, ServiceID)"
+                " VALUES (?, ?)", (patient_id, service_id))
+        flash("Saved to your favourites.", "success")
+    return redirect(request.referrer or url_for("services"))
+
+
+@app.route("/doctors")
+def doctors():
+    return render_template("doctors.html", doctors=doctors_with_workdays())
+
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        name = request.form["name"].strip()
+        email = request.form["email"].strip()
+        subject = request.form.get("subject", "").strip()
+        body = request.form["message"].strip()
+        if not name or not email or not body:
+            flash("Please fill in your name, email and message.", "danger")
+        else:
+            user = current_user()
+            patient_id = user["id"] if user and user["role"] == "patient" else None
+            execute(
+                "INSERT INTO CONTACT_MESSAGE"
+                " (SenderName, SenderEmail, Subject, MessageBody, PatientID)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (name, email, subject, body, patient_id))
+            flash("Thank you, your message has been sent.", "success")
+            return redirect(url_for("contact"))
+    return render_template("contact.html")
+
+
+# ----------------------------------------------------------------------
+# 5. Registration, login, logout, profile
+# ----------------------------------------------------------------------
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        role = request.form.get("role", "patient")
+        name = request.form["name"].strip()
+        email = request.form["email"].strip().lower()
+        phone = request.form.get("phone", "").strip()
+        password = request.form["password"]
+        if not name or not email or len(password) < 6:
+            flash("Please enter a name, email and a password of 6+ characters.",
+                  "danger")
+            return render_template("register.html", weekdays=WEEKDAYS,
+                                   blood_types=BLOOD_TYPES)
+        if email_already_used(email):
+            flash("This email is already registered. Please log in.", "danger")
+            return redirect(url_for("login"))
+        hashed = generate_password_hash(password)
+        if role == "doctor":
+            workdays = [d for d in request.form.getlist("workdays")
+                        if d in WEEKDAYS]
+            if not workdays:
+                flash("Please choose at least one working day.", "danger")
+                return render_template("register.html", weekdays=WEEKDAYS,
+                                       blood_types=BLOOD_TYPES)
+            cursor = execute(
+                "INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email,"
+                " Password, ClinicRoom) VALUES (?, ?, ?, ?, ?, ?)",
+                (name, request.form.get("subspecialty", "").strip(), phone,
+                 email, hashed, request.form.get("clinic_room", "").strip()))
+            for day in workdays:
+                execute("INSERT INTO DOCTOR_WORKDAY VALUES (?, ?)",
+                        (cursor.lastrowid, day))
+        else:
+            execute(
+                "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
+                " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (name, request.form["date_of_birth"], request.form["gender"],
+                 request.form["blood_type"], phone, email, hashed))
+        flash("Account created. You can now log in.", "success")
+        return redirect(url_for("login"))
+    return render_template("register.html", weekdays=WEEKDAYS,
+                           blood_types=BLOOD_TYPES)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form["email"].strip().lower()
+        password = request.form["password"]
+        tables = [("admin", "ADMIN", "AdminID"),
+                  ("doctor", "DOCTOR", "DoctorID"),
+                  ("patient", "PATIENT", "PatientID")]
+        for role, table, id_column in tables:
+            row = query_one(f"SELECT * FROM {table} WHERE Email = ?", (email,))
+            if row and check_password_hash(row["Password"], password):
+                session.clear()
+                session.update(user_id=row[id_column], role=role,
+                               name=row["FullName"])
+                flash(tr("Welcome, {name}.", name=row["FullName"]), "success")
+                target = {"admin": "admin_dashboard",
+                          "doctor": "doctor_dashboard",
+                          "patient": "patient_dashboard"}[role]
+                return redirect(url_for(target))
+        flash("Wrong email or password.", "danger")
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("You have been logged out.", "success")
+    return redirect(url_for("home"))
+
+
+@app.route("/profile")
+@login_required()
+def profile():
+    user = current_user()
+    age, workdays = None, []
+    if user["role"] == "patient":
+        row = query_one("SELECT * FROM PATIENT WHERE PatientID = ?", (user["id"],))
+        age = calculate_age(row["DateOfBirth"])
+    elif user["role"] == "doctor":
+        row = query_one("SELECT * FROM DOCTOR WHERE DoctorID = ?", (user["id"],))
+        workdays = [r["WorkDay"] for r in query(
+            "SELECT WorkDay FROM DOCTOR_WORKDAY WHERE DoctorID = ?", (user["id"],))]
+    else:
+        row = query_one("SELECT * FROM ADMIN WHERE AdminID = ?", (user["id"],))
+    return render_template("profile.html", row=row, age=age, workdays=workdays)
+
+
+# ----------------------------------------------------------------------
+# 6. Patient area
+# ----------------------------------------------------------------------
+@app.route("/dashboard")
+@login_required("patient")
+def patient_dashboard():
+    pid = current_user()["id"]
+    patient = query_one("SELECT * FROM PATIENT WHERE PatientID = ?", (pid,))
+    upcoming = query(
+        "SELECT a.*, d.FullName AS DoctorName, s.Name AS ServiceName"
+        " FROM APPOINTMENT a JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.PatientID = ? AND a.Status = 'Booked'"
+        " AND a.ApptDate >= date('now') ORDER BY a.ApptDate, a.ApptTime",
+        (pid,))
+    counts = {
+        "upcoming": len(upcoming),
+        "visits": query_one(
+            "SELECT COUNT(*) n FROM VISIT v JOIN APPOINTMENT a"
+            " ON a.AppointmentID = v.AppointmentID WHERE a.PatientID = ?",
+            (pid,))["n"],
+        "tests": query_one(
+            "SELECT COUNT(*) n FROM TEST t JOIN VISIT v ON v.VisitID = t.VisitID"
+            " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+            " WHERE a.PatientID = ?", (pid,))["n"],
+        "prescriptions": query_one(
+            "SELECT COUNT(*) n FROM PRESCRIPTION p JOIN VISIT v"
+            " ON v.VisitID = p.VisitID JOIN APPOINTMENT a"
+            " ON a.AppointmentID = v.AppointmentID WHERE a.PatientID = ?",
+            (pid,))["n"],
+        "unpaid": query_one(
+            "SELECT COUNT(*) n FROM PAYMENT WHERE PatientID = ?"
+            " AND Status = 'Pending'", (pid,))["n"],
+    }
+    recent_visits = query(
+        "SELECT v.*, d.FullName AS DoctorName FROM VISIT v"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " WHERE a.PatientID = ? ORDER BY v.VisitDate DESC LIMIT 3", (pid,))
+    favourites = query(
+        "SELECT s.* FROM SERVICE s JOIN FAVOURITE f"
+        " ON f.ServiceID = s.ServiceID WHERE f.PatientID = ? ORDER BY s.Name",
+        (pid,))
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    tomorrow_appts = [a for a in upcoming if a["ApptDate"] == tomorrow]
+    today_doses = doses_for_day(pid, date.today())
+    med_progress = {"taken": sum(1 for d in today_doses if d["taken"]),
+                    "total": len(today_doses)}
+    due_doses = [d for d in today_doses if not d["taken"]
+                 and d["time"] <= datetime.now().strftime("%H:%M")]
+    # Waiting-time estimate for today's appointment: patients booked
+    # earlier with the same doctor today and not yet done x ~15 min.
+    waiting = None
+    today_iso = date.today().isoformat()
+    for appt in upcoming:
+        if appt["ApptDate"] == today_iso:
+            ahead = query_one(
+                "SELECT COUNT(*) n FROM APPOINTMENT WHERE DoctorID = ?"
+                " AND ApptDate = ? AND ApptTime < ?"
+                " AND Status = 'Booked'"
+                " AND COALESCE(QueueStatus, 'Waiting') != 'Done'",
+                (appt["DoctorID"], today_iso, appt["ApptTime"]))["n"]
+            waiting = {"appointment": appt, "ahead": ahead,
+                       "minutes": ahead * 15}
+            break
+    return render_template("patient_dashboard.html", patient=patient,
+                           age=calculate_age(patient["DateOfBirth"]),
+                           upcoming=upcoming, counts=counts,
+                           recent_visits=recent_visits, favourites=favourites,
+                           tomorrow_appts=tomorrow_appts,
+                           med_progress=med_progress, due_doses=due_doses,
+                           waiting=waiting, health_tip=daily_health_tip())
+
+
+def _booking_error(doctor_id, appt_date):
+    """Return an error message if the slot breaks a booking rule."""
+    try:
+        chosen = date.fromisoformat(appt_date)
+    except (ValueError, TypeError):
+        return "Please choose a valid date."
+    if chosen < date.today():
+        return "Please choose a date in the future."
+    weekday = chosen.strftime("%A")
+    if not query_one("SELECT 1 FROM DOCTOR_WORKDAY"
+                     " WHERE DoctorID = ? AND WorkDay = ?",
+                     (doctor_id, weekday)):
+        return (f"This doctor does not work on {weekday}. "
+                "Please pick one of their working days.")
+    return None
+
+
+@app.route("/book", methods=["GET", "POST"])
+@login_required("patient")
+def book_appointment():
+    doctors = doctors_with_workdays()
+    service_list = query(
+        "SELECT * FROM SERVICE WHERE IsActive = 1 ORDER BY Category, Name")
+    if request.method == "POST":
+        doctor_id = request.form["doctor_id"]
+        service_id = request.form.get("service_id") or None
+        appt_date = request.form["appt_date"]
+        appt_time = request.form["appt_time"]
+        reason = request.form.get("reason", "").strip()
+        error = _booking_error(doctor_id, appt_date)
+        if error:
+            flash(error, "danger")
+        else:
+            try:
+                execute(
+                    "INSERT INTO APPOINTMENT (ApptDate, ApptTime, Reason,"
+                    " PatientID, DoctorID, ServiceID) VALUES (?, ?, ?, ?, ?, ?)",
+                    (appt_date, appt_time, reason, current_user()["id"],
+                     doctor_id, service_id))
+                notify("patient", current_user()["id"],
+                       "Appointment confirmed",
+                       f"{appt_date} {appt_time}", "/my-appointments")
+                notify("doctor", doctor_id, "New appointment booked",
+                       f"{appt_date} {appt_time}", "/doctor/appointments")
+                notify_admins("New appointment booked",
+                              f"{appt_date} {appt_time}", "/admin")
+                flash("Appointment booked successfully.", "success")
+                return redirect(url_for("my_appointments"))
+            except DB_INTEGRITY_ERRORS:
+                flash("That time slot is already booked for this doctor. "
+                      "Please choose another time.", "danger")
+    # Smart suggestions: next free slots for every doctor (14 days ahead)
+    suggestions = []
+    for doc in doctors:
+        workdays = {r["WorkDay"] for r in query(
+            "SELECT WorkDay FROM DOCTOR_WORKDAY WHERE DoctorID = ?",
+            (doc["DoctorID"],))}
+        taken = {(r["ApptDate"], r["ApptTime"]) for r in query(
+            "SELECT ApptDate, ApptTime FROM APPOINTMENT"
+            " WHERE DoctorID = ? AND Status = 'Booked'", (doc["DoctorID"],))}
+        slots = []
+        for offset in range(14):
+            day = date.today() + timedelta(days=offset)
+            if day.strftime("%A") not in workdays:
+                continue
+            for slot in TIME_SLOTS:
+                if (day.isoformat(), slot) not in taken:
+                    slots.append({"date": day.isoformat(),
+                                  "weekday": day.strftime("%A"),
+                                  "time": slot})
+                    break
+            if len(slots) >= 3:
+                break
+        if slots:
+            suggestions.append({"doctor": doc, "slots": slots})
+    return render_template(
+        "book.html", doctors=doctors, services=service_list,
+        today=date.today().isoformat(), time_slots=TIME_SLOTS,
+        suggestions=suggestions,
+        selected_date=request.args.get("date") or date.today().isoformat(),
+        selected_time=request.args.get("time", ""),
+        selected_doctor=request.args.get("doctor_id", type=int),
+        selected_service=request.args.get("service_id", type=int))
+
+
+@app.route("/my-appointments")
+@login_required("patient")
+def my_appointments():
+    appointments = query(
+        "SELECT a.*, d.FullName AS DoctorName, s.Name AS ServiceName,"
+        " v.VisitID, (SELECT p.Status FROM PAYMENT p"
+        "  WHERE p.AppointmentID = a.AppointmentID"
+        "  ORDER BY p.PaymentID DESC LIMIT 1) AS PaymentStatus"
+        " FROM APPOINTMENT a JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " LEFT JOIN VISIT v ON v.AppointmentID = a.AppointmentID"
+        " WHERE a.PatientID = ? ORDER BY a.ApptDate DESC, a.ApptTime",
+        (current_user()["id"],))
+    return render_template("my_appointments.html", appointments=appointments)
+
+
+@app.route("/appointments/<int:appointment_id>/cancel", methods=["POST"])
+@login_required("patient")
+def cancel_appointment(appointment_id):
+    execute(
+        "UPDATE APPOINTMENT SET Status = 'Cancelled'"
+        " WHERE AppointmentID = ? AND PatientID = ? AND Status = 'Booked'",
+        (appointment_id, current_user()["id"]))
+    flash("Appointment cancelled.", "success")
+    return redirect(url_for("my_appointments"))
+
+
+@app.route("/appointments/<int:appointment_id>/reschedule",
+           methods=["GET", "POST"])
+@login_required("patient")
+def reschedule_appointment(appointment_id):
+    appointment = query_one(
+        "SELECT a.*, d.FullName AS DoctorName,"
+        " GROUP_CONCAT(w.WorkDay, ', ') AS WorkDays"
+        " FROM APPOINTMENT a JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN DOCTOR_WORKDAY w ON w.DoctorID = d.DoctorID"
+        " WHERE a.AppointmentID = ? AND a.PatientID = ?"
+        " AND a.Status = 'Booked' GROUP BY a.AppointmentID, d.FullName",
+        (appointment_id, current_user()["id"]))
+    if appointment is None:
+        abort(404)
+    if request.method == "POST":
+        new_date = request.form["appt_date"]
+        new_time = request.form["appt_time"]
+        error = _booking_error(appointment["DoctorID"], new_date)
+        if error:
+            flash(error, "danger")
+        else:
+            try:
+                execute(
+                    "UPDATE APPOINTMENT SET ApptDate = ?, ApptTime = ?"
+                    " WHERE AppointmentID = ?",
+                    (new_date, new_time, appointment_id))
+                flash("Appointment rescheduled.", "success")
+                return redirect(url_for("my_appointments"))
+            except DB_INTEGRITY_ERRORS:
+                flash("That time slot is already booked for this doctor.",
+                      "danger")
+    return render_template("reschedule.html", appointment=appointment,
+                           today=date.today().isoformat(),
+                           time_slots=TIME_SLOTS)
+
+
+@app.route("/my-records")
+@login_required("patient")
+def my_records():
+    pid = current_user()["id"]
+    visits = query(
+        "SELECT v.*, d.FullName AS DoctorName FROM VISIT v"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " WHERE a.PatientID = ? ORDER BY v.VisitDate DESC", (pid,))
+    tests = query(
+        "SELECT t.* FROM TEST t JOIN VISIT v ON v.VisitID = t.VisitID"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " WHERE a.PatientID = ? ORDER BY t.OrderDate DESC", (pid,))
+    prescriptions = query(
+        "SELECT p.* FROM PRESCRIPTION p JOIN VISIT v ON v.VisitID = p.VisitID"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " WHERE a.PatientID = ? ORDER BY p.PrescriptionID DESC", (pid,))
+    payments = query(
+        "SELECT * FROM PAYMENT WHERE PatientID = ? ORDER BY PaymentDate DESC",
+        (pid,))
+    return render_template("my_records.html", visits=visits, tests=tests,
+                           prescriptions=prescriptions, payments=payments)
+
+
+@app.route("/medications")
+@login_required("patient")
+def medications():
+    """Daily medication checklist generated from prescriptions."""
+    pid = current_user()["id"]
+    try:
+        day = date.fromisoformat(request.args.get("date", ""))
+    except ValueError:
+        day = date.today()
+    doses = doses_for_day(pid, day)
+    now_clock = datetime.now().strftime("%H:%M")
+    for dose in doses:
+        if dose["taken"]:
+            dose["state"] = "Taken"
+        elif day < date.today() or (day == date.today()
+                                    and dose["time"] < now_clock):
+            dose["state"] = "Overdue"
+        elif day == date.today() and dose["time"] == now_clock:
+            dose["state"] = "Due now"
+        else:
+            dose["state"] = "Upcoming"
+    today_doses = doses_for_day(pid, date.today())
+    # Last 7 days adherence history (taken / scheduled per day).
+    history = []
+    for offset in range(6, -1, -1):
+        past = date.today() - timedelta(days=offset)
+        past_doses = doses_for_day(pid, past)
+        taken = sum(1 for d in past_doses if d["taken"])
+        history.append({"date": past.isoformat(), "taken": taken,
+                        "total": len(past_doses),
+                        "pct": round(100 * taken / len(past_doses))
+                        if past_doses else 0})
+    return render_template(
+        "medications.html", doses=doses, day=day.isoformat(),
+        today=date.today().isoformat(),
+        prev_day=(day - timedelta(days=1)).isoformat(),
+        next_day=(day + timedelta(days=1)).isoformat(),
+        taken_count=sum(1 for d in doses if d["taken"]),
+        today_taken=sum(1 for d in today_doses if d["taken"]),
+        today_total=len(today_doses),
+        active=active_prescriptions(pid), history=history,
+        due_doses=[d for d in today_doses if not d["taken"]
+                   and d["time"] <= now_clock])
+
+
+@app.route("/medications/toggle", methods=["POST"])
+@login_required("patient")
+def toggle_dose():
+    """Mark one dose as taken / not taken (checkbox on the schedule)."""
+    pid = current_user()["id"]
+    prescription_id = request.form.get("prescription_id", type=int)
+    slot = request.form.get("dose_slot", "")
+    try:
+        day = date.fromisoformat(request.form.get("dose_date", ""))
+    except ValueError:
+        abort(400)
+    if day > date.today():
+        flash("You cannot mark a future dose as taken.", "warning")
+        return redirect(url_for("medications", date=day.isoformat()))
+    # Only a real scheduled dose of this patient may be toggled.
+    valid = [d for d in doses_for_day(pid, day)
+             if d["prescription_id"] == prescription_id
+             and d["slot"] == slot]
+    if not valid:
+        abort(404)
+    existing = query_one(
+        "SELECT LogID FROM MEDICATION_LOG WHERE PrescriptionID = ?"
+        " AND DoseDate = ? AND DoseSlot = ?",
+        (prescription_id, day.isoformat(), slot))
+    if existing:
+        execute("DELETE FROM MEDICATION_LOG WHERE LogID = ?",
+                (existing["LogID"],))
+        flash("Dose marked as not taken.", "info")
+    else:
+        execute(
+            "INSERT OR IGNORE INTO MEDICATION_LOG"
+            " (PatientID, PrescriptionID, DoseDate, DoseSlot)"
+            " VALUES (?, ?, ?, ?)",
+            (pid, prescription_id, day.isoformat(), slot))
+        flash("Well done, dose marked as taken.", "success")
+    return redirect(url_for("medications", date=day.isoformat()))
+
+
+@app.route("/my-treatment")
+@login_required("patient")
+def my_treatment():
+    """Unified treatment file: visits, results, prescriptions, doses."""
+    pid = current_user()["id"]
+    visits = query(
+        "SELECT v.*, d.FullName AS DoctorName, a.DoctorID,"
+        " r.Rating AS MyRating, r.Comment AS MyComment FROM VISIT v"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN DOCTOR_REVIEW r ON r.VisitID = v.VisitID"
+        " WHERE a.PatientID = ? ORDER BY v.VisitDate DESC", (pid,))
+    tests = query(
+        "SELECT t.* FROM TEST t JOIN VISIT v ON v.VisitID = t.VisitID"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " WHERE a.PatientID = ? ORDER BY t.OrderDate DESC", (pid,))
+    today_doses = doses_for_day(pid, date.today())
+    next_dose = next((d for d in today_doses if not d["taken"]), None)
+    return render_template(
+        "my_treatment.html", visits=visits, tests=tests,
+        prescriptions=patient_prescriptions(pid),
+        active=active_prescriptions(pid), today_doses=today_doses,
+        next_dose=next_dose,
+        today_taken=sum(1 for d in today_doses if d["taken"]),
+        health_tip=daily_health_tip())
+
+
+@app.route("/emergency-card", methods=["GET", "POST"])
+@login_required("patient")
+def emergency_card():
+    """Printable wallet card: blood type, allergies, conditions, contact."""
+    pid = current_user()["id"]
+    if request.method == "POST":
+        execute(
+            "UPDATE PATIENT SET Allergies = ?, Conditions = ?,"
+            " EmergencyContactName = ?, EmergencyContactPhone = ?"
+            " WHERE PatientID = ?",
+            (request.form.get("allergies", "").strip() or None,
+             request.form.get("conditions", "").strip() or None,
+             request.form.get("emergency_name", "").strip() or None,
+             request.form.get("emergency_phone", "").strip() or None, pid))
+        flash("Emergency card updated.", "success")
+        return redirect(url_for("emergency_card"))
+    patient = query_one("SELECT * FROM PATIENT WHERE PatientID = ?", (pid,))
+    code = f"EMERGENCY-{pid:05d}-{patient['BloodType']}"
+    return render_template(
+        "emergency_card.html", patient=patient,
+        age=calculate_age(patient["DateOfBirth"]), code=code,
+        qr_svg=_qr_svg(code),
+        active=active_prescriptions(pid))
+
+
+@app.route("/visits/<int:visit_id>/review", methods=["POST"])
+@login_required("patient")
+def review_visit(visit_id):
+    """Patient rates the doctor of a completed visit (1-5 stars)."""
+    pid = current_user()["id"]
+    visit = query_one(
+        "SELECT v.VisitID, a.DoctorID FROM VISIT v"
+        " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " WHERE v.VisitID = ? AND a.PatientID = ?", (visit_id, pid))
+    if visit is None:
+        abort(404)
+    try:
+        rating = int(request.form.get("rating", ""))
+    except ValueError:
+        rating = 0
+    if rating not in (1, 2, 3, 4, 5):
+        flash("Please choose a rating from 1 to 5 stars.", "warning")
+        return redirect(url_for("my_treatment"))
+    execute(
+        "INSERT INTO DOCTOR_REVIEW (PatientID, DoctorID, VisitID, Rating,"
+        " Comment) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT(VisitID) DO UPDATE SET Rating = excluded.Rating,"
+        " Comment = excluded.Comment",
+        (pid, visit["DoctorID"], visit_id, rating,
+         request.form.get("comment", "").strip() or None))
+    notify("doctor", visit["DoctorID"], "New patient review",
+           f"{rating} / 5", "/doctor")
+    flash("Thank you, your review was saved.", "success")
+    return redirect(url_for("my_treatment"))
+
+
+@app.route("/payments", methods=["GET", "POST"])
+@login_required("patient")
+def payments():
+    pid = current_user()["id"]
+    if request.method == "POST":
+        appointment_id = request.form.get("appointment_id", type=int)
+        # A patient may only pay for their own appointment, once.
+        appointment = query_one(
+            "SELECT a.*, s.Price FROM APPOINTMENT a"
+            " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+            " WHERE a.AppointmentID = ? AND a.PatientID = ?",
+            (appointment_id, pid))
+        if appointment is None:
+            flash("Appointment not found.", "danger")
+        elif query_one("SELECT 1 FROM PAYMENT WHERE AppointmentID = ?"
+                       " AND Status = 'Paid'", (appointment_id,)):
+            flash("This appointment is already paid.", "warning")
+        else:
+            try:
+                amount = float(request.form.get("amount") or
+                               appointment["Price"] or 600)
+            except ValueError:
+                amount = 0
+            if amount <= 0:
+                flash("Please enter a valid amount.", "danger")
+            else:
+                execute(
+                    "INSERT INTO PAYMENT (Amount, Method, PaymentDate, Status,"
+                    " PatientID, AppointmentID) VALUES (?, ?, ?, 'Paid', ?, ?)",
+                    (amount, request.form.get("method", "Cash"),
+                     date.today().isoformat(), pid, appointment_id))
+                notify("patient", pid, "Payment completed",
+                       f"{amount:.0f} EGP", "/payments")
+                notify_admins("Payment received", f"{amount:.0f} EGP",
+                              "/admin/payments")
+                flash("Payment recorded. Thank you!", "success")
+        return redirect(url_for("payments"))
+
+    history = query(
+        "SELECT p.*, a.ApptDate, d.FullName AS DoctorName FROM PAYMENT p"
+        " LEFT JOIN APPOINTMENT a ON a.AppointmentID = p.AppointmentID"
+        " LEFT JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " WHERE p.PatientID = ? ORDER BY p.PaymentDate DESC, p.PaymentID DESC",
+        (pid,))
+    payable = query(
+        "SELECT a.AppointmentID, a.ApptDate, a.ApptTime,"
+        " d.FullName AS DoctorName, s.Name AS ServiceName,"
+        " COALESCE(s.Price, 600) AS Price"
+        " FROM APPOINTMENT a JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.PatientID = ? AND a.Status != 'Cancelled'"
+        " AND NOT EXISTS (SELECT 1 FROM PAYMENT p"
+        "   WHERE p.AppointmentID = a.AppointmentID AND p.Status = 'Paid')"
+        " ORDER BY a.ApptDate", (pid,))
+    total_paid = query_one(
+        "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
+        " WHERE PatientID = ? AND Status = 'Paid'", (pid,))["t"]
+    total_pending = query_one(
+        "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
+        " WHERE PatientID = ? AND Status = 'Pending'", (pid,))["t"]
+    return render_template("payments.html", payments=history, payable=payable,
+                           total_paid=total_paid, total_pending=total_pending)
+
+
+@app.route("/favourites")
+@login_required("patient")
+def favourites():
+    services = query(
+        "SELECT s.* FROM SERVICE s JOIN FAVOURITE f"
+        " ON f.ServiceID = s.ServiceID WHERE f.PatientID = ? ORDER BY s.Name",
+        (current_user()["id"],))
+    return render_template("favourites.html", services=services)
+
+
+# ----------------------------------------------------------------------
+# 7. Doctor area
+# ----------------------------------------------------------------------
+def _doctor_appointments(doctor_id, extra_where=""):
+    return query(
+        "SELECT a.*, p.FullName AS PatientName, p.Phone AS PatientPhone,"
+        " s.Name AS ServiceName, v.VisitID"
+        " FROM APPOINTMENT a JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " LEFT JOIN VISIT v ON v.AppointmentID = a.AppointmentID"
+        f" WHERE a.DoctorID = ? {extra_where}"
+        " ORDER BY a.ApptDate, a.ApptTime", (doctor_id,))
+
+
+@app.route("/doctor")
+@login_required("doctor")
+def doctor_dashboard():
+    did = current_user()["id"]
+    doctor = query_one("SELECT * FROM DOCTOR WHERE DoctorID = ?", (did,))
+    workdays = [r["WorkDay"] for r in query(
+        "SELECT WorkDay FROM DOCTOR_WORKDAY WHERE DoctorID = ?", (did,))]
+    today_appts = _doctor_appointments(
+        did, "AND a.ApptDate = date('now') AND a.Status != 'Cancelled'")
+    upcoming = _doctor_appointments(
+        did, "AND a.ApptDate > date('now') AND a.Status = 'Booked'")[:8]
+    counts = {
+        "today": len(today_appts),
+        "upcoming": query_one(
+            "SELECT COUNT(*) n FROM APPOINTMENT WHERE DoctorID = ?"
+            " AND Status = 'Booked' AND ApptDate >= date('now')", (did,))["n"],
+        "patients": query_one(
+            "SELECT COUNT(DISTINCT PatientID) n FROM APPOINTMENT"
+            " WHERE DoctorID = ?", (did,))["n"],
+        "visits": query_one(
+            "SELECT COUNT(*) n FROM VISIT v JOIN APPOINTMENT a"
+            " ON a.AppointmentID = v.AppointmentID WHERE a.DoctorID = ?",
+            (did,))["n"],
+    }
+    rating = query_one(
+        "SELECT ROUND(AVG(Rating), 1) AS AvgRating, COUNT(*) AS ReviewCount"
+        " FROM DOCTOR_REVIEW WHERE DoctorID = ?", (did,))
+    recent_reviews = query(
+        "SELECT r.*, p.FullName AS PatientName FROM DOCTOR_REVIEW r"
+        " JOIN PATIENT p ON p.PatientID = r.PatientID"
+        " WHERE r.DoctorID = ? ORDER BY r.ReviewID DESC LIMIT 5", (did,))
+    return render_template("doctor_dashboard.html", doctor=doctor,
+                           workdays=workdays, today_appointments=today_appts,
+                           upcoming=upcoming, counts=counts, rating=rating,
+                           recent_reviews=recent_reviews)
+
+
+@app.route("/doctor/appointments")
+@login_required("doctor")
+def doctor_appointments():
+    filt = request.args.get("filter", "all")
+    extra = {"today": "AND a.ApptDate = date('now')",
+             "upcoming": "AND a.ApptDate >= date('now') AND a.Status = 'Booked'",
+             "completed": "AND a.Status = 'Completed'"}.get(filt, "")
+    return render_template(
+        "doctor_appointments.html", filter=filt,
+        appointments=_doctor_appointments(current_user()["id"], extra))
+
+
+@app.route("/doctor/patients")
+@login_required("doctor")
+def doctor_patients():
+    patients = query(
+        "SELECT p.*, COUNT(a.AppointmentID) AS TotalAppointments,"
+        " MAX(v.VisitDate) AS LastVisit"
+        " FROM PATIENT p JOIN APPOINTMENT a ON a.PatientID = p.PatientID"
+        " LEFT JOIN VISIT v ON v.AppointmentID = a.AppointmentID"
+        " WHERE a.DoctorID = ? GROUP BY p.PatientID ORDER BY p.FullName",
+        (current_user()["id"],))
+    return render_template("doctor_patients.html", patients=patients)
+
+
+@app.route("/doctor/appointments/<int:appointment_id>/visit",
+           methods=["GET", "POST"])
+@login_required("doctor")
+def create_visit(appointment_id):
+    appointment = query_one(
+        "SELECT a.*, p.FullName AS PatientName, s.Name AS ServiceName"
+        " FROM APPOINTMENT a JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.AppointmentID = ? AND a.DoctorID = ?",
+        (appointment_id, current_user()["id"]))
+    if appointment is None:
+        abort(404)
+    existing = query_one("SELECT VisitID FROM VISIT WHERE AppointmentID = ?",
+                         (appointment_id,))
+    if existing:  # RESULTS_IN is 1:1
+        return redirect(url_for("visit_detail", visit_id=existing["VisitID"]))
+    if request.method == "POST":
+        cursor = execute(
+            "INSERT INTO VISIT (VisitDate, Diagnosis, BPSystolic, BPDiastolic,"
+            " HeartRate, Notes, AppointmentID) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (date.today().isoformat(),
+             request.form.get("diagnosis", "").strip(),
+             request.form.get("bp_systolic") or None,
+             request.form.get("bp_diastolic") or None,
+             request.form.get("heart_rate") or None,
+             request.form.get("notes", "").strip(), appointment_id))
+        execute("UPDATE APPOINTMENT SET Status = 'Completed',"
+                " QueueStatus = 'Done' WHERE AppointmentID = ?",
+                (appointment_id,))
+        notify("patient", appointment["PatientID"], "Visit completed",
+               "Your visit summary is ready.", "/my-records")
+        flash("Visit recorded and appointment marked as Completed.", "success")
+        return redirect(url_for("visit_detail", visit_id=cursor.lastrowid))
+    return render_template("create_visit.html", appointment=appointment)
+
+
+def get_visit_or_404(visit_id):
+    visit = query_one(
+        "SELECT v.*, a.PatientID, a.DoctorID, a.ApptDate,"
+        " p.FullName AS PatientName, d.FullName AS DoctorName"
+        " FROM VISIT v JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+        " JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID WHERE v.VisitID = ?",
+        (visit_id,))
+    if visit is None:
+        abort(404)
+    user = current_user()
+    allowed = (user["role"] == "admin"
+               or (user["role"] == "doctor" and user["id"] == visit["DoctorID"])
+               or (user["role"] == "patient" and user["id"] == visit["PatientID"]))
+    if not allowed:
+        abort(403)
+    return visit
+
+
+@app.route("/visits/<int:visit_id>")
+@login_required()
+def visit_detail(visit_id):
+    visit = get_visit_or_404(visit_id)
+    tests = query("SELECT * FROM TEST WHERE VisitID = ? ORDER BY OrderDate",
+                  (visit_id,))
+    prescriptions = query(
+        "SELECT * FROM PRESCRIPTION WHERE VisitID = ? ORDER BY PrescriptionID",
+        (visit_id,))
+    return render_template("visit_detail.html", visit=visit, tests=tests,
+                           prescriptions=prescriptions,
+                           today=date.today().isoformat())
+
+
+@app.route("/visits/<int:visit_id>/tests", methods=["POST"])
+@login_required("doctor")
+def add_test(visit_id):
+    get_visit_or_404(visit_id)
+    scan_path = None
+    uploaded = request.files.get("scan")
+    if uploaded and uploaded.filename:
+        extension = uploaded.filename.rsplit(".", 1)[-1].lower()
+        if extension not in ALLOWED_UPLOAD_EXTENSIONS:
+            flash("Scan must be a PNG, JPG or PDF file.", "danger")
+            return redirect(url_for("visit_detail", visit_id=visit_id))
+        filename = f"visit{visit_id}_{secure_filename(uploaded.filename)}"
+        os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+        uploaded.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+        scan_path = f"uploads/{filename}"
+    order_date = request.form.get("order_date") or date.today().isoformat()
+    result_date = request.form.get("result_date") or None
+    try:
+        execute(
+            "INSERT INTO TEST (TestType, OrderDate, ResultDate, ResultSummary,"
+            " ScanFilePath, VisitID) VALUES (?, ?, ?, ?, ?, ?)",
+            (request.form["test_type"].strip(), order_date, result_date,
+             request.form.get("result_summary", "").strip(), scan_path, visit_id))
+    except DB_INTEGRITY_ERRORS:
+        flash("Result date cannot be before the order date.", "danger")
+        return redirect(url_for("visit_detail", visit_id=visit_id))
+    visit_row = get_visit_or_404(visit_id)
+    notify("patient", visit_row["PatientID"], "Test result ready",
+           request.form["test_type"].strip(), f"/visits/{visit_id}")
+    flash("Test added.", "success")
+    return redirect(url_for("visit_detail", visit_id=visit_id))
+
+
+@app.route("/visits/<int:visit_id>/prescriptions", methods=["POST"])
+@login_required("doctor")
+def add_prescription(visit_id):
+    get_visit_or_404(visit_id)
+    execute(
+        "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency, DurationDays,"
+        " VisitID) VALUES (?, ?, ?, ?, ?)",
+        (request.form["medication"].strip(),
+         request.form.get("dosage", "").strip(),
+         request.form.get("frequency", "").strip(),
+         request.form.get("duration_days") or None, visit_id))
+    flash("Prescription added.", "success")
+    return redirect(url_for("visit_detail", visit_id=visit_id))
+
+
+# ----------------------------------------------------------------------
+# 8. Admin area: dashboard + charts, users, services, payments, messages
+# ----------------------------------------------------------------------
+@app.route("/admin")
+@login_required("admin")
+def admin_dashboard():
+    counts = {
+        "patients": query_one("SELECT COUNT(*) n FROM PATIENT")["n"],
+        "doctors": query_one("SELECT COUNT(*) n FROM DOCTOR")["n"],
+        "appointments": query_one("SELECT COUNT(*) n FROM APPOINTMENT")["n"],
+        "visits": query_one("SELECT COUNT(*) n FROM VISIT")["n"],
+        "tests": query_one("SELECT COUNT(*) n FROM TEST")["n"],
+        "messages": query_one("SELECT COUNT(*) n FROM CONTACT_MESSAGE")["n"],
+        "services": query_one("SELECT COUNT(*) n FROM SERVICE")["n"],
+        "revenue": query_one(
+            "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
+            " WHERE Status = 'Paid'")["t"],
+    }
+    status_rows = query(
+        "SELECT Status, COUNT(*) Total FROM APPOINTMENT GROUP BY Status")
+    day_rows = query(
+        "SELECT ApptDate, COUNT(*) Total FROM APPOINTMENT"
+        " GROUP BY ApptDate ORDER BY ApptDate")
+    doctor_rows = query(
+        "SELECT d.FullName, COUNT(a.AppointmentID) AS Total FROM DOCTOR d"
+        " LEFT JOIN APPOINTMENT a ON a.DoctorID = d.DoctorID"
+        " GROUP BY d.DoctorID ORDER BY Total DESC")
+    revenue_rows = query(
+        "SELECT strftime('%Y-%m', PaymentDate) AS Month, SUM(Amount) AS Total"
+        " FROM PAYMENT WHERE Status = 'Paid' GROUP BY Month ORDER BY Month")
+    chart_data = {
+        "status_labels": [tr(r["Status"]) for r in status_rows],
+        "status_values": [r["Total"] for r in status_rows],
+        "day_labels": [r["ApptDate"] for r in day_rows],
+        "day_values": [r["Total"] for r in day_rows],
+        "doctor_labels": [r["FullName"] for r in doctor_rows],
+        "doctor_values": [r["Total"] for r in doctor_rows],
+        "revenue_labels": [r["Month"] for r in revenue_rows],
+        "revenue_values": [r["Total"] for r in revenue_rows],
+    }
+    tests_per_type = query(
+        "SELECT TestType, COUNT(*) AS Total FROM TEST"
+        " GROUP BY TestType ORDER BY Total DESC")
+    payments_per_month = query(
+        "SELECT strftime('%Y-%m', PaymentDate) AS Month,"
+        " COUNT(*) AS Payments, SUM(Amount) AS TotalAmount"
+        " FROM PAYMENT GROUP BY Month ORDER BY Month")
+    recent_messages = query(
+        "SELECT * FROM CONTACT_MESSAGE ORDER BY SentAt DESC LIMIT 5")
+    # Extra analytics: busiest hours (heatmap-style table) + patient
+    # growth approximated by first-appointment month per patient.
+    hour_rows = query(
+        "SELECT substr(ApptTime, 1, 2) AS Hour, COUNT(*) AS Total"
+        " FROM APPOINTMENT GROUP BY Hour ORDER BY Hour")
+    max_hour = max([r["Total"] for r in hour_rows], default=1)
+    busiest_hours = [{"hour": r["Hour"] + ":00", "total": r["Total"],
+                      "pct": round(100 * r["Total"] / max_hour)}
+                     for r in hour_rows]
+    growth_rows = query(
+        "SELECT strftime('%Y-%m', MIN(ApptDate)) AS Month,"
+        " COUNT(DISTINCT PatientID) AS Total FROM APPOINTMENT"
+        " GROUP BY PatientID")
+    growth = {}
+    for r in growth_rows:
+        if r["Month"]:
+            growth[r["Month"]] = growth.get(r["Month"], 0) + 1
+    growth_labels = sorted(growth)
+    chart_data["growth_labels"] = growth_labels
+    chart_data["growth_values"] = [growth[m] for m in growth_labels]
+    return render_template(
+        "admin_dashboard.html", counts=counts, chart_data=chart_data,
+        appointments_per_doctor=doctor_rows, tests_per_type=tests_per_type,
+        payments_per_month=payments_per_month, recent_messages=recent_messages,
+        busiest_hours=busiest_hours)
+
+
+@app.route("/admin/users", methods=["GET", "POST"])
+@login_required("admin")
+def admin_users():
+    if request.method == "POST":
+        role = request.form.get("role", "doctor")
+        name = request.form["name"].strip()
+        email = request.form["email"].strip().lower()
+        password = request.form["password"]
+        if not name or not email or len(password) < 6:
+            flash("Enter a name, email and password of 6+ characters.", "danger")
+        elif email_already_used(email):
+            flash("This email is already registered.", "danger")
+        elif role == "admin":
+            execute("INSERT INTO ADMIN (FullName, Email, Password)"
+                    " VALUES (?, ?, ?)",
+                    (name, email, generate_password_hash(password)))
+            flash("Admin account created.", "success")
+        else:
+            workdays = [d for d in request.form.getlist("workdays")
+                        if d in WEEKDAYS]
+            if not workdays:
+                flash("Choose at least one working day for the doctor.", "danger")
+            else:
+                cursor = execute(
+                    "INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email,"
+                    " Password, ClinicRoom, AdminID) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (name, request.form.get("subspecialty", "").strip(),
+                     request.form.get("phone", "").strip(), email,
+                     generate_password_hash(password),
+                     request.form.get("clinic_room", "").strip(),
+                     current_user()["id"]))
+                for day in workdays:
+                    execute("INSERT INTO DOCTOR_WORKDAY VALUES (?, ?)",
+                            (cursor.lastrowid, day))
+                flash("Doctor account created.", "success")
+        return redirect(url_for("admin_users"))
+    return render_template(
+        "admin_users.html", weekdays=WEEKDAYS,
+        patients=query("SELECT * FROM PATIENT ORDER BY FullName"),
+        doctors=doctors_with_workdays(),
+        admins=query("SELECT * FROM ADMIN ORDER BY FullName"))
+
+
+@app.route("/admin/users/<role>/<int:user_id>/delete", methods=["POST"])
+@login_required("admin")
+def admin_delete_user(role, user_id):
+    """Safe delete: refuse when clinical/financial history exists."""
+    if role == "admin":
+        if user_id == current_user()["id"]:
+            flash("You cannot delete your own admin account.", "danger")
+        elif query_one("SELECT COUNT(*) n FROM ADMIN")["n"] <= 1:
+            flash("At least one admin must remain.", "danger")
+        else:
+            execute("UPDATE DOCTOR SET AdminID = NULL WHERE AdminID = ?",
+                    (user_id,))
+            execute("DELETE FROM ADMIN WHERE AdminID = ?", (user_id,))
+            flash("Admin deleted.", "success")
+    elif role == "doctor":
+        if query_one("SELECT 1 FROM APPOINTMENT WHERE DoctorID = ?", (user_id,)):
+            flash("This doctor has appointments and cannot be deleted. "
+                  "History must be kept.", "danger")
+        else:
+            execute("DELETE FROM DOCTOR_WORKDAY WHERE DoctorID = ?", (user_id,))
+            execute("DELETE FROM DOCTOR WHERE DoctorID = ?", (user_id,))
+            flash("Doctor deleted.", "success")
+    elif role == "patient":
+        if query_one("SELECT 1 FROM APPOINTMENT WHERE PatientID = ?", (user_id,)) \
+                or query_one("SELECT 1 FROM PAYMENT WHERE PatientID = ?",
+                             (user_id,)):
+            flash("This patient has appointments/payments and cannot be "
+                  "deleted. History must be kept.", "danger")
+        else:
+            execute("DELETE FROM FAVOURITE WHERE PatientID = ?", (user_id,))
+            execute("UPDATE CONTACT_MESSAGE SET PatientID = NULL"
+                    " WHERE PatientID = ?", (user_id,))
+            execute("DELETE FROM PATIENT WHERE PatientID = ?", (user_id,))
+            flash("Patient deleted.", "success")
+    else:
+        abort(404)
+    return redirect(url_for("admin_users"))
+
+
+def _service_form_values():
+    return (request.form["name"].strip(),
+            request.form.get("category", "Consultation").strip(),
+            request.form.get("description", "").strip(),
+            float(request.form.get("price") or 0),
+            int(request.form.get("duration") or 30),
+            request.form.get("preparation", "").strip())
+
+
+@app.route("/admin/services", methods=["GET", "POST"])
+@login_required("admin")
+def admin_services():
+    if request.method == "POST":
+        try:
+            execute(
+                "INSERT INTO SERVICE (Name, Category, Description, Price,"
+                " DurationMinutes, Preparation) VALUES (?, ?, ?, ?, ?, ?)",
+                _service_form_values())
+            flash("Service added.", "success")
+        except (ValueError,) + DB_INTEGRITY_ERRORS:
+            flash("Please check the service details (price/duration numbers).",
+                  "danger")
+        return redirect(url_for("admin_services"))
+    categories = [r["Category"] for r in query(
+        "SELECT DISTINCT Category FROM SERVICE ORDER BY Category")]
+    return render_template(
+        "admin_services.html", categories=categories,
+        services=query("SELECT * FROM SERVICE ORDER BY Category, Name"))
+
+
+@app.route("/admin/services/<int:service_id>/edit", methods=["POST"])
+@login_required("admin")
+def admin_edit_service(service_id):
+    try:
+        name, category, description, price, duration, preparation = \
+            _service_form_values()
+        execute(
+            "UPDATE SERVICE SET Name = ?, Category = ?, Description = ?,"
+            " Price = ?, DurationMinutes = ?, Preparation = ?, IsActive = ?"
+            " WHERE ServiceID = ?",
+            (name, category, description, price, duration, preparation,
+             1 if request.form.get("is_active") else 0, service_id))
+        flash("Service updated.", "success")
+    except ValueError:
+        flash("Please check the price/duration numbers.", "danger")
+    return redirect(url_for("admin_services"))
+
+
+@app.route("/admin/services/<int:service_id>/delete", methods=["POST"])
+@login_required("admin")
+def admin_delete_service(service_id):
+    if query_one("SELECT 1 FROM APPOINTMENT WHERE ServiceID = ?", (service_id,)):
+        execute("UPDATE SERVICE SET IsActive = 0 WHERE ServiceID = ?",
+                (service_id,))
+        flash("Service is used by appointments, so it was deactivated "
+              "instead of deleted.", "warning")
+    else:
+        execute("DELETE FROM FAVOURITE WHERE ServiceID = ?", (service_id,))
+        execute("DELETE FROM SERVICE WHERE ServiceID = ?", (service_id,))
+        flash("Service deleted.", "success")
+    return redirect(url_for("admin_services"))
+
+
+@app.route("/admin/payments")
+@login_required("admin")
+def admin_payments():
+    payments = query(
+        "SELECT p.*, pt.FullName AS PatientName FROM PAYMENT p"
+        " JOIN PATIENT pt ON pt.PatientID = p.PatientID"
+        " ORDER BY p.PaymentDate DESC, p.PaymentID DESC")
+    total_paid = query_one(
+        "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT WHERE Status = 'Paid'"
+    )["t"]
+    total_pending = query_one(
+        "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
+        " WHERE Status = 'Pending'")["t"]
+    return render_template("admin_payments.html", payments=payments,
+                           total_paid=total_paid, total_pending=total_pending)
+
+
+@app.route("/admin/payments/<int:payment_id>/status", methods=["POST"])
+@login_required("admin")
+def admin_update_payment(payment_id):
+    status = request.form.get("status")
+    if status not in ("Paid", "Pending", "Refunded"):
+        flash("Invalid payment status.", "danger")
+    else:
+        execute("UPDATE PAYMENT SET Status = ? WHERE PaymentID = ?",
+                (status, payment_id))
+        flash("Payment status updated.", "success")
+    return redirect(url_for("admin_payments"))
+
+
+@app.route("/admin/messages")
+@login_required("admin")
+def admin_messages():
+    messages = query(
+        "SELECT m.*, p.FullName AS PatientName FROM CONTACT_MESSAGE m"
+        " LEFT JOIN PATIENT p ON p.PatientID = m.PatientID"
+        " ORDER BY m.SentAt DESC")
+    return render_template("admin_messages.html", messages=messages)
+
+
+@app.route("/admin/messages/<int:message_id>/delete", methods=["POST"])
+@login_required("admin")
+def admin_delete_message(message_id):
+    execute("DELETE FROM CONTACT_MESSAGE WHERE MessageID = ?", (message_id,))
+    flash("Message deleted.", "success")
+    return redirect(url_for("admin_messages"))
+
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("404.html"), 404
+
+
+
+# ----------------------------------------------------------------------
+# 9. Inside features: risk calculator, health tracker, notifications,
+#    printable ticket/summary, global search, doctor daily queue
+# ----------------------------------------------------------------------
+@app.route("/risk-calculator", methods=["GET", "POST"])
+def risk_calculator():
+    """Educational heart-risk estimate (not a diagnosis)."""
+    result = None
+    if request.method == "POST":
+        try:
+            age = int(request.form["age"])
+            systolic = int(request.form["systolic"])
+            cholesterol = int(request.form["cholesterol"])
+        except (ValueError, KeyError):
+            flash("Please enter valid numbers.", "danger")
+            return redirect(url_for("risk_calculator"))
+        # Simple transparent points model, easy to explain in the viva.
+        points = 0
+        points += 0 if age < 40 else 2 if age < 50 else 4 if age < 60 else 6 if age < 70 else 8
+        if request.form.get("gender") == "Male":
+            points += 2
+        points += 0 if systolic < 120 else 2 if systolic < 130 else 4 if systolic < 140 else 6 if systolic < 160 else 8
+        points += 0 if cholesterol < 180 else 2 if cholesterol < 200 else 4 if cholesterol < 240 else 6
+        if request.form.get("smoking"):
+            points += 4
+        if request.form.get("diabetes"):
+            points += 4
+        percent = min(60, max(1, round(points * 1.6)))
+        if percent < 5:
+            category, advice = "Low risk", [
+                "Keep up regular exercise and a balanced diet.",
+                "Check your blood pressure once a year."]
+        elif percent < 10:
+            category, advice = "Moderate risk", [
+                "Reduce salt, walk 30 minutes most days.",
+                "Book a cardiology consultation and lipid test."]
+        elif percent < 20:
+            category, advice = "High risk", [
+                "Book a cardiology consultation soon.",
+                "Ask about ECG, echo and cholesterol treatment."]
+        else:
+            category, advice = "Very high risk", [
+                "See a cardiologist as soon as possible.",
+                "Do not ignore chest pain: call 123 in an emergency."]
+        result = {"percent": percent, "category": category,
+                  "advice": advice, "points": points}
+    return render_template("risk.html", result=result)
+
+
+@app.route("/health-tracker", methods=["GET", "POST"])
+@login_required("patient")
+def health_tracker():
+    pid = current_user()["id"]
+    if request.method == "POST":
+        try:
+            execute(
+                "INSERT INTO HEALTH_READING (PatientID, ReadingDate,"
+                " BPSystolic, BPDiastolic, HeartRate, Note)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (pid, request.form.get("reading_date")
+                 or date.today().isoformat(),
+                 int(request.form["systolic"]),
+                 int(request.form["diastolic"]),
+                 request.form.get("heart_rate") or None,
+                 request.form.get("note", "").strip()))
+            flash("Reading saved.", "success")
+        except (ValueError, KeyError):
+            flash("Please enter valid numbers.", "danger")
+        return redirect(url_for("health_tracker"))
+    readings = query(
+        "SELECT * FROM HEALTH_READING WHERE PatientID = ?"
+        " ORDER BY ReadingDate, ReadingID", (pid,))
+    return render_template(
+        "tracker.html", readings=readings,
+        today=date.today().isoformat(),
+        chart_labels=[r["ReadingDate"] for r in readings],
+        chart_systolic=[r["BPSystolic"] for r in readings],
+        chart_diastolic=[r["BPDiastolic"] for r in readings],
+        chart_hr=[r["HeartRate"] for r in readings])
+
+
+@app.route("/notifications")
+@login_required()
+def notifications():
+    user = current_user()
+    rows = query(
+        "SELECT * FROM NOTIFICATION WHERE Role = ? AND UserID = ?"
+        " ORDER BY NotificationID DESC LIMIT 50", (user["role"], user["id"]))
+    items = []
+    for row in rows:
+        item = dict(row)
+        body = item["Body"] or ""
+        # Reminder bodies are stored as key|value|value so they can be
+        # shown in the reader's language.
+        if body.startswith("medication_reminder_body|"):
+            _, med, dosage, slot = (body.split("|") + ["", "", ""])[:4]
+            item["Body"] = tr("Time to take {med} {dosage} ({slot} dose).",
+                              med=med, dosage=dosage, slot=tr(slot))
+        elif body.startswith("appointment_reminder_body|"):
+            _, doctor, appt_date, appt_time = \
+                (body.split("|") + ["", "", ""])[:4]
+            item["Body"] = tr(
+                "You have an appointment tomorrow with {doctor} "
+                "on {date} at {time}.",
+                doctor=doctor, date=appt_date, time=appt_time)
+        else:
+            item["Body"] = tr(body)
+        items.append(item)
+    execute("UPDATE NOTIFICATION SET IsRead = 1"
+            " WHERE Role = ? AND UserID = ?", (user["role"], user["id"]))
+    return render_template("notifications.html", items=items)
+
+
+def _qr_svg(code):
+    """Styled QR-like code block generated from the ticket code hash.
+    (No extra library needed; the printed code text is the reference.)"""
+    import hashlib
+    digest = hashlib.sha256(code.encode()).digest()
+    cells = []
+    size = 21
+    bits = []
+    for byte in digest:
+        bits.extend((byte >> i) & 1 for i in range(8))
+    for y in range(size):
+        for x in range(size):
+            corner = (x < 7 and y < 7) or (x >= size - 7 and y < 7) \
+                or (x < 7 and y >= size - 7)
+            if corner:
+                cx = x if x < 7 else x - (size - 7)
+                cy = y if y < 7 else y - (size - 7)
+                on = cx in (0, 6) or cy in (0, 6) or (2 <= cx <= 4 and 2 <= cy <= 4)
+            else:
+                on = bits[(y * size + x) % len(bits)]
+            if on:
+                cells.append(f'<rect x="{x}" y="{y}" width="1" height="1"/>')
+    return (f'<svg viewBox="0 0 {size} {size}" width="150" height="150" '
+            f'fill="#23272e" role="img" aria-label="QR code">'
+            + "".join(cells) + "</svg>")
+
+
+@app.route("/appointments/<int:appointment_id>/ticket")
+@login_required()
+def appointment_ticket(appointment_id):
+    appt = query_one(
+        "SELECT a.*, p.FullName AS PatientName, d.FullName AS DoctorName,"
+        " d.ClinicRoom, s.Name AS ServiceName FROM APPOINTMENT a"
+        " JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.AppointmentID = ?", (appointment_id,))
+    if appt is None:
+        abort(404)
+    user = current_user()
+    if not (user["role"] == "admin"
+            or (user["role"] == "patient" and user["id"] == appt["PatientID"])
+            or (user["role"] == "doctor" and user["id"] == appt["DoctorID"])):
+        abort(403)
+    code = f"CARDIO-{appointment_id:05d}-{appt['ApptDate']}"
+    return render_template("ticket.html", appt=appt, code=code,
+                           qr_svg=_qr_svg(code))
+
+
+@app.route("/visits/<int:visit_id>/print")
+@login_required()
+def visit_print(visit_id):
+    visit = get_visit_or_404(visit_id)
+    tests = query("SELECT * FROM TEST WHERE VisitID = ?", (visit_id,))
+    prescriptions = query(
+        "SELECT * FROM PRESCRIPTION WHERE VisitID = ?", (visit_id,))
+    code = f"VISIT-{visit_id:05d}-{visit['VisitDate']}"
+    return render_template("visit_print.html", visit=visit, tests=tests,
+                           prescriptions=prescriptions, code=code,
+                           qr_svg=_qr_svg(code))
+
+
+@app.route("/search")
+@login_required()
+def global_search():
+    user = current_user()
+    term = request.args.get("q", "").strip()
+    like = f"%{term}%"
+    results = {"patients": [], "doctors": [], "appointments": [],
+               "records": []}
+    if term:
+        if user["role"] in ("admin", "doctor"):
+            results["patients"] = query(
+                "SELECT * FROM PATIENT WHERE FullName LIKE ? OR Email LIKE ?"
+                " OR Phone LIKE ? LIMIT 20", (like, like, like))
+            results["doctors"] = query(
+                "SELECT * FROM DOCTOR WHERE FullName LIKE ?"
+                " OR SubSpecialty LIKE ? LIMIT 20", (like, like))
+            results["appointments"] = query(
+                "SELECT a.*, p.FullName AS PatientName,"
+                " d.FullName AS DoctorName FROM APPOINTMENT a"
+                " JOIN PATIENT p ON p.PatientID = a.PatientID"
+                " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+                " WHERE p.FullName LIKE ? OR d.FullName LIKE ?"
+                " OR a.Reason LIKE ? OR a.ApptDate LIKE ?"
+                " ORDER BY a.ApptDate DESC LIMIT 20",
+                (like, like, like, like))
+        else:  # patient searches only their own records
+            results["records"] = query(
+                "SELECT a.*, d.FullName AS DoctorName,"
+                " s.Name AS ServiceName, v.Diagnosis FROM APPOINTMENT a"
+                " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+                " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+                " LEFT JOIN VISIT v ON v.AppointmentID = a.AppointmentID"
+                " WHERE a.PatientID = ? AND (d.FullName LIKE ?"
+                " OR s.Name LIKE ? OR a.Reason LIKE ?"
+                " OR v.Diagnosis LIKE ? OR a.ApptDate LIKE ?)"
+                " ORDER BY a.ApptDate DESC LIMIT 20",
+                (user["id"], like, like, like, like, like))
+    return render_template("search.html", term=term, results=results)
+
+
+@app.route("/doctor/queue")
+@login_required("doctor")
+def doctor_queue():
+    queue = query(
+        "SELECT a.*, p.FullName AS PatientName, s.Name AS ServiceName"
+        " FROM APPOINTMENT a JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.DoctorID = ? AND a.ApptDate = date('now')"
+        " AND a.Status != 'Cancelled' ORDER BY a.ApptTime",
+        (current_user()["id"],))
+    return render_template("doctor_queue.html", queue=queue,
+                           today=date.today().isoformat())
+
+
+@app.route("/doctor/queue/<int:appointment_id>/<status>", methods=["POST"])
+@login_required("doctor")
+def doctor_queue_update(appointment_id, status):
+    mapping = {"waiting": "Waiting", "in-visit": "In Visit", "done": "Done"}
+    if status not in mapping:
+        abort(404)
+    execute("UPDATE APPOINTMENT SET QueueStatus = ?"
+            " WHERE AppointmentID = ? AND DoctorID = ?",
+            (mapping[status], appointment_id, current_user()["id"]))
+    flash("Queue updated.", "success")
+    return redirect(url_for("doctor_queue"))
+
+
+@app.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    """Serve an uploaded scan (works locally and from /tmp on Vercel)."""
+    return send_from_directory(app.config["UPLOAD_FOLDER"],
+                               os.path.basename(filename))
+
+
+if IS_VERCEL:
+    init_db()  # cold start: create tables in /tmp and seed demo data
+
+if __name__ == "__main__":
+    init_db()
+    app.run(debug=True)

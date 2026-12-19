@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Doctor Dashboard - Cardiology HIS') }}{% endblock %}
+{% block content %}
+{% macro appt_table(rows, empty_text) %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Patient') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th><th class="text-end">{{ tr('Action') }}</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td><td>{{ a.PatientName }}</td>
+        <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+        <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
+        <td class="text-end text-nowrap">
+          {% if a.VisitID %}
+            <a href="{{ url_for('visit_detail', visit_id=a.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('View Visit') }}</a>
+          {% elif a.Status == 'Booked' %}
+            <a href="{{ url_for('create_visit', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-crimson">{{ tr('Create Visit') }}</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted text-center py-3">{{ empty_text }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+<div class="mb-4">
+  <h1 class="h3 mb-1 text-crimson" style="color:#8E2434;">{{ tr('Welcome, Dr.') }} {{ doctor.FullName }}</h1>
+  <p class="text-muted mb-0">
+    {% if doctor.SubSpecialty %}{{ tr(doctor.SubSpecialty) }}{% endif %}
+    {% if doctor.ClinicRoom %} {{ tr('· Clinic room') }} {{ doctor.ClinicRoom }}{% endif %}
+    {% if workdays %} {{ tr('· Working days:') }}
+      {% for day in workdays %}<span class="badge bg-secondary">{{ tr(day) }}</span> {% endfor %}
+    {% endif %}
+  </p>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set stats = [
+    ("Today's Appointments", counts.today, 'doctor_appointments'),
+    ('Upcoming Appointments', counts.upcoming, 'doctor_appointments'),
+    ('My Patients', counts.patients, 'doctor_patients'),
+    ('Visits Recorded', counts.visits, 'doctor_appointments')
+  ] %}
+  {% for label, value, endpoint in stats %}
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for(endpoint) }}" class="text-decoration-none">
+      <div class="card h-100 text-center shadow-sm" style="border-top:4px solid #8E2434;">
+        <div class="card-body">
+          <div class="display-6 fw-bold text-crimson" style="color:#8E2434;">{{ value }}</div>
+          <div class="text-muted small">{{ tr(label) }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm mb-4" style="border-top:4px solid #c99a3c;">
+  <div class="card-body">
+    <h2 class="h5 fw-bold"><i class="bi bi-star-fill me-1" style="color:#c99a3c;"></i>{{ tr('Patient rating') }}:
+      {% if rating and rating.ReviewCount %}{{ rating.AvgRating }} / 5 ({{ rating.ReviewCount }} {{ tr('reviews') }})
+      {% else %}<span class="text-muted">{{ tr('No reviews yet') }}</span>{% endif %}
+    </h2>
+    {% for r in recent_reviews %}
+    <div class="small border-top py-1">
+      <span style="color:#c99a3c;">{% for i in range(5) %}{{ '★' if i < r.Rating else '☆' }}{% endfor %}</span>
+      <strong>{{ r.PatientName }}</strong>{% if r.Comment %} — {{ r.Comment }}{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('doctor_appointments') }}" class="btn btn-crimson">{{ tr('My Appointments') }}</a>
+  <a href="{{ url_for('doctor_patients') }}" class="btn btn-outline-secondary">{{ tr('My Patients') }}</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr("Today's Appointments") }}</div>
+  {{ appt_table(today_appointments, 'No appointments today.') }}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Upcoming Appointments') }}</div>
+  {{ appt_table(upcoming, 'No upcoming appointments.') }}
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Contact') }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container position-relative">
+    <span class="eyebrow"><i class="bi bi-envelope"></i>{{ tr('Contact Us') }}</span>
+    <h1 class="display-6 mt-3">{{ tr('Talk to the cardiology team') }}</h1>
+    <p class="lead mb-0" style="max-width: 44rem">
+      {{ tr('Questions about a service, an appointment or your records? Send a message and the department will reply during clinic hours.') }}
+    </p>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="row g-4" style="margin-top: -2.6rem; position: relative; z-index: 4;">
+      {% set info_cards = [
+        ('bi-geo-alt', 'Visit us', 'Cardiology Department, Main Hospital Building — ground floor clinics.'),
+        ('bi-telephone', 'Call reception', '+20 2 2365 0000<br>Sat – Thu, 9 AM – 3 PM'),
+        ('bi-envelope', 'Email us', 'cardiology@cardio.his<br>Replies within one clinic day'),
+        ('bi-exclamation-triangle', 'Emergency', 'Chest pain, severe breathlessness or fainting? Call <strong>123</strong> immediately.')
+      ] %}
+      {% for icon, title, text in info_cards %}
+      <div class="col-md-6 col-lg-3 reveal">
+        <div class="card lift-card info-card">
+          <div class="info-icon"><i class="bi {{ icon }}"></i></div>
+          <h2 class="h5 fw-bold">{{ tr(title) }}</h2>
+          <p class="text-muted mb-0">{{ tr(text)|safe }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card contact-panel mt-5 reveal">
+      <div class="row g-0">
+        <div class="col-lg-5">
+          <div class="map-panel h-100">
+            <div class="map-pin"><i class="bi bi-heart-pulse-fill"></i></div>
+            <h2 class="h4 fw-bold">{{ tr('Cardiology Department') }}</h2>
+            <p class="mb-4" style="color: rgba(255,255,255,.85)">
+              {{ tr('Main Hospital Building, ground floor.') }}<br>
+              {{ tr('Follow the red heart-pulse signs from the main entrance.') }}
+            </p>
+            <ul class="list-unstyled mb-0" style="color: rgba(255,255,255,.92)">
+              <li class="mb-3"><i class="bi bi-clock me-2"></i>{{ tr('Clinics: Saturday – Thursday, 9 AM – 3 PM') }}</li>
+              <li class="mb-3"><i class="bi bi-telephone me-2"></i>{{ tr('Reception: +20 2 2365 0000') }}</li>
+              <li class="mb-3"><i class="bi bi-envelope me-2"></i>{{ tr('cardiology@cardio.his') }}</li>
+              <li><i class="bi bi-bus-front me-2"></i>{{ tr('Nearest stop: Hospital Main Gate') }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="p-4 p-md-5">
+            <span class="eyebrow"><i class="bi bi-send"></i>{{ tr('Send a Message') }}</span>
+            <h2 class="section-title mt-2">{{ tr('How can we help?') }}</h2>
+            <p class="text-muted">{{ tr('Your message is saved in the system and reviewed by the department admin.') }}</p>
+
+            <form method="post" action="{{ url_for('contact') }}">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="contactName">{{ tr('Your name') }} <span class="text-primary">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input class="form-control" id="contactName" name="name" required
+                           value="{{ user.name if user else '' }}" placeholder="{{ tr('Full name') }}" autocomplete="name">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="contactEmail">{{ tr('Your email') }} <span class="text-primary">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input class="form-control" type="email" id="contactEmail" name="email" required
+                           placeholder="{{ tr('you@example.com') }}" autocomplete="email">
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="contactSubject">{{ tr('Subject') }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-tag"></i></span>
+                    <input class="form-control" id="contactSubject" name="subject"
+                           placeholder="{{ tr('e.g. Rescheduling my appointment') }}">
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="contactMessage">{{ tr('Message') }} <span class="text-primary">*</span></label>
+                  <textarea class="form-control" id="contactMessage" name="message" rows="5" required
+                            placeholder="{{ tr('Write your question or request here…') }}"></textarea>
+                  <div class="form-text">{{ tr('Please do not include emergency symptoms here — call 123 instead.') }}</div>
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                  <button class="btn btn-primary btn-lg" type="submit">
+                    <i class="bi bi-send me-2"></i>{{ tr('Send Message') }}</button>
+                  <button class="btn btn-outline-secondary btn-lg" type="reset">
+                    <i class="bi bi-eraser me-1"></i>{{ tr('Clear') }}</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="row g-5 mt-5">
+      <div class="col-lg-4 reveal">
+        <span class="eyebrow"><i class="bi bi-patch-question"></i>{{ tr('Before You Write') }}</span>
+        <h2 class="section-title mt-2">{{ tr('Quick answers') }}</h2>
+        <div class="title-rule"></div>
+        <p class="text-muted">{{ tr('Most questions are answered here — booking, preparation, results and cancellations.') }}</p>
+        <a class="btn btn-outline-primary" href="{{ url_for('services') }}">
+          <i class="bi bi-clipboard2-pulse me-1"></i>{{ tr('Browse Services') }}</a>
+      </div>
+      <div class="col-lg-8 reveal">
+        {% set faqs = [
+          ('How fast will I get a reply?', 'Messages are reviewed by the department admin during clinic hours (Saturday to Thursday, 9 AM – 3 PM). Most replies are sent within one clinic day to the email you provide.'),
+          ('Can I book or change an appointment by message?', 'Booking is faster inside your account: choose a service or doctor and press Book. To cancel, open My Appointments and cancel the booking — the slot is released immediately. Use this form only if you are stuck.'),
+          ('Where do I see my results?', 'After your visit, your diagnosis, tests and prescriptions appear under My Records in your patient account, and your payments under Payments.'),
+          ('What should I bring to my first visit?', 'Bring any previous ECGs, echocardiography reports, lab results and a list of your current medications. Arrive 15 minutes early and follow the preparation note shown on your booked service.')
+        ] %}
+        <div class="accordion" id="contactFaq">
+          {% for question, answer in faqs %}
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#contactFaq{{ loop.index }}"
+                      aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="contactFaq{{ loop.index }}">
+                <i class="bi bi-heart-pulse text-primary me-2"></i>{{ tr(question) }}
+              </button>
+            </h3>
+            <div id="contactFaq{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
+                 data-bs-parent="#contactFaq">
+              <div class="accordion-body">{{ tr(answer) }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

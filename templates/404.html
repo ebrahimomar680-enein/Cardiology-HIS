@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Page Not Found') }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container text-center">
+    <span class="eyebrow"><i class="bi bi-heart-pulse"></i>{{ tr('CardioCare HIS') }}</span>
+    <div class="error-code mt-3" aria-hidden="true">404</div>
+
+    <div class="error-ecg" aria-hidden="true">
+      <svg class="ecg-svg" viewBox="0 0 600 120" role="img" aria-label="{{ tr('Flat ECG trace') }}">
+        <path class="ecg-line ecg-line-faint" d="M0 65 H150 L166 65 L176 42 L188 88 L198 65 H300"/>
+        <path class="ecg-line" d="M300 65 H600"/>
+      </svg>
+    </div>
+
+    <h1 class="h3 fw-bold mt-2">{{ tr('This page flatlined') }}</h1>
+    <p class="text-muted mx-auto" style="max-width: 32rem">
+      {{ tr('The page you are looking for does not exist, or it may have been moved. Let’s get your heart back on the right rhythm.') }}
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('home') }}">
+        <i class="bi bi-house-door me-2"></i>{{ tr('Back to Home') }}</a>
+      <a class="btn btn-outline-primary btn-lg" href="{{ url_for('services') }}">
+        <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Browse Services') }}</a>
+      <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('contact') }}">
+        <i class="bi bi-envelope me-2"></i>{{ tr('Contact Us') }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

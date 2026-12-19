@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('My Appointments - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('My Appointments') }}</h1>
+
+<div class="btn-group mb-3" role="group" aria-label="{{ tr('Filter appointments') }}">
+  {% for value, label in [('all', 'All'), ('today', 'Today'), ('upcoming', 'Upcoming'), ('completed', 'Completed')] %}
+  <a href="{{ url_for('doctor_appointments', filter=value) }}"
+     class="btn {% if filter == value %}btn-crimson{% else %}btn-outline-secondary{% endif %}">{{ tr(label) }}</a>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Patient') }}</th><th>{{ tr('Phone') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th><th class="text-end">{{ tr('Action') }}</th></tr>
+      </thead>
+      <tbody>
+      {% for a in appointments %}
+        <tr>
+          <td>{{ a.AppointmentID }}</td><td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td>
+          <td>{{ a.PatientName }}</td><td>{{ a.PatientPhone or '—' }}</td>
+          <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+          <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
+          <td class="text-end text-nowrap">
+            {% if a.VisitID %}
+              <a href="{{ url_for('visit_detail', visit_id=a.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('View Visit') }}</a>
+            {% elif a.Status == 'Booked' %}
+              <a href="{{ url_for('create_visit', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-crimson">{{ tr('Create Visit') }}</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="text-muted text-center py-4">{{ tr('No appointments found for this filter.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

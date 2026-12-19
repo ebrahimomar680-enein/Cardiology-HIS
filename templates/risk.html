@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Heart Risk Calculator') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3 mb-3" style="color:#8E2434;"><i class="bi bi-heart-pulse me-1"></i>{{ tr('Heart Risk Calculator') }}</h1>
+<p class="text-muted">{{ tr('Estimate your 10-year heart risk in one minute. Answer the questions below.') }}</p>
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;"><div class="card-body">
+<form method="post"><div class="row g-3">
+<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Age') }}</label><input type="number" name="age" class="form-control" min="18" max="100" required></div>
+<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Gender') }}</label>
+<select name="gender" class="form-select"><option value="Male">{{ tr('Male') }}</option><option value="Female">{{ tr('Female') }}</option></select></div>
+<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Systolic blood pressure (mmHg)') }}</label><input type="number" name="systolic" class="form-control" min="80" max="220" placeholder="120" required></div>
+<div class="col-md-4"><label class="form-label fw-semibold">{{ tr('Total cholesterol (mg/dL)') }}</label><input type="number" name="cholesterol" class="form-control" min="100" max="400" placeholder="180" required></div>
+<div class="col-md-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="smoking" id="smoking"><label class="form-check-label" for="smoking">{{ tr('I smoke') }}</label></div></div>
+<div class="col-md-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" name="diabetes" id="diabetes"><label class="form-check-label" for="diabetes">{{ tr('I have diabetes') }}</label></div></div>
+</div><button class="btn btn-crimson mt-3" type="submit">{{ tr('Calculate my risk') }}</button></form>
+</div></div>
+{% if result %}
+<div class="card shadow-sm mb-4"><div class="card-body text-center">
+<div class="display-4 fw-bold" style="color:#8E2434;">{{ result.percent }}%</div>
+<div class="h5">{{ tr(result.category) }}</div>
+<div class="progress my-3" style="height:22px;"><div class="progress-bar" role="progressbar" style="width:{{ result.percent * 100 // 60 }}%;background:linear-gradient(90deg,#2e9e62,#c99a3c,#8E2434);"></div></div>
+<ul class="text-start d-inline-block">{% for tip in result.advice %}<li>{{ tr(tip) }}</li>{% endfor %}</ul>
+<div><a class="btn btn-crimson" href="{{ url_for('book_appointment') if user and user.role=='patient' else url_for('register') }}">{{ tr('Book a Consultation') }}</a></div>
+</div></div>
+{% endif %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>{{ tr('This calculator is for education only and is not a diagnosis. Only a doctor who examines you can assess your real risk.') }}</div>
+</div></div>
+{% endblock %}

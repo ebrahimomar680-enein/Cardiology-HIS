@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Emergency Card') }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-person-vcard me-1"></i>{{ tr('Emergency Card') }}</h1>
+  <p class="text-muted">{{ tr('Keep this card in your wallet. It shows the information a medical team needs first in an emergency.') }}</p>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div id="walletCard" class="card shadow" style="border:3px solid #8E2434; border-radius:1rem; max-width:520px;">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-bold" style="color:#8E2434;"><i class="bi bi-heart-pulse-fill me-1"></i>{{ tr('CardioCare HIS') }} — {{ tr('Emergency Card') }}</div>
+              <div class="fs-4 fw-bold mt-2">{{ patient.FullName }}</div>
+              <div class="text-muted">{{ tr('Age') }} {{ age }} · {{ tr(patient.Gender) }}</div>
+            </div>
+            <div class="text-center">
+              <div class="badge fs-5" style="background-color:#8E2434;">{{ patient.BloodType }}</div>
+              <div class="small text-muted">{{ tr('Blood type') }}</div>
+            </div>
+          </div>
+          <hr>
+          <dl class="row mb-2">
+            <dt class="col-5">{{ tr('Allergies') }}</dt>
+            <dd class="col-7">{{ patient.Allergies or tr('None recorded') }}</dd>
+            <dt class="col-5">{{ tr('Conditions') }}</dt>
+            <dd class="col-7">{{ patient.Conditions or tr('None recorded') }}</dd>
+            <dt class="col-5">{{ tr('Current medicines') }}</dt>
+            <dd class="col-7">{% for rx in active %}{{ rx.Medication }} {{ rx.Dosage or '' }}{% if not loop.last %}, {% endif %}{% else %}{{ tr('None recorded') }}{% endfor %}</dd>
+            <dt class="col-5">{{ tr('Emergency contact') }}</dt>
+            <dd class="col-7">{{ patient.EmergencyContactName or tr('None recorded') }}
+              {% if patient.EmergencyContactPhone %}<span dir="ltr">{{ patient.EmergencyContactPhone }}</span>{% endif %}</dd>
+            <dt class="col-5">{{ tr('Phone') }}</dt>
+            <dd class="col-7" dir="ltr">{{ patient.Phone or '—' }}</dd>
+          </dl>
+          <div class="d-flex justify-content-between align-items-end">
+            <div>
+              <div class="small text-muted">{{ tr('Card code') }}</div>
+              <div class="fw-bold" dir="ltr">{{ code }}</div>
+              <div class="small" style="color:#8E2434;"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ tr('Emergency? Call') }} <strong>123</strong></div>
+            </div>
+            <div aria-hidden="true">{{ qr_svg|safe }}</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-crimson mt-3" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>{{ tr('Print / Save as PDF') }}
+      </button>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('Update emergency information') }}</div>
+        <div class="card-body">
+          <form method="post">
+            <label class="form-label fw-semibold" for="allergies">{{ tr('Allergies') }}</label>
+            <input id="allergies" name="allergies" class="form-control mb-3"
+                   placeholder="{{ tr('e.g. Penicillin, aspirin') }}" value="{{ patient.Allergies or '' }}">
+            <label class="form-label fw-semibold" for="conditions">{{ tr('Conditions') }}</label>
+            <input id="conditions" name="conditions" class="form-control mb-3"
+                   placeholder="{{ tr('e.g. Hypertension, diabetes') }}" value="{{ patient.Conditions or '' }}">
+            <label class="form-label fw-semibold" for="emergency_name">{{ tr('Emergency contact name') }}</label>
+            <input id="emergency_name" name="emergency_name" class="form-control mb-3"
+                   value="{{ patient.EmergencyContactName or '' }}">
+            <label class="form-label fw-semibold" for="emergency_phone">{{ tr('Emergency contact phone') }}</label>
+            <input id="emergency_phone" name="emergency_phone" class="form-control mb-3" dir="ltr"
+                   value="{{ patient.EmergencyContactPhone or '' }}">
+            <button class="btn btn-crimson w-100">{{ tr('Save') }}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

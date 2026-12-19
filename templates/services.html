@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Services') }}{% endblock %}
+
+{% block content %}
+{% set services = services|default([], true) %}
+{% set categories = categories|default([], true) %}
+{% set q = q|default('', true) %}
+{% set category = category|default('', true) %}
+{% set sort = sort|default('name', true) %}
+{% set category_icons = {
+  'Consultation': 'bi-clipboard2-pulse',
+  'Diagnostics': 'bi-activity',
+  'Imaging': 'bi-heart-pulse',
+  'Laboratory': 'bi-droplet-half',
+  'Procedures': 'bi-bandaid',
+  'Monitoring': 'bi-graph-up-arrow',
+  'Rehabilitation': 'bi-person-walking',
+  'Prevention': 'bi-shield-plus'
+} %}
+
+<section class="page-hero">
+  <div class="container position-relative">
+    <span class="eyebrow"><i class="bi bi-clipboard2-pulse"></i>{{ tr('Cardiac Services') }}</span>
+    <h1 class="display-6 mt-3">{{ tr('Services & diagnostics') }}</h1>
+    <p class="lead mb-0" style="max-width: 44rem">
+      {{ tr('Search consultations, ECG, echocardiography, stress testing and more — every service shows its price, duration and how to prepare.') }}
+    </p>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+
+    <!-- Search / filter (server-side GET; JS adds instant narrowing) -->
+    <form method="get" action="{{ url_for('services') }}" class="filter-bar" role="search">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label" for="serviceSearch"><i class="bi bi-search me-1"></i>{{ tr('Search services') }}</label>
+          <input class="form-control form-control-lg" type="search" id="serviceSearch" name="q"
+                 value="{{ q }}" placeholder="{{ tr('e.g. ECG, echo, stress test…') }}" autocomplete="off">
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <label class="form-label" for="serviceCategory"><i class="bi bi-tags me-1"></i>{{ tr('Category') }}</label>
+          <select class="form-select form-select-lg" id="serviceCategory" name="category">
+            <option value="" {% if not category %}selected{% endif %}>{{ tr('All categories') }}</option>
+            {% for c in categories %}
+            <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6 col-lg-2">
+          <label class="form-label" for="serviceSort"><i class="bi bi-sort-down me-1"></i>{{ tr('Sort by') }}</label>
+          <select class="form-select form-select-lg" id="serviceSort" name="sort">
+            <option value="name" {% if sort == 'name' %}selected{% endif %}>{{ tr('Name') }}</option>
+            <option value="price_low" {% if sort == 'price_low' %}selected{% endif %}>{{ tr('Price: low to high') }}</option>
+            <option value="price_high" {% if sort == 'price_high' %}selected{% endif %}>{{ tr('Price: high to low') }}</option>
+            <option value="duration" {% if sort == 'duration' %}selected{% endif %}>{{ tr('Duration') }}</option>
+          </select>
+        </div>
+        <div class="col-lg-2 d-grid">
+          <button class="btn btn-primary btn-lg" type="submit">
+            <i class="bi bi-funnel me-1"></i>{{ tr('Filter') }}</button>
+        </div>
+      </div>
+      {% if categories %}
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="meta-chip text-decoration-none {% if not category %}border-primary{% endif %}"
+           href="{{ url_for('services') }}"><i class="bi bi-grid"></i>{{ tr('All') }}</a>
+        {% for c in categories %}
+        <a class="meta-chip text-decoration-none {% if category == c %}border-primary{% endif %}"
+           href="{{ url_for('services', category=c) }}">
+          <i class="bi {{ category_icons.get(c, 'bi-heart-pulse') }}"></i>{{ c }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </form>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+      <p class="mb-0 fw-bold" id="serviceResultCount">
+        {{ services|length }} {{ 'service' if services|length == 1 else 'services' }}
+        {% if q %}{{ tr('matching “') }}{{ q }}”{% endif %}
+        {% if category %}{{ tr('in') }} {{ category }}{% endif %}
+      </p>
+      {% if q or category %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('services') }}">
+        <i class="bi bi-x-circle me-1"></i>{{ tr('Clear filters') }}</a>
+      {% endif %}
+    </div>
+
+    <div class="row g-4" id="serviceGrid">
+      {% for s in services %}
+      <div class="col-md-6 col-lg-4 service-card-wrap reveal"
+           data-search="{{ tr(s.Name) }} {{ tr(s.Category) }} {{ tr(s.Description) }}">
+        <article class="card service-card lift-card h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="service-icon"><i class="bi {{ category_icons.get(s.Category, 'bi-heart-pulse') }}"></i></span>
+              <span class="category-chip">{{ tr(s.Category or 'Cardiology') }}</span>
+            </div>
+            <h2 class="h5 fw-bold">{{ tr(s.Name) }}</h2>
+            <p class="text-muted flex-grow-1">{{ tr(s.Description or 'Specialist cardiology service provided by our department.') }}</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="meta-chip"><i class="bi bi-clock"></i>{{ s.DurationMinutes or '—' }} {{ tr('minutes') }}</span>
+              {% if s.Preparation %}<span class="meta-chip"><i class="bi bi-info-circle"></i>{{ tr('Preparation needed') }}</span>{% endif %}
+            </div>
+            {% if s.Preparation %}
+            <p class="prep-note mb-3">
+              <i class="bi bi-clipboard-check me-1"></i><strong>{{ tr('Before your visit:') }}</strong> {{ tr(s.Preparation) }}
+            </p>
+            {% endif %}
+
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-3 border-top">
+              <div class="service-price">{{ "{:,.0f}".format((s.Price or 0)|float) }} <small>{{ tr('EGP') }}</small></div>
+              <div class="d-flex align-items-center gap-2">
+                {% if user and user.role == 'patient' %}
+                <form method="post" action="{{ url_for('toggle_favourite', service_id=s.ServiceID) }}" class="d-inline">
+                  <button type="submit" class="fav-btn {% if s.IsFavourite %}is-favourite{% endif %}"
+                          aria-pressed="{{ 'true' if s.IsFavourite else 'false' }}"
+                          title="{{ tr('Remove from favourites' if s.IsFavourite else 'Add to favourites') }}"
+                          aria-label="Toggle favourite for {{ tr(s.Name) }}">
+                    <i class="bi {% if s.IsFavourite %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                  </button>
+                </form>
+                <a class="btn btn-primary" href="{{ url_for('book_appointment', service_id=s.ServiceID) }}">
+                  <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book') }}</a>
+                {% else %}
+                <a class="fav-btn text-decoration-none" href="{{ url_for('register') }}"
+                   title="{{ tr('Register to save favourites') }}" aria-label="Register to save {{ tr(s.Name) }} as favourite">
+                  <i class="bi bi-heart"></i></a>
+                <a class="btn btn-primary" href="{{ url_for('register') }}">
+                  <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book') }}</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="empty-state mt-2 {% if services %}d-none{% endif %}" id="serviceNoResults">
+      <div class="empty-icon"><i class="bi bi-search-heart"></i></div>
+      <h2 class="h5 fw-bold">{{ tr('No services found') }}</h2>
+      <p class="text-muted">
+        {% if q or category %}
+          {{ tr('Nothing matches your current search. Try a different keyword or category.') }}
+        {% else %}
+          {{ tr('Services will appear here once they are added to the system.') }}
+        {% endif %}
+      </p>
+      <a class="btn btn-primary" href="{{ url_for('services') }}">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>{{ tr('Show all services') }}</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('contact') }}">
+        <i class="bi bi-envelope me-1"></i>{{ tr('Ask the department') }}</a>
+    </div>
+
+    <div class="card mt-5 reveal" style="background: linear-gradient(120deg, var(--crimson-softer), var(--warm-surface));">
+      <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-heart-pulse text-primary me-2"></i>{{ tr('Not sure which test you need?') }}</h2>
+          <p class="text-muted mb-0">{{ tr('Start with a cardiology consultation — the doctor will order exactly the tests your heart needs.') }}</p>
+        </div>
+        {% if user and user.role == 'patient' %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('book_appointment') }}">
+          <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book a Consultation') }}</a>
+        {% else %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">
+          <i class="bi bi-person-plus me-1"></i>{{ tr('Register & Book') }}</a>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

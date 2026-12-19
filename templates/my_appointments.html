@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('My Appointments - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0 text-crimson" style="color:#8E2434;">{{ tr('My Appointments') }}</h1>
+  <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('+ Book Appointment') }}</a>
+</div>
+
+{% if appointments %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Payment') }}</th><th class="text-end">{{ tr('Actions') }}</th></tr>
+      </thead>
+      <tbody>
+      {% for a in appointments %}
+        <tr>
+          <td>{{ a.AppointmentID }}</td>
+          <td>{{ a.ApptDate }}</td>
+          <td>{{ a.ApptTime }}</td>
+          <td>{{ tr('Dr.') }} {{ a.DoctorName }}</td>
+          <td>{{ tr(a.ServiceName or '—') }}</td>
+          <td>{{ a.Reason or '—' }}</td>
+          <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
+          <td>
+            {% if a.PaymentStatus %}
+            <span class="badge {% if a.PaymentStatus == 'Paid' %}bg-success{% elif a.PaymentStatus == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ a.PaymentStatus }}</span>
+            {% else %}<span class="text-muted">{{ tr('Unpaid') }}</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            {% if a.VisitID %}
+              <a href="{{ url_for('visit_detail', visit_id=a.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('View Visit') }}</a>
+            {% endif %}
+            {% if a.Status == 'Booked' %}
+              <a href="{{ url_for('reschedule_appointment', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-secondary">{{ tr('Reschedule') }}</a>
+              <a href="{{ url_for('appointment_ticket', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-dark"><i class="bi bi-ticket-perforated me-1"></i>{{ tr('Ticket') }}</a>
+              {% if a.PaymentStatus != 'Paid' %}
+              <a href="{{ url_for('payments') }}" class="btn btn-sm btn-crimson">{{ tr('Pay') }}</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('cancel_appointment', appointment_id=a.AppointmentID) }}" class="d-inline"
+                    onsubmit="return confirm('Cancel this appointment?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Cancel') }}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
+  {{ tr('You have no appointments yet.') }}<br>
+  <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson mt-3">{{ tr('Book your first appointment') }}</a>
+</div></div>
+{% endif %}
+{% endblock %}

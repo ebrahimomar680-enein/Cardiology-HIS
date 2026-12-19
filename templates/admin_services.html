@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Manage Services - Cardiology HIS') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 text-crimson" style="color:#8E2434;">{{ tr('Manage Services') }}</h1>
+
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Add Service') }}</div>
+  <div class="card-body">
+    <form method="post">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label for="name" class="form-label fw-semibold">{{ tr('Name') }}</label>
+          <input type="text" name="name" id="name" class="form-control" required>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="category" class="form-label fw-semibold">{{ tr('Category') }}</label>
+          <input type="text" name="category" id="category" class="form-control" list="category-list" required>
+          <datalist id="category-list">
+            {% for c in categories %}<option value="{{ c.Category if c.Category is defined and c.Category else c }}">{% endfor %}
+          </datalist>
+        </div>
+        <div class="col-md-2 mb-3">
+          <label for="price" class="form-label fw-semibold">{{ tr('Price (EGP)') }}</label>
+          <input type="number" name="price" id="price" class="form-control" min="0" step="0.01" required>
+        </div>
+        <div class="col-md-3 mb-3">
+          <label for="duration" class="form-label fw-semibold">{{ tr('Duration (minutes)') }}</label>
+          <input type="number" name="duration" id="duration" class="form-control" min="1">
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="description" class="form-label fw-semibold">{{ tr('Description') }}</label>
+          <textarea name="description" id="description" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="preparation" class="form-label fw-semibold">{{ tr('Preparation') }}</label>
+          <textarea name="preparation" id="preparation" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-crimson">{{ tr('Add Service') }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Services') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Category') }}</th><th>{{ tr('Description') }}</th><th>{{ tr('Price') }}</th><th>{{ tr('Duration') }}</th><th>{{ tr('Preparation') }}</th><th>{{ tr('Active') }}</th><th class="text-end">{{ tr('Actions') }}</th></tr>
+      </thead>
+      <tbody>
+      {% for s in services %}
+        <tr class="{% if not s.IsActive %}text-muted{% endif %}">
+          <td>{{ s.ServiceID }}</td>
+          <td class="fw-semibold">{{ tr(s.Name) }}</td>
+          <td><span class="badge" style="background-color:#8E2434;">{{ tr(s.Category) }}</span></td>
+          <td class="small">{{ tr(s.Description or '—') }}</td>
+          <td>{{ '%.2f'|format(s.Price) }} {{ tr('EGP') }}</td>
+          <td>{% if s.DurationMinutes %}{{ s.DurationMinutes }} {{ tr('min') }}{% else %}—{% endif %}</td>
+          <td class="small">{{ s.Preparation or '—' }}</td>
+          <td>{% if s.IsActive %}<span class="badge bg-success">{{ tr('Active') }}</span>{% else %}<span class="badge bg-secondary">{{ tr('Inactive') }}</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"
+                    data-bs-target="#edit-{{ s.ServiceID }}" aria-expanded="false">{{ tr('Edit') }}</button>
+            <form method="post" action="{{ url_for('admin_delete_service', service_id=s.ServiceID) }}" class="d-inline"
+                  onsubmit="return confirm('Delete service {{ tr(s.Name) }}?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Delete') }}</button>
+            </form>
+          </td>
+        </tr>
+        <tr class="collapse" id="edit-{{ s.ServiceID }}">
+          <td colspan="9" class="bg-light">
+            <form method="post" action="{{ url_for('admin_edit_service', service_id=s.ServiceID) }}" class="row g-2 align-items-end p-2">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">{{ tr('Name') }}</label>
+                <input type="text" name="name" class="form-control form-control-sm" value="{{ tr(s.Name) }}" required>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">{{ tr('Category') }}</label>
+                <input type="text" name="category" class="form-control form-control-sm" value="{{ tr(s.Category) }}" list="category-list" required>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">{{ tr('Price (EGP)') }}</label>
+                <input type="number" name="price" class="form-control form-control-sm" min="0" step="0.01" value="{{ s.Price }}" required>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">{{ tr('Duration (min)') }}</label>
+                <input type="number" name="duration" class="form-control form-control-sm" min="1" value="{{ s.DurationMinutes or '' }}">
+              </div>
+              <div class="col-md-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_active" id="active-{{ s.ServiceID }}" {% if s.IsActive %}checked{% endif %}>
+                  <label class="form-check-label" for="active-{{ s.ServiceID }}">{{ tr('Active') }}</label>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">{{ tr('Description') }}</label>
+                <textarea name="description" class="form-control form-control-sm" rows="2">{{ tr(s.Description or '') }}</textarea>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">{{ tr('Preparation') }}</label>
+                <textarea name="preparation" class="form-control form-control-sm" rows="2">{{ s.Preparation or '' }}</textarea>
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-crimson w-100">{{ tr('Save') }}</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="text-muted text-center py-3">{{ tr('No services yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Search') }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3" style="color:#8E2434;"><i class="bi bi-search me-1"></i>{{ tr('Search') }}</h1>
+<form method="get" class="d-flex gap-2 mb-4">
+<input type="search" name="q" value="{{ term }}" class="form-control" placeholder="{{ tr('Search patients, doctors, appointments...') }}">
+<button class="btn btn-crimson">{{ tr('Search') }}</button></form>
+{% if term %}
+{% if results.patients %}<h2 class="h5 fw-bold">{{ tr('Patients') }}</h2><ul class="list-group mb-4">
+{% for p in results.patients %}<li class="list-group-item">{{ p.FullName }} <span class="text-muted small">{{ p.Email }} · {{ p.Phone or '' }}</span></li>{% endfor %}</ul>{% endif %}
+{% if results.doctors %}<h2 class="h5 fw-bold">{{ tr('Doctors') }}</h2><ul class="list-group mb-4">
+{% for d in results.doctors %}<li class="list-group-item">{{ tr('Dr.') }} {{ d.FullName }} <span class="text-muted small">{{ tr(d.SubSpecialty or 'Cardiology') }}</span></li>{% endfor %}</ul>{% endif %}
+{% if results.appointments %}<h2 class="h5 fw-bold">{{ tr('Appointments') }}</h2><ul class="list-group mb-4">
+{% for a in results.appointments %}<li class="list-group-item">{{ a.ApptDate }} {{ a.ApptTime }} — {{ a.PatientName }} · {{ tr('Dr.') }} {{ a.DoctorName }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
+{% if results.records %}<h2 class="h5 fw-bold">{{ tr('My Records') }}</h2><ul class="list-group mb-4">
+{% for a in results.records %}<li class="list-group-item">{{ a.ApptDate }} — {{ tr('Dr.') }} {{ a.DoctorName }} · {{ tr(a.ServiceName or 'Cardiology Consultation') }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
+{% if not results.patients and not results.doctors and not results.appointments and not results.records %}
+<div class="alert alert-info">{{ tr('No results found.') }}</div>{% endif %}
+{% endif %}
+{% endblock %}
