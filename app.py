@@ -358,6 +358,11 @@ def init_db():
     schema_path = os.path.join(BASE_DIR, "database", "schema.sql")
     with app.app_context():
         db = get_db()
+        if USE_POSTGRES:
+            # Parallel cold starts (page + favicon) must not seed at
+            # the same time: serialize init with an advisory lock held
+            # until the seed commit at the end of seed_demo_data().
+            db.execute("SELECT pg_advisory_xact_lock(4250184)")
         with open(schema_path, encoding="utf-8") as f:
             schema = f.read()
         if USE_POSTGRES:
@@ -393,18 +398,33 @@ def next_weekday(weekday_name, start=None):
 
 def seed_demo_data(db):
     """Seed rich demo data. Idempotent: safe on every start-up."""
-    # --- services price list (seed once) ---
-    if db.execute("SELECT COUNT(*) FROM SERVICE").fetchone()[0] == 0:
-        db.executemany(
-            "INSERT INTO SERVICE (Name, Category, Description, Price,"
-            " DurationMinutes, Preparation) VALUES (?, ?, ?, ?, ?, ?)",
-            SERVICES_SEED)
+    if USE_POSTGRES:
+        db.execute("SELECT pg_advisory_xact_lock(4250184)")
+    # --- services price list (seed any that are missing) ---
+    # Insert by name so a partially-seeded database (e.g. a first
+    # deploy that crashed half-way) is completed, not skipped.
+    existing_services = {r[0] for r in db.execute("SELECT Name FROM SERVICE")}
+    for service in SERVICES_SEED:
+        if service[0] not in existing_services:
+            db.execute(
+                "INSERT INTO SERVICE (Name, Category, Description, Price,"
+                " DurationMinutes, Preparation) VALUES (?, ?, ?, ?, ?, ?)",
+                service)
 
-    if db.execute("SELECT COUNT(*) FROM ADMIN").fetchone()[0] == 0:
-        db.execute(
-            "INSERT INTO ADMIN (FullName, Email, Password) VALUES (?, ?, ?)",
-            ("System Admin", "admin@cardio.his",
-             generate_password_hash("admin123")))
+    # Demo admin: insert if absent, then read back the REAL AdminID.
+    # Never assume it is 1: on PostgreSQL a rolled-back first attempt
+    # still consumes sequence values, so the surviving admin row can
+    # have any ID, and DOCTOR.AdminID must reference that row.
+    db.execute(
+        "INSERT OR IGNORE INTO ADMIN (FullName, Email, Password)"
+        " VALUES (?, ?, ?)",
+        ("System Admin", "admin@cardio.his",
+         generate_password_hash("admin123")))
+    admin_row = db.execute(
+        "SELECT AdminID FROM ADMIN WHERE Email = ?",
+        ("admin@cardio.his",)).fetchone() or db.execute(
+        "SELECT MIN(AdminID) FROM ADMIN").fetchone()
+    admin_id = admin_row[0] if admin_row else None
 
     doctors = [
         ("Dr. Sara Adel", "Interventional Cardiology", "01000000001",
@@ -420,20 +440,22 @@ def seed_demo_data(db):
     ]
     doctor_ids = {}
     for name, specialty, phone, email, room, workdays in doctors:
+        # OR IGNORE + read back: safe if a parallel cold start or a
+        # crashed earlier run already created this doctor.
+        db.execute(
+            "INSERT OR IGNORE INTO DOCTOR (FullName, SubSpecialty, Phone,"
+            " Email, Password, ClinicRoom, AdminID)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name, specialty, phone, email,
+             generate_password_hash("doctor123"), room, admin_id))
         row = db.execute("SELECT DoctorID FROM DOCTOR WHERE Email = ?",
                          (email,)).fetchone()
-        if row:
-            doctor_ids[email] = row[0]
-            continue
-        cur = db.execute(
-            "INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password,"
-            " ClinicRoom, AdminID) VALUES (?, ?, ?, ?, ?, ?, 1)",
-            (name, specialty, phone, email,
-             generate_password_hash("doctor123"), room))
-        doctor_ids[email] = cur.lastrowid
+        doctor_ids[email] = row[0]
+        # Always ensure workdays exist, even for pre-existing doctors
+        # left behind by a partially-seeded database.
         for day in workdays:
             db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
-                       (cur.lastrowid, day))
+                       (row[0], day))
 
     patients = [
         ("Ahmed Ali", "1990-05-14", "Male", "O+", "01100000001", "ahmed@patient.his"),
@@ -447,17 +469,15 @@ def seed_demo_data(db):
     ]
     patient_ids = {}
     for name, dob, gender, blood, phone, email in patients:
-        row = db.execute("SELECT PatientID FROM PATIENT WHERE Email = ?",
-                         (email,)).fetchone()
-        if row:
-            patient_ids[email] = row[0]
-            continue
-        cur = db.execute(
-            "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
-            " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        db.execute(
+            "INSERT OR IGNORE INTO PATIENT (FullName, DateOfBirth, Gender,"
+            " BloodType, Phone, Email, Password)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (name, dob, gender, blood, phone, email,
              generate_password_hash("patient123")))
-        patient_ids[email] = cur.lastrowid
+        row = db.execute("SELECT PatientID FROM PATIENT WHERE Email = ?",
+                         (email,)).fetchone()
+        patient_ids[email] = row[0]
 
     # --- sample clinical activity (only on a fresh/small database) ---
     if db.execute("SELECT COUNT(*) FROM APPOINTMENT").fetchone()[0] < 10:
