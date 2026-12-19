@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('Doctors') }}{% endblock %}
 
+{% from '_doctor_avatar.html' import doctor_avatar %}
 {% block content %}
 {% set doctors = doctors|default([], true) %}
 
@@ -31,7 +32,7 @@
         <article class="card doctor-card doc-card card-rule lift-card h-100">
           <div class="card-body d-flex flex-column p-4">
             <div class="doc-head d-flex align-items-center gap-3 mb-3">
-              <span class="doc-avatar" style="border-radius:50%" aria-hidden="true"><span class="doc-avatar-initials">{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}</span></span>
+              {{ doctor_avatar(d.FullName, d.DoctorID) }}
               <div class="doc-head-text">
                 <div class="doctor-specialty doc-specialty">{{ tr(d.SubSpecialty or 'Cardiology') }}</div>
                 <h2 class="h4 fw-bold mb-1 doc-name">{{ d.FullName }}</h2>

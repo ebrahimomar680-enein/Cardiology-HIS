@@ -114,7 +114,7 @@
 
             {% if user %}
               <span class="user-badge" title="{{ user.name }}">
-                <span class="user-avatar" aria-hidden="true">{{ (user.name or 'U')[0]|upper }}</span>
+                <span class="user-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
                 <span class="user-badge-text">
                   <span class="user-name">{{ user.name }}</span>
                   <span class="user-role">{{ tr(user.role|capitalize) }}</span>

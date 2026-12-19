@@ -2240,3 +2240,27 @@ html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-
 }
 .service-index { display:none !important; }
 .service-row:hover { padding-inline-start:0; background:var(--warm-surface); }
+
+/* ---- Doctor portraits (replace initials circles) ---- */
+.doc-portrait {
+  width: 4.35rem; height: 4.35rem; border-radius: 50%;
+  overflow: hidden; flex: 0 0 auto; display: inline-block;
+  background: #f3e2dc; border: 2px solid rgba(255,255,255,.9);
+  box-shadow: 0 8px 20px rgba(60,20,28,.22), inset 0 0 0 1px rgba(142,36,52,.14);
+  transition: transform .35s var(--ease-soft, ease);
+}
+.doc-portrait svg { width: 100%; height: 100%; display: block; }
+.doctor-card:hover .doc-portrait { transform: scale(1.045); }
+.doc-portrait-lg { width: 5.6rem; height: 5.6rem; border-width: 3px; }
+[data-bs-theme="dark"] .doc-portrait {
+  border-color: rgba(255,255,255,.16);
+  box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08);
+}
+@media (max-width: 575.98px) {
+  .doc-portrait { width: 3.7rem; height: 3.7rem; }
+  .doc-portrait-lg { width: 4.8rem; height: 4.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-portrait { transition: none; }
+  .doctor-card:hover .doc-portrait { transform: none; }
+}

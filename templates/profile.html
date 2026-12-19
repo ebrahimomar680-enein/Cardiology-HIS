@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('My Profile') }}{% endblock %}
 
+{% from '_doctor_avatar.html' import doctor_avatar %}
 {% block content %}
 {% set workdays = workdays|default([], true) %}
 {% set parts = (row.FullName or user.name or 'User').split() %}
@@ -13,9 +14,7 @@
         <div class="card auth-card reveal revealed">
           <div class="profile-head">
             <div class="d-flex flex-wrap align-items-center gap-4">
-              <span class="profile-avatar" aria-hidden="true">
-                {{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}
-              </span>
+{% if user.role == 'doctor' %}{{ doctor_avatar(row.FullName or user.name, row.DoctorID or user.id or 0, 'doc-portrait-lg') }}{% else %}<span class="profile-avatar" aria-hidden="true"><i class="bi bi-person-heart"></i></span>{% endif %}
               <div>
                 <span class="role-pill">
                   <i class="bi {% if user.role == 'doctor' %}bi-person-vcard{% elif user.role == 'admin' %}bi-shield-lock{% else %}bi-person-heart{% endif %}"></i>

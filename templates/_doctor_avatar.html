@@ -1,0 +1,62 @@
+{# Elegant flat doctor portrait — replaces initials circles.
+   Variant (palette / skin / hair) is derived from the doctor's id
+   so each specialist looks distinct but consistent everywhere. #}
+{% macro doctor_avatar(name, doctor_id=0, extra_class='') %}
+{% set clean = (name or 'Doctor')|replace('Dr.', '')|replace('Dr ', '')|trim %}
+{% set first = clean.split()[0]|lower if clean.split() else '' %}
+{% set female_names = ['sara','heba','nourhan','mona','fatma','fatima','salma','dina','mariam','maryam','aya','huda','rania','amira','yasmin','hana','layla','reem','nada','samar','dalia','maha','shereen','eman','iman','hagar','farah','jana','logine'] %}
+{% set is_female = first in female_names %}
+{% set v = (doctor_id or 0)|int %}
+{% set palettes = [
+  ('#f3e2dc', '#e9c9bf', '#8e2434'),
+  ('#e8e4da', '#d8cfbc', '#3a3f47'),
+  ('#f0e6d2', '#e3d0a8', '#8a6420'),
+  ('#e6e9e4', '#ccd4c8', '#4c5a52'),
+  ('#eee0e3', '#ddc3ca', '#6d1a28'),
+] %}
+{% set skins = ['#e8b48f', '#d99e73', '#c98a5e', '#eec39e', '#b87a52'] %}
+{% set hairs = ['#2b211c', '#17130f', '#4a3226', '#241a14', '#5a4030'] %}
+{% set pal = palettes[v % 5] %}
+{% set skin = skins[v % 5] %}
+{% set hair = hairs[(v + 2) % 5] %}
+{% set shirt = ['#8e2434', '#2f3a44', '#7a5a24', '#44584e', '#5c2230'][v % 5] %}
+<span class="doc-avatar doc-portrait {{ extra_class }}" aria-hidden="true">
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" focusable="false" role="presentation">
+  <defs>
+    <linearGradient id="dp-bg-{{ v }}-{{ 'f' if is_female else 'm' }}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="{{ pal[0] }}"/>
+      <stop offset="1" stop-color="{{ pal[1] }}"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" fill="url(#dp-bg-{{ v }}-{{ 'f' if is_female else 'm' }})"/>
+  <circle cx="48" cy="46" r="34" fill="none" stroke="{{ pal[2] }}" stroke-opacity=".22" stroke-width="1.4"/>
+  {% if is_female %}
+  {# long hair falling behind the shoulders #}
+  <path d="M30 78c-3-16-3-34 3-45 4-8 11-12 15-12s11 4 15 12c6 11 6 29 3 45l-8 2c2-13 2-27-1-36H39c-3 9-3 23-1 36z" fill="{{ hair }}"/>
+  {% endif %}
+  {# neck + face #}
+  <path d="M42.5 54h11v9c0 3-2.5 5-5.5 5s-5.5-2-5.5-5z" fill="{{ skin }}"/>
+  <ellipse cx="48" cy="40" rx="14.5" ry="16.5" fill="{{ skin }}"/>
+  {% if is_female %}
+  <path d="M34.5 40c-1-12 5-20 13.5-20S62.5 28 61.5 40c-1.5-8-5-12.5-13.5-12.5S36 32 34.5 40z" fill="{{ hair }}"/>
+  {% else %}
+  <path d="M34.5 38c0-10 6-16 13.5-16s13.5 6 13.5 16c-2-6.5-6-9.5-13.5-9.5S36.5 31.5 34.5 38z" fill="{{ hair }}"/>
+  {% if v % 2 == 0 %}
+  {# short, neat beard on some male variants #}
+  <path d="M38 46c1 7 5 10.5 10 10.5S57 53 58 46c-2 4.5-5.5 6.5-10 6.5S40 50.5 38 46z" fill="{{ hair }}" fill-opacity=".88"/>
+  {% endif %}
+  {% endif %}
+  {# white coat + shoulders #}
+  <path d="M14 96c2-15 10-24 22-27l12 9 12-9c12 3 20 12 22 27z" fill="#f7f3ec"/>
+  <path d="M36 69l12 9 12-9-4.5 27h-15z" fill="{{ shirt }}"/>
+  <path d="M36 69l12 9-7 18H24c1.5-12 5.5-21 12-27z" fill="#efe8dc"/>
+  <path d="M60 69L48 78l7 18h17c-1.5-12-5.5-21-12-27z" fill="#efe8dc"/>
+  <path d="M36 69l12 9 12-9" fill="none" stroke="#d9cfbe" stroke-width="1.6"/>
+  {# stethoscope draped around the neck #}
+  <path d="M38 71c1 9 5 14 10 14s9-5 10-14" fill="none" stroke="#2e3238" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M58 85c4 1 7 4 7.5 8" fill="none" stroke="#2e3238" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="66" cy="95" r="4.6" fill="#c99a3c" stroke="#2e3238" stroke-width="1.6"/>
+  <circle cx="66" cy="95" r="1.9" fill="#f3e2dc"/>
+</svg>
+</span>
+{% endmacro %}
