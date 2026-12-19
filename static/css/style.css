@@ -2061,3 +2061,28 @@ html[dir="ltr"] .doc-meta-value { text-align: right; }
 .footer-map-link, .footer-contact-link { color: #e6e2dc; text-decoration: none; border-bottom: 1px solid rgba(232,196,124,.45); transition: color .2s ease, border-color .2s ease; }
 .footer-map-link:hover, .footer-contact-link:hover { color: var(--gold); border-color: var(--gold); }
 .footer-map-link .bi-box-arrow-up-right { font-size: .72em; }
+
+/* Hospital department panel — premium, matches team strip */
+.footer-department {
+  padding: 1.35rem 1.4rem 1.2rem; border-radius: .7rem;
+  background: rgba(255,255,255,.028);
+  border: 1px solid rgba(255,255,255,.1);
+  border-top: 2px solid rgba(201,154,60,.65);
+}
+.footer-department .footer-heading { margin-bottom: 1.05rem; }
+.footer-contact { margin-bottom: 1rem; }
+.footer-contact li {
+  display: flex; align-items: flex-start; gap: .75rem;
+  padding: .42rem 0; margin-bottom: 0;
+  border-bottom: 1px solid rgba(255,255,255,.055);
+}
+.footer-contact li:last-child { border-bottom: 0; }
+.footer-contact li > i {
+  flex: 0 0 auto; width: 1.9rem; height: 1.9rem; margin: 0 !important;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; font-size: .82rem; color: #eec98a;
+  border: 1px solid rgba(201,154,60,.45); background: rgba(201,154,60,.07);
+}
+.footer-contact li:first-child { color: #ece7dd; font-weight: 600; }
+.footer-emergency { padding: .7rem .9rem; margin-top: .35rem; }
+@media (max-width: 575.98px) { .footer-department { padding: 1.15rem 1rem 1rem; } }
