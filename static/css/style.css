@@ -825,7 +825,10 @@ html[dir="rtl"] .back-to-top { right: auto; left: 1.25rem; }
   line-height: 0;
 }
 .print-card .qr-box svg { background: #ffffff; }
-.print-card .qr-box svg rect { fill: #000000 !important; }
+/* QR: white backdrop rect, black module path. (Legacy rule forced every
+   rect black, which turned the whole QR into a solid black square.) */
+.print-card .qr-box svg rect.qr-bg { fill: #ffffff !important; }
+.print-card .qr-box svg path { fill: #000000 !important; }
 .print-card .qr-code-text { color: #111318 !important; letter-spacing: .02em; }
 /* User-entered text (e.g. an Arabic reason) keeps its own direction */
 .print-card [dir="auto"] { unicode-bidi: plaintext; }

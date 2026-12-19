@@ -2381,7 +2381,8 @@ def _qr_svg(payload):
     svg = svg.replace("<svg ", '<svg width="170" height="170" '
                       'role="img" aria-label="QR code" ', 1)
     # SvgPathImage draws black modules on transparent; add white backdrop.
-    svg = svg.replace(">", '><rect width="100%" height="100%" '
+    # class="qr-bg" so CSS can target the backdrop without touching modules.
+    svg = svg.replace(">", '><rect class="qr-bg" width="100%" height="100%" '
                       'fill="#ffffff"/>', 1)
     return svg
 
@@ -2409,7 +2410,7 @@ def appointment_ticket(appointment_id):
         f"{base}/appointments/{appointment_id}/ticket\n"
         f"Ticket: {code}\n"
         f"Patient: {appt['PatientName']}\n"
-        f"Doctor: Dr. {appt['DoctorName']}\n"
+        f"Doctor: {appt['DoctorName']}\n"
         f"Date: {appt['ApptDate']} {appt['ApptTime']}\n"
         f"Service: {appt['ServiceName'] or 'Cardiology Consultation'}")
     return render_template("ticket.html", appt=appt, code=code,
@@ -2429,7 +2430,7 @@ def visit_print(visit_id):
         f"{base}/visits/{visit_id}/print\n"
         f"Visit summary: {code}\n"
         f"Patient: {visit['PatientName']}\n"
-        f"Doctor: Dr. {visit['DoctorName']}\n"
+        f"Doctor: {visit['DoctorName']}\n"
         f"Date: {visit['VisitDate']}")
     return render_template("visit_print.html", visit=visit, tests=tests,
                            prescriptions=prescriptions, code=code,

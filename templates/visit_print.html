@@ -9,7 +9,7 @@
 <div class="print-head-sub small">{{ tr('Visit Summary') }} · <span dir="ltr">{{ visit.VisitDate }}</span></div></div>
 <div class="text-center"><div class="qr-box">{{ qr_svg|safe }}</div><div class="small fw-semibold qr-code-text mt-1" dir="ltr">{{ code }}</div></div></div>
 <div class="card-body p-4">
-<p><strong>{{ tr('Patient') }}:</strong> <span dir="auto">{{ visit.PatientName }}</span> · <strong>{{ tr('Doctor') }}:</strong> {{ tr('Dr.') }} {{ visit.DoctorName }}</p>
+<p><strong>{{ tr('Patient') }}:</strong> <span dir="auto">{{ visit.PatientName }}</span> · <strong>{{ tr('Doctor') }}:</strong> {{ visit.DoctorName }}</p>
 <p><strong>{{ tr('Diagnosis') }}:</strong> <span dir="auto">{{ visit.Diagnosis or '—' }}</span></p>
 <p><strong>{{ tr('Blood Pressure') }}:</strong> {{ visit.BPSystolic or '—' }}/{{ visit.BPDiastolic or '—' }} {{ tr('mmHg') }} ·
 <strong>{{ tr('Heart Rate') }}:</strong> {{ visit.HeartRate or '—' }} {{ tr('bpm') }}</p>
