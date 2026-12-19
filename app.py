@@ -36,6 +36,36 @@ from translations import AR
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
+
+
+class _VercelPathFix:
+    """Undo Vercel rewrite prefixes before Flask routing.
+
+    If a vercel.json rewrite ever sends requests to the serverless
+    entrypoint (``/api/index.py``), Flask would see that literal path
+    instead of the visitor's real path and answer 404 for every page,
+    including ``/``. Strip the entrypoint prefix so ``/api/index.py``
+    behaves as ``/`` and ``/api/index.py/services`` as ``/services``.
+    Normal paths (local runs, Flask-preset routing) pass through
+    unchanged.
+    """
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO", "") or "/"
+        for prefix in ("/api/index.py", "/api/index"):
+            if path == prefix:
+                environ["PATH_INFO"] = "/"
+                break
+            if path.startswith(prefix + "/"):
+                environ["PATH_INFO"] = path[len(prefix):]
+                break
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = _VercelPathFix(app.wsgi_app)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cardiology-his-student-project")
 # On Vercel (serverless) the project folder is read-only, so the SQLite
 # database and uploaded scans live in /tmp and are re-seeded on cold start.
@@ -965,6 +995,7 @@ def daily_health_tip(day=None):
 # 4. Public pages: home, services, doctors, contact
 # ----------------------------------------------------------------------
 @app.route("/")
+@app.route("/home")
 def home():
     stats = {
         "doctors": query_one("SELECT COUNT(*) n FROM DOCTOR")["n"],
