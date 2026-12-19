@@ -2057,3 +2057,7 @@ html[dir="ltr"] .doc-meta-value { text-align: right; }
   .print-card, .ticket-card { border-radius: 1.25rem; }
   .print-card .card-header { letter-spacing: .09em; }
 }
+
+.footer-map-link, .footer-contact-link { color: #e6e2dc; text-decoration: none; border-bottom: 1px solid rgba(232,196,124,.45); transition: color .2s ease, border-color .2s ease; }
+.footer-map-link:hover, .footer-contact-link:hover { color: var(--gold); border-color: var(--gold); }
+.footer-map-link .bi-box-arrow-up-right { font-size: .72em; }
