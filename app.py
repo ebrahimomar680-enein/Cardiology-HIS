@@ -17,6 +17,8 @@ and an admin area with charts, user/service/payment/message management.
 Run it with:  python app.py   then open http://127.0.0.1:5000
 """
 
+import hashlib
+import hmac
 import os
 import re
 import sqlite3
@@ -1842,7 +1844,7 @@ def create_visit(appointment_id):
     return render_template("create_visit.html", appointment=appointment)
 
 
-def get_visit_or_404(visit_id):
+def get_visit_or_404(visit_id, token_ok=False):
     visit = query_one(
         "SELECT v.*, a.PatientID, a.DoctorID, a.ApptDate,"
         " p.FullName AS PatientName, d.FullName AS DoctorName"
@@ -1853,9 +1855,13 @@ def get_visit_or_404(visit_id):
     if visit is None:
         abort(404)
     user = current_user()
-    allowed = (user["role"] == "admin"
-               or (user["role"] == "doctor" and user["id"] == visit["DoctorID"])
-               or (user["role"] == "patient" and user["id"] == visit["PatientID"]))
+    allowed = (token_ok
+               or (user is not None and (
+                   user["role"] == "admin"
+                   or (user["role"] == "doctor"
+                       and user["id"] == visit["DoctorID"])
+                   or (user["role"] == "patient"
+                       and user["id"] == visit["PatientID"]))))
     if not allowed:
         abort(403)
     return visit
@@ -2351,6 +2357,28 @@ def notifications():
     return render_template("notifications.html", items=items)
 
 
+def _qr_token(kind, object_id):
+    """Signed access token embedded in ticket / visit-summary QR codes.
+
+    Scanning the QR on a phone (where the patient is usually not logged
+    in) opens the ticket directly: the URL carries ?t=<token>, an HMAC
+    of "<kind>:<id>" keyed with SECRET_KEY. The token only ever unlocks
+    that one appointment/visit, cannot be guessed or reused for another
+    record, and does not expire, so a printed ticket keeps working.
+    Set a private SECRET_KEY environment variable in production so the
+    tokens cannot be forged from the source code.
+    """
+    message = f"{kind}:{object_id}".encode("utf-8")
+    key = str(app.config["SECRET_KEY"]).encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()[:32]
+
+
+def _qr_token_valid(kind, object_id):
+    token = request.args.get("t", "")
+    return bool(token) and hmac.compare_digest(
+        token, _qr_token(kind, object_id))
+
+
 def _qr_svg(payload):
     """Real, scannable QR code as inline SVG (black on white, quiet zone).
 
@@ -2388,8 +2416,11 @@ def _qr_svg(payload):
 
 
 @app.route("/appointments/<int:appointment_id>/ticket")
-@login_required()
 def appointment_ticket(appointment_id):
+    # No @login_required: a valid QR token (?t=...) opens this one
+    # ticket on a phone without login; otherwise the usual
+    # logged-in owner/doctor/admin rules below apply unchanged.
+    token_ok = _qr_token_valid("ticket", appointment_id)
     appt = query_one(
         "SELECT a.*, p.FullName AS PatientName, d.FullName AS DoctorName,"
         " d.ClinicRoom, s.Name AS ServiceName FROM APPOINTMENT a"
@@ -2400,14 +2431,21 @@ def appointment_ticket(appointment_id):
     if appt is None:
         abort(404)
     user = current_user()
-    if not (user["role"] == "admin"
-            or (user["role"] == "patient" and user["id"] == appt["PatientID"])
-            or (user["role"] == "doctor" and user["id"] == appt["DoctorID"])):
-        abort(403)
+    if not token_ok:
+        if user is None:
+            flash("Please log in first.", "warning")
+            return redirect(url_for("login"))
+        if not (user["role"] == "admin"
+                or (user["role"] == "patient"
+                    and user["id"] == appt["PatientID"])
+                or (user["role"] == "doctor"
+                    and user["id"] == appt["DoctorID"])):
+            abort(403)
     code = f"CARDIO-{appointment_id:05d}-{appt['ApptDate']}"
     base = os.environ.get("BASE_URL", "https://cardiology-his.vercel.app")
     payload = (
-        f"{base}/appointments/{appointment_id}/ticket\n"
+        f"{base}/appointments/{appointment_id}/ticket"
+        f"?t={_qr_token('ticket', appointment_id)}\n"
         f"Ticket: {code}\n"
         f"Patient: {appt['PatientName']}\n"
         f"Doctor: {appt['DoctorName']}\n"
@@ -2418,16 +2456,20 @@ def appointment_ticket(appointment_id):
 
 
 @app.route("/visits/<int:visit_id>/print")
-@login_required()
 def visit_print(visit_id):
-    visit = get_visit_or_404(visit_id)
+    # Same QR-token access as the ticket (see appointment_ticket).
+    token_ok = _qr_token_valid("visit", visit_id)
+    if not token_ok and current_user() is None:
+        flash("Please log in first.", "warning")
+        return redirect(url_for("login"))
+    visit = get_visit_or_404(visit_id, token_ok=token_ok)
     tests = query("SELECT * FROM TEST WHERE VisitID = ?", (visit_id,))
     prescriptions = query(
         "SELECT * FROM PRESCRIPTION WHERE VisitID = ?", (visit_id,))
     code = f"VISIT-{visit_id:05d}-{visit['VisitDate']}"
     base = os.environ.get("BASE_URL", "https://cardiology-his.vercel.app")
     payload = (
-        f"{base}/visits/{visit_id}/print\n"
+        f"{base}/visits/{visit_id}/print?t={_qr_token('visit', visit_id)}\n"
         f"Visit summary: {code}\n"
         f"Patient: {visit['PatientName']}\n"
         f"Doctor: {visit['DoctorName']}\n"
