@@ -14,6 +14,12 @@ filter, sort and favourites / doctors / contact), dark mode, patient
 dashboard with reschedule + payments, doctor dashboard + patient list,
 and an admin area with charts, user/service/payment/message management.
 
+Teammate suggestions: hospital transfer/referral (REFERRAL table: a
+doctor refers a patient to another Cairo hospital with reason +
+urgency, status tracked Pending/Accepted/Completed/Cancelled) and
+online consultation (APPOINTMENT.Mode = 'Online'; clinics close on
+Friday, so Friday is bookable online only, by video call).
+
 Run it with:  python app.py   then open http://127.0.0.1:5000
 """
 
@@ -132,7 +138,34 @@ SERVICES_SEED = [
     ("Pacemaker / ICD Check", "Monitoring",
      "Device interrogation, battery and lead check, reprogramming if needed.",
      750, 30, "Bring your device ID card."),
+    ("Online Consultation", "Consultation",
+     "Video consultation with a cardiologist from home. Available on "
+     "Friday when the clinics are closed, and on the doctor's working days.",
+     400, 30, "You need a phone or computer with a camera and internet. "
+              "Have your reports and medication list beside you."),
 ]
+
+# --- Hospital transfer / referral -------------------------------------
+# Real Cairo hospitals a case can be referred/transferred to:
+# (hospital name, area, what it is known for)
+REFERRAL_HOSPITALS = [
+    ("Kasr Al Ainy Hospital", "El-Manial, Cairo",
+     "Cairo University teaching hospital — full cardiology and surgery."),
+    ("Ain Shams University Hospital", "Abbassia, Cairo",
+     "University hospital with cardiology and cardiac surgery units."),
+    ("National Heart Institute", "Imbaba, Giza",
+     "Specialist heart institute — catheterisation and open-heart surgery."),
+    ("Dar Al Fouad Hospital", "Nasr City, Cairo",
+     "Private hospital with advanced cardiac care and surgery."),
+    ("Cleopatra Hospital", "Heliopolis, Cairo",
+     "Private hospital with cardiology, imaging and intensive care."),
+]
+REFERRAL_URGENCIES = ["Routine", "Urgent", "Critical"]
+REFERRAL_STATUSES = ["Pending", "Accepted", "Completed", "Cancelled"]
+
+# --- Online consultation ----------------------------------------------
+ONLINE_SERVICE_NAME = "Online Consultation"
+APPOINTMENT_MODES = ["In-person", "Online"]
 
 
 # ----------------------------------------------------------------------
@@ -159,7 +192,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'n': 'n', 't': 't'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'n': 'n', 't': 't'}
 
 
 class Row(dict):
@@ -408,6 +441,11 @@ def init_db():
                                "INTEGER REFERENCES APPOINTMENT(AppointmentID)")
         _add_column_if_missing(db, "APPOINTMENT", "QueueStatus",
                                "TEXT NOT NULL DEFAULT 'Waiting'")
+        # Online consultation: existing appointments are in-person.
+        # (REFERRAL itself is created by schema.sql IF NOT EXISTS
+        # above, which also migrates older databases.)
+        _add_column_if_missing(db, "APPOINTMENT", "Mode",
+                               "TEXT NOT NULL DEFAULT 'In-person'")
         _add_column_if_missing(db, "NOTIFICATION", "DedupeKey", "TEXT")
         for col in ("Allergies", "Conditions", "EmergencyContactName",
                     "EmergencyContactPhone"):
@@ -705,12 +743,71 @@ def seed_demo_data(db):
                 " WHERE w.WorkDay = ? ORDER BY d.DoctorID LIMIT 1",
                 (tomorrow.strftime("%A"),)).fetchone()
             if doc:
+                # Clinics close on Friday: a Friday demo appointment
+                # is an online consultation, never in-person.
+                mode = "Online" if tomorrow.strftime("%A") == "Friday" \
+                    else "In-person"
                 for slot in ("10:00", "11:00", "12:00", "13:00"):
                     cur = db.execute(
                         "INSERT OR IGNORE INTO APPOINTMENT (ApptDate,"
-                        " ApptTime, Reason, Status, PatientID, DoctorID)"
-                        " VALUES (?, ?, 'Medication review', 'Booked', ?, ?)",
-                        (tomorrow.isoformat(), slot, ahmed_id, doc[0]))
+                        " ApptTime, Reason, Status, Mode, PatientID,"
+                        " DoctorID) VALUES (?, ?, 'Medication review',"
+                        " 'Booked', ?, ?, ?)",
+                        (tomorrow.isoformat(), slot, mode, ahmed_id,
+                         doc[0]))
+                    if cur.rowcount:
+                        break
+        # Example hospital referral for Ahmed (Sara -> National Heart
+        # Institute), so My Treatment / doctor / admin lists are not
+        # empty in the demo. Idempotent + repairs a partial seed.
+        sara_row = db.execute(
+            "SELECT DoctorID FROM DOCTOR WHERE Email = 'sara@cardio.his'"
+        ).fetchone()
+        if sara_row:
+            if not db.execute(
+                    "SELECT 1 FROM REFERRAL WHERE PatientID = ?"
+                    " AND HospitalName = 'National Heart Institute'",
+                    (ahmed_id,)).fetchone():
+                db.execute(
+                    "INSERT INTO REFERRAL (PatientID, DoctorID,"
+                    " HospitalName, Reason, Urgency, Status, Notes,"
+                    " ReferralDate) VALUES (?, ?,"
+                    " 'National Heart Institute',"
+                    " 'Advanced heart failure assessment and possible"
+                    " catheterisation review.', 'Urgent', 'Pending',"
+                    " 'Please review echo and BNP results before the"
+                    " transfer.', ?)",
+                    (ahmed_id, sara_row[0], date.today().isoformat()))
+            db.execute(
+                "INSERT OR IGNORE INTO NOTIFICATION"
+                " (Role, UserID, Title, Body, Link, DedupeKey) VALUES"
+                " ('patient', ?, 'Hospital referral created',"
+                " 'referral_body|National Heart Institute|Urgent',"
+                " '/my-treatment#referrals', 'seed-referral-ahmed')",
+                (ahmed_id,))
+            # Example online consultation next Friday (clinics closed)
+            # so the Online badge + join page are visible immediately.
+            online_row = db.execute(
+                "SELECT ServiceID FROM SERVICE WHERE Name = ?",
+                (ONLINE_SERVICE_NAME,)).fetchone()
+            has_online = db.execute(
+                "SELECT 1 FROM APPOINTMENT WHERE PatientID = ?"
+                " AND Mode = 'Online' AND Status = 'Booked'"
+                " AND ApptDate >= ?",
+                (ahmed_id, date.today().isoformat())).fetchone()
+            if online_row and not has_online:
+                friday = next_weekday(
+                    "Friday", date.today() + timedelta(days=1))
+                for slot in ("11:00", "12:00", "10:00", "13:00",
+                             "09:30", "14:00"):
+                    cur = db.execute(
+                        "INSERT OR IGNORE INTO APPOINTMENT (ApptDate,"
+                        " ApptTime, Reason, Status, Mode, PatientID,"
+                        " DoctorID, ServiceID) VALUES (?, ?,"
+                        " 'Online follow-up: medication and symptoms"
+                        " review', 'Booked', 'Online', ?, ?, ?)",
+                        (friday.isoformat(), slot, ahmed_id,
+                         sara_row[0], online_row[0]))
                     if cur.rowcount:
                         break
     db.commit()
@@ -761,6 +858,35 @@ def notify(role, user_id, title, body="", link=None, dedupe_key=None):
 def notify_admins(title, body="", link=None):
     for row in query("SELECT AdminID FROM ADMIN"):
         notify("admin", row["AdminID"], title, body, link)
+
+
+def online_service():
+    """The Online Consultation service row (fee shown before booking)."""
+    return query_one(
+        "SELECT * FROM SERVICE WHERE Name = ? AND IsActive = 1",
+        (ONLINE_SERVICE_NAME,))
+
+
+def next_friday(start=None):
+    return next_weekday("Friday", start or date.today() + timedelta(days=1))
+
+
+def referrals_query(where="", params=()):
+    """Referrals with patient + referring-doctor names, newest first."""
+    return query(
+        "SELECT r.*, p.FullName AS PatientName, p.Phone AS PatientPhone,"
+        " d.FullName AS DoctorName FROM REFERRAL r"
+        " JOIN PATIENT p ON p.PatientID = r.PatientID"
+        " JOIN DOCTOR d ON d.DoctorID = r.DoctorID"
+        f" {where} ORDER BY r.ReferralID DESC", params)
+
+
+def doctor_patients_list(doctor_id):
+    """Patients this doctor has appointments with (referral choices)."""
+    return query(
+        "SELECT DISTINCT p.PatientID, p.FullName FROM PATIENT p"
+        " JOIN APPOINTMENT a ON a.PatientID = p.PatientID"
+        " WHERE a.DoctorID = ? ORDER BY p.FullName", (doctor_id,))
 
 
 # ----------------------------------------------------------------------
@@ -1023,7 +1149,9 @@ def home():
                            doctors=doctors_with_workdays()[:4],
                            categories=categories,
                            health_tip=daily_health_tip(),
-                           health_tips=HEALTH_TIPS)
+                           health_tips=HEALTH_TIPS,
+                           online_service=online_service(),
+                           next_friday=next_friday().isoformat())
 
 
 @app.route("/services")
@@ -1052,7 +1180,8 @@ def services():
         " ORDER BY Category")]
     return render_template("services.html", services=query(sql, params),
                            categories=categories, q=q, category=category,
-                           sort=sort)
+                           sort=sort, online_service=online_service(),
+                           next_friday=next_friday().isoformat())
 
 
 @app.route("/services/<int:service_id>/favourite", methods=["POST"])
@@ -1284,8 +1413,19 @@ def patient_dashboard():
                            waiting=waiting, health_tip=daily_health_tip())
 
 
-def _booking_error(doctor_id, appt_date, appt_time=None):
-    """Return an error message if the slot breaks a booking rule."""
+def _booking_error(doctor_id, appt_date, appt_time=None,
+                   mode="In-person"):
+    """Return an error message if the slot breaks a booking rule.
+
+    In-person: only on the doctor's working days, and never on
+    Friday (the clinics are closed on Friday).
+    Online (video): on the doctor's working days, plus Friday for
+    every doctor — the doctor joins from home while clinics close.
+    Either way a doctor cannot have two appointments at one time
+    (the UNIQUE rule on APPOINTMENT enforces that).
+    """
+    if mode not in APPOINTMENT_MODES:
+        return "Please choose in-person or online."
     if not query_one("SELECT 1 FROM DOCTOR WHERE DoctorID = ?",
                      (doctor_id,)):
         return "Please choose a valid doctor."
@@ -1298,6 +1438,11 @@ def _booking_error(doctor_id, appt_date, appt_time=None):
     if appt_time is not None and appt_time not in TIME_SLOTS:
         return "Please choose a valid appointment time."
     weekday = chosen.strftime("%A")
+    if weekday == "Friday":
+        if mode == "Online":
+            return None  # Friday online consultation: always allowed
+        return ("The clinics are closed on Friday. "
+                "Please book an online consultation instead.")
     if not query_one("SELECT 1 FROM DOCTOR_WORKDAY"
                      " WHERE DoctorID = ? AND WorkDay = ?",
                      (doctor_id, weekday)):
@@ -1318,20 +1463,55 @@ def book_appointment():
         appt_date = request.form["appt_date"]
         appt_time = request.form["appt_time"]
         reason = request.form.get("reason", "").strip()
-        if service_id and not query_one(
-                "SELECT 1 FROM SERVICE WHERE ServiceID = ? AND IsActive = 1",
-                (service_id,)):
+        mode = request.form.get("mode", "In-person")
+        if mode not in APPOINTMENT_MODES:
+            mode = "In-person"
+        service = query_one(
+            "SELECT * FROM SERVICE WHERE ServiceID = ? AND IsActive = 1",
+            (service_id,)) if service_id else None
+        if service_id and service is None:
             service_id = None
-        error = _booking_error(doctor_id, appt_date, appt_time)
+        # Mode and service must agree: the Online Consultation
+        # service is always a video appointment (so its fee is the
+        # amount payable), and an online booking always carries
+        # that service.
+        online = online_service()
+        if service is not None and service["Name"] == ONLINE_SERVICE_NAME:
+            mode = "Online"
+        elif mode == "Online" and online is not None:
+            service_id = online["ServiceID"]
+        error = _booking_error(doctor_id, appt_date, appt_time, mode)
         if error:
             flash(error, "danger")
         else:
             try:
-                execute(
+                cursor = execute(
                     "INSERT INTO APPOINTMENT (ApptDate, ApptTime, Reason,"
-                    " PatientID, DoctorID, ServiceID) VALUES (?, ?, ?, ?, ?, ?)",
-                    (appt_date, appt_time, reason, current_user()["id"],
-                     doctor_id, service_id))
+                    " Mode, PatientID, DoctorID, ServiceID)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (appt_date, appt_time, reason, mode,
+                     current_user()["id"], doctor_id, service_id))
+                if mode == "Online":
+                    doctor = query_one(
+                        "SELECT FullName FROM DOCTOR WHERE DoctorID = ?",
+                        (doctor_id,))
+                    notify("patient", current_user()["id"],
+                           "Online consultation confirmed",
+                           "online_consult_body|{}|{}|{}".format(
+                               doctor["FullName"] if doctor else "",
+                               appt_date, appt_time),
+                           "/my-appointments")
+                    notify("doctor", doctor_id,
+                           "New online consultation booked",
+                           f"{appt_date} {appt_time}",
+                           "/doctor/appointments")
+                    notify_admins("New online consultation booked",
+                                  f"{appt_date} {appt_time}", "/admin")
+                    flash("Online consultation booked successfully.",
+                          "success")
+                    return redirect(url_for(
+                        "online_confirmation",
+                        appointment_id=cursor.lastrowid))
                 notify("patient", current_user()["id"],
                        "Appointment confirmed",
                        f"{appt_date} {appt_time}", "/my-appointments")
@@ -1356,7 +1536,9 @@ def book_appointment():
         slots = []
         for offset in range(14):
             day = date.today() + timedelta(days=offset)
-            if day.strftime("%A") not in workdays:
+            # In-person suggestions only: never Friday (clinics closed).
+            if day.strftime("%A") == "Friday" \
+                    or day.strftime("%A") not in workdays:
                 continue
             for slot in TIME_SLOTS:
                 if (day.isoformat(), slot) not in taken:
@@ -1375,7 +1557,11 @@ def book_appointment():
         selected_date=request.args.get("date") or date.today().isoformat(),
         selected_time=request.args.get("time", ""),
         selected_doctor=request.args.get("doctor_id", type=int),
-        selected_service=request.args.get("service_id", type=int))
+        selected_service=request.args.get("service_id", type=int),
+        selected_mode=("Online" if request.args.get("mode") == "online"
+                       else "In-person"),
+        online_service=online_service(),
+        next_friday=next_friday().isoformat())
 
 
 @app.route("/my-appointments")
@@ -1422,7 +1608,8 @@ def reschedule_appointment(appointment_id):
     if request.method == "POST":
         new_date = request.form["appt_date"]
         new_time = request.form["appt_time"]
-        error = _booking_error(appointment["DoctorID"], new_date, new_time)
+        error = _booking_error(appointment["DoctorID"], new_date, new_time,
+                               appointment["Mode"] or "In-person")
         if error:
             flash(error, "danger")
         else:
@@ -1572,7 +1759,8 @@ def my_treatment():
         active=active_prescriptions(pid), today_doses=today_doses,
         next_dose=next_dose,
         today_taken=sum(1 for d in today_doses if d["taken"]),
-        health_tip=daily_health_tip())
+        health_tip=daily_health_tip(),
+        referrals=referrals_query("WHERE r.PatientID = ?", (pid,)))
 
 
 @app.route("/emergency-card", methods=["GET", "POST"])
@@ -1687,7 +1875,7 @@ def payments():
         " WHERE p.PatientID = ? ORDER BY p.PaymentDate DESC, p.PaymentID DESC",
         (pid,))
     payable = query(
-        "SELECT a.AppointmentID, a.ApptDate, a.ApptTime,"
+        "SELECT a.AppointmentID, a.ApptDate, a.ApptTime, a.Mode,"
         " d.FullName AS DoctorName, s.Name AS ServiceName,"
         " COALESCE(s.Price, 600) AS Price"
         " FROM APPOINTMENT a JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
@@ -1753,6 +1941,13 @@ def doctor_dashboard():
             "SELECT COUNT(*) n FROM VISIT v JOIN APPOINTMENT a"
             " ON a.AppointmentID = v.AppointmentID WHERE a.DoctorID = ?",
             (did,))["n"],
+        "referrals": query_one(
+            "SELECT COUNT(*) n FROM REFERRAL WHERE DoctorID = ?"
+            " AND Status IN ('Pending', 'Accepted')", (did,))["n"],
+        "online": query_one(
+            "SELECT COUNT(*) n FROM APPOINTMENT WHERE DoctorID = ?"
+            " AND Mode = 'Online' AND Status = 'Booked'"
+            " AND ApptDate >= date('now')", (did,))["n"],
     }
     rating = query_one(
         "SELECT ROUND(AVG(Rating), 1) AS AvgRating, COUNT(*) AS ReviewCount"
@@ -1969,6 +2164,12 @@ def admin_dashboard():
         "revenue": query_one(
             "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
             " WHERE Status = 'Paid'")["t"],
+        "referrals": query_one(
+            "SELECT COUNT(*) n FROM REFERRAL"
+            " WHERE Status IN ('Pending', 'Accepted')")["n"],
+        "online": query_one(
+            "SELECT COUNT(*) n FROM APPOINTMENT WHERE Mode = 'Online'"
+            " AND Status = 'Booked' AND ApptDate >= date('now')")["n"],
     }
     status_rows = query(
         "SELECT Status, COUNT(*) Total FROM APPOINTMENT GROUP BY Status")
@@ -2086,7 +2287,9 @@ def admin_delete_user(role, user_id):
             execute("DELETE FROM ADMIN WHERE AdminID = ?", (user_id,))
             flash("Admin deleted.", "success")
     elif role == "doctor":
-        if query_one("SELECT 1 FROM APPOINTMENT WHERE DoctorID = ?", (user_id,)):
+        if query_one("SELECT 1 FROM APPOINTMENT WHERE DoctorID = ?", (user_id,)) \
+                or query_one("SELECT 1 FROM REFERRAL WHERE DoctorID = ?",
+                             (user_id,)):
             flash("This doctor has appointments and cannot be deleted. "
                   "History must be kept.", "danger")
         else:
@@ -2096,6 +2299,8 @@ def admin_delete_user(role, user_id):
     elif role == "patient":
         if query_one("SELECT 1 FROM APPOINTMENT WHERE PatientID = ?", (user_id,)) \
                 or query_one("SELECT 1 FROM PAYMENT WHERE PatientID = ?",
+                             (user_id,)) \
+                or query_one("SELECT 1 FROM REFERRAL WHERE PatientID = ?",
                              (user_id,)):
             flash("This patient has appointments/payments and cannot be "
                   "deleted. History must be kept.", "danger")
@@ -2349,6 +2554,24 @@ def notifications():
             item["Body"] = tr(
                 "You have an appointment tomorrow with {doctor} "
                 "on {date} at {time}.",
+                doctor=doctor, date=appt_date, time=appt_time)
+        elif body.startswith("referral_body|"):
+            _, hospital, urgency = (body.split("|") + ["", ""])[:3]
+            item["Body"] = tr(
+                "You have been referred to {hospital} ({urgency}). "
+                "See My Treatment for the details.",
+                hospital=tr(hospital), urgency=tr(urgency))
+        elif body.startswith("referral_status_body|"):
+            _, hospital, status = (body.split("|") + ["", ""])[:3]
+            item["Body"] = tr(
+                "Your referral to {hospital} is now: {status}.",
+                hospital=tr(hospital), status=tr(status))
+        elif body.startswith("online_consult_body|"):
+            _, doctor, appt_date, appt_time = \
+                (body.split("|") + ["", "", ""])[:4]
+            item["Body"] = tr(
+                "Video consultation with {doctor} on {date} at {time}. "
+                "Open My Appointments to join.",
                 doctor=doctor, date=appt_date, time=appt_time)
         else:
             item["Body"] = tr(body)
@@ -2777,6 +3000,7 @@ def _ticket_data(appointment_id):
         f"Patient: {appt['PatientName']}\n"
         f"Doctor: {appt['DoctorName']}\n"
         f"Date: {appt['ApptDate']} {appt['ApptTime']}\n"
+        f"Mode: {appt['Mode'] or 'In-person'}\n"
         f"Service: {appt['ServiceName'] or 'Cardiology Consultation'}")
     return appt, code, payload
 
@@ -2815,13 +3039,19 @@ def appointment_ticket_pdf(appointment_id):
         (tr("Time"), appt["ApptTime"]),
         (tr("Service"),
          tr(appt["ServiceName"] or "Cardiology Consultation")),
-        (tr("Clinic room"), appt["ClinicRoom"] or "-"),
+        (tr("Mode"), tr(appt["Mode"] or "In-person")),
+        (tr("Clinic room"),
+         tr("Online video call") if appt["Mode"] == "Online"
+         else (appt["ClinicRoom"] or "-")),
         (tr("Status"), tr(appt["Status"])),
         (tr("Reason"), appt["Reason"] or "-"),
     ]
     pdf = _make_card_pdf(
         tr("Appointment Ticket"), tr("Cardiology Department"),
         fields, [], payload, code,
+        tr("Join the video call from My Appointments a few minutes "
+           "before your time, with your reports beside you.")
+        if appt["Mode"] == "Online" else
         tr("Please arrive 15 minutes early and bring this ticket "
            "and your previous reports."))
     return _pdf_response(pdf, f"ticket-{code}.pdf")
@@ -2969,6 +3199,255 @@ def doctor_queue_update(appointment_id, status):
             (mapping[status], appointment_id, current_user()["id"]))
     flash("Queue updated.", "success")
     return redirect(url_for("doctor_queue"))
+
+
+# ----------------------------------------------------------------------
+# 10. Hospital transfer / referral + online consultation
+# (teammate suggestions)
+# ----------------------------------------------------------------------
+def _update_referral_status(referral, status):
+    """Change a referral status and notify the patient."""
+    execute("UPDATE REFERRAL SET Status = ?, UpdatedAt = ?"
+            " WHERE ReferralID = ?",
+            (status, datetime.now().isoformat(timespec="seconds"),
+             referral["ReferralID"]))
+    notify("patient", referral["PatientID"],
+           "Referral status updated",
+           "referral_status_body|{}|{}".format(
+               referral["HospitalName"], status),
+           "/my-treatment#referrals")
+
+
+@app.route("/doctor/referrals", methods=["GET", "POST"])
+@login_required("doctor")
+def doctor_referrals():
+    """Doctor refers/transfers a patient case to another hospital."""
+    did = current_user()["id"]
+    if request.method == "POST":
+        patient_id = request.form.get("patient_id", type=int)
+        hospital = request.form.get("hospital", "").strip()
+        reason = request.form.get("reason", "").strip()
+        urgency = request.form.get("urgency", "Routine")
+        notes = request.form.get("notes", "").strip()
+        visit_id = request.form.get("visit_id", type=int)
+        # Only this doctor's own patients can be referred, and only
+        # to a hospital from the list.
+        own_patient = patient_id and query_one(
+            "SELECT 1 FROM APPOINTMENT WHERE DoctorID = ?"
+            " AND PatientID = ?", (did, patient_id))
+        if visit_id and not query_one(
+                "SELECT 1 FROM VISIT v JOIN APPOINTMENT a"
+                " ON a.AppointmentID = v.AppointmentID"
+                " WHERE v.VisitID = ? AND a.DoctorID = ?"
+                " AND a.PatientID = ?", (visit_id, did, patient_id)):
+            visit_id = None
+        if not own_patient:
+            flash("Please choose one of your patients.", "danger")
+        elif hospital not in [h[0] for h in REFERRAL_HOSPITALS]:
+            flash("Please choose a hospital from the list.", "danger")
+        elif not reason:
+            flash("Please write the reason for the referral.", "danger")
+        elif urgency not in REFERRAL_URGENCIES:
+            flash("Please choose the urgency.", "danger")
+        else:
+            execute(
+                "INSERT INTO REFERRAL (PatientID, DoctorID, VisitID,"
+                " HospitalName, Reason, Urgency, Status, Notes,"
+                " ReferralDate) VALUES (?, ?, ?, ?, ?, ?, 'Pending',"
+                " ?, ?)",
+                (patient_id, did, visit_id, hospital, reason, urgency,
+                 notes or None, date.today().isoformat()))
+            notify("patient", patient_id, "Hospital referral created",
+                   f"referral_body|{hospital}|{urgency}",
+                   "/my-treatment#referrals")
+            notify_admins("New hospital referral",
+                          f"referral_body|{hospital}|{urgency}",
+                          "/admin/referrals")
+            flash("Referral created. The patient has been notified.",
+                  "success")
+            return redirect(url_for("doctor_referrals"))
+    status_filter = request.args.get("status", "All")
+    where, params = "WHERE r.DoctorID = ?", (did,)
+    if status_filter in REFERRAL_STATUSES:
+        where += " AND r.Status = ?"
+        params = (did, status_filter)
+    return render_template(
+        "doctor_referrals.html",
+        referrals=referrals_query(where, params),
+        patients=doctor_patients_list(did),
+        hospitals=REFERRAL_HOSPITALS, urgencies=REFERRAL_URGENCIES,
+        statuses=REFERRAL_STATUSES, status_filter=status_filter,
+        selected_patient=request.args.get("patient_id", type=int),
+        selected_visit=request.args.get("visit_id", type=int))
+
+
+@app.route("/doctor/referrals/<int:referral_id>/status", methods=["POST"])
+@login_required("doctor")
+def doctor_referral_status(referral_id):
+    referral = query_one(
+        "SELECT * FROM REFERRAL WHERE ReferralID = ? AND DoctorID = ?",
+        (referral_id, current_user()["id"]))
+    if referral is None:
+        abort(404)
+    status = request.form.get("status", "")
+    if status not in REFERRAL_STATUSES:
+        flash("Invalid referral status.", "danger")
+    else:
+        _update_referral_status(referral, status)
+        flash("Referral status updated.", "success")
+    return redirect(url_for("doctor_referrals"))
+
+
+@app.route("/admin/referrals")
+@login_required("admin")
+def admin_referrals():
+    """Admin sees every hospital referral and can update its status."""
+    status_filter = request.args.get("status", "All")
+    where, params = "", ()
+    if status_filter in REFERRAL_STATUSES:
+        where, params = "WHERE r.Status = ?", (status_filter,)
+    counts = {s: query_one(
+        "SELECT COUNT(*) n FROM REFERRAL WHERE Status = ?", (s,))["n"]
+        for s in REFERRAL_STATUSES}
+    return render_template(
+        "admin_referrals.html",
+        referrals=referrals_query(where, params),
+        statuses=REFERRAL_STATUSES, status_filter=status_filter,
+        counts=counts)
+
+
+@app.route("/admin/referrals/<int:referral_id>/status", methods=["POST"])
+@login_required("admin")
+def admin_referral_status(referral_id):
+    referral = query_one("SELECT * FROM REFERRAL WHERE ReferralID = ?",
+                         (referral_id,))
+    if referral is None:
+        abort(404)
+    status = request.form.get("status", "")
+    if status not in REFERRAL_STATUSES:
+        flash("Invalid referral status.", "danger")
+    else:
+        _update_referral_status(referral, status)
+        notify("doctor", referral["DoctorID"],
+               "Referral status updated",
+               "referral_status_body|{}|{}".format(
+                   referral["HospitalName"], status),
+               "/doctor/referrals")
+        flash("Referral status updated.", "success")
+    return redirect(url_for("admin_referrals"))
+
+
+@app.route("/online-consultation", methods=["GET", "POST"])
+@login_required("patient")
+def online_consultation():
+    """Book a video consultation — Friday included (clinics closed)."""
+    service = online_service()
+    doctors = doctors_with_workdays()
+    if request.method == "POST":
+        doctor_id = request.form.get("doctor_id", type=int)
+        appt_date = request.form.get("appt_date", "")
+        appt_time = request.form.get("appt_time", "")
+        reason = request.form.get("reason", "").strip()
+        error = _booking_error(doctor_id, appt_date, appt_time, "Online")
+        if error:
+            flash(error, "danger")
+        elif service is None:
+            flash("Online consultation is not available right now.",
+                  "danger")
+        else:
+            try:
+                cursor = execute(
+                    "INSERT INTO APPOINTMENT (ApptDate, ApptTime,"
+                    " Reason, Mode, PatientID, DoctorID, ServiceID)"
+                    " VALUES (?, ?, ?, 'Online', ?, ?, ?)",
+                    (appt_date, appt_time, reason,
+                     current_user()["id"], doctor_id,
+                     service["ServiceID"]))
+                doctor = query_one(
+                    "SELECT FullName FROM DOCTOR WHERE DoctorID = ?",
+                    (doctor_id,))
+                notify("patient", current_user()["id"],
+                       "Online consultation confirmed",
+                       "online_consult_body|{}|{}|{}".format(
+                           doctor["FullName"] if doctor else "",
+                           appt_date, appt_time), "/my-appointments")
+                notify("doctor", doctor_id,
+                       "New online consultation booked",
+                       f"{appt_date} {appt_time}",
+                       "/doctor/appointments")
+                notify_admins("New online consultation booked",
+                              f"{appt_date} {appt_time}", "/admin")
+                flash("Online consultation booked successfully.",
+                      "success")
+                return redirect(url_for(
+                    "online_confirmation",
+                    appointment_id=cursor.lastrowid))
+            except DB_INTEGRITY_ERRORS:
+                flash("That time slot is already booked for this doctor. "
+                      "Please choose another time.", "danger")
+    # Next-Friday free slots per doctor (the headline use case).
+    friday = next_friday()
+    friday_slots = []
+    for doc in doctors:
+        taken = {r["ApptTime"] for r in query(
+            "SELECT ApptTime FROM APPOINTMENT WHERE DoctorID = ?"
+            " AND ApptDate = ? AND Status = 'Booked'",
+            (doc["DoctorID"], friday.isoformat()))}
+        free = [s for s in TIME_SLOTS if s not in taken][:4]
+        if free:
+            friday_slots.append({"doctor": doc, "slots": free})
+    return render_template(
+        "online_consultation.html", doctors=doctors, service=service,
+        today=date.today().isoformat(), time_slots=TIME_SLOTS,
+        friday=friday.isoformat(), friday_slots=friday_slots,
+        selected_date=request.args.get("date") or friday.isoformat(),
+        selected_time=request.args.get("time", ""),
+        selected_doctor=request.args.get("doctor_id", type=int))
+
+
+def _online_appointment_or_404(appointment_id):
+    """Fetch an online appointment the current user may see."""
+    appt = query_one(
+        "SELECT a.*, p.FullName AS PatientName,"
+        " d.FullName AS DoctorName, d.SubSpecialty,"
+        " s.Name AS ServiceName, s.Price AS ServicePrice,"
+        " (SELECT pay.Status FROM PAYMENT pay"
+        "  WHERE pay.AppointmentID = a.AppointmentID"
+        "  ORDER BY pay.PaymentID DESC LIMIT 1) AS PaymentStatus"
+        " FROM APPOINTMENT a JOIN PATIENT p ON p.PatientID = a.PatientID"
+        " JOIN DOCTOR d ON d.DoctorID = a.DoctorID"
+        " LEFT JOIN SERVICE s ON s.ServiceID = a.ServiceID"
+        " WHERE a.AppointmentID = ? AND a.Mode = 'Online'",
+        (appointment_id,))
+    if appt is None:
+        abort(404)
+    user = current_user()
+    if not (user["role"] == "admin"
+            or (user["role"] == "patient"
+                and user["id"] == appt["PatientID"])
+            or (user["role"] == "doctor"
+                and user["id"] == appt["DoctorID"])):
+        abort(403)
+    return appt
+
+
+@app.route("/online-consultation/<int:appointment_id>/confirmation")
+@login_required()
+def online_confirmation(appointment_id):
+    """Video-call style confirmation with the join link."""
+    appt = _online_appointment_or_404(appointment_id)
+    join_path = url_for("online_join", appointment_id=appointment_id)
+    return render_template(
+        "online_confirmation.html", appt=appt, join_path=join_path,
+        join_link=request.host_url.rstrip("/") + join_path)
+
+
+@app.route("/online-consultation/<int:appointment_id>/join")
+@login_required()
+def online_join(appointment_id):
+    """Waiting-room placeholder for the video call (demo join link)."""
+    appt = _online_appointment_or_404(appointment_id)
+    return render_template("online_join.html", appt=appt)
 
 
 @app.route("/uploads/<path:filename>")

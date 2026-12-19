@@ -5,11 +5,24 @@
   <div class="col-lg-8">
     <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Book an Appointment') }}</h1>
     <div class="alert alert-info">
-      {{ tr("Appointments can only be booked on the doctor's working days (shown next to each doctor), and a doctor cannot have two appointments at the same date and time — if the slot you pick is already taken, you will be asked to choose another time.") }}
+      {{ tr("In-person appointments are booked on the doctor's working days (shown next to each doctor). The clinics are closed on Friday — on Friday you can book an online video consultation instead. A doctor cannot have two appointments at the same date and time.") }}
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">
         <form method="post">
+          <div class="mb-3">
+            <span class="form-label fw-semibold d-block">{{ tr('Appointment type') }}</span>
+            <div class="btn-group flex-wrap" role="group" aria-label="{{ tr('Appointment type') }}">
+              <input type="radio" class="btn-check" name="mode" id="mode-inperson" value="In-person" autocomplete="off"
+                     {% if selected_mode != 'Online' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="mode-inperson"><i class="bi bi-hospital me-1"></i>{{ tr('In-person') }}</label>
+              <input type="radio" class="btn-check" name="mode" id="mode-online" value="Online" autocomplete="off"
+                     {% if selected_mode == 'Online' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="mode-online"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}{% if online_service %} · {{ "{:,.0f}".format(online_service.Price|float) }} {{ tr('EGP') }}{% endif %}</label>
+            </div>
+            <div class="form-text">{{ tr('Online = video call from home. Friday is online only.') }}
+              <a href="{{ url_for('online_consultation') }}">{{ tr('Open the online consultation page') }}</a></div>
+          </div>
           <div class="mb-3">
             <label for="doctor_id" class="form-label fw-semibold">{{ tr('Doctor') }}</label>
             <select name="doctor_id" id="doctor_id" class="form-select" required>

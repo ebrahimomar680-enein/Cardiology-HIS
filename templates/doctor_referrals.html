@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Hospital Referrals') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+  <h1 class="h3 mb-0" style="color:#8E2434;"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital Referrals') }}</h1>
+  <a href="{{ url_for('doctor_patients') }}" class="btn btn-outline-secondary btn-sm">{{ tr('My Patients') }}</a>
+</div>
+<p class="text-muted">{{ tr('Refer or transfer a patient case to another hospital. The patient and the admin are notified, and you can track the status here.') }}</p>
+
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+  <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('New referral / transfer') }}</div>
+  <div class="card-body">
+    <form method="post">
+      {% if selected_visit %}<input type="hidden" name="visit_id" value="{{ selected_visit }}">{% endif %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="patient_id" class="form-label fw-semibold">{{ tr('Patient') }}</label>
+          <select name="patient_id" id="patient_id" class="form-select" required>
+            <option value="">{{ tr('-- Select a patient --') }}</option>
+            {% for p in patients %}
+            <option value="{{ p.PatientID }}" {% if selected_patient and selected_patient|string == p.PatientID|string %}selected{% endif %}>{{ p.FullName }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">{{ tr('Only patients you have appointments with are listed.') }}</div>
+        </div>
+        <div class="col-md-6">
+          <label for="hospital" class="form-label fw-semibold">{{ tr('Transfer to hospital') }}</label>
+          <select name="hospital" id="hospital" class="form-select" required>
+            <option value="">{{ tr('-- Select a hospital --') }}</option>
+            {% for name, area, note in hospitals %}
+            <option value="{{ name }}">{{ tr(name) }} — {{ tr(area) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-1">
+        {% for name, area, note in hospitals %}
+        <div class="col-md-6 col-xl-4">
+          <div class="hospital-option h-100">
+            <div class="fw-bold"><i class="bi bi-hospital me-1" style="color:#8E2434;"></i>{{ tr(name) }}</div>
+            <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ tr(area) }}</div>
+            <div class="small">{{ tr(note) }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="row g-3 mt-2">
+        <div class="col-md-8">
+          <label for="reason" class="form-label fw-semibold">{{ tr('Reason for referral') }}</label>
+          <textarea name="reason" id="reason" class="form-control" rows="3" required
+                    placeholder="{{ tr('e.g. Needs cardiac surgery assessment / advanced heart failure care') }}"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold d-block">{{ tr('Urgency') }}</label>
+          {% for u in urgencies %}
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="urgency" id="urgency-{{ u }}" value="{{ u }}"
+                   {% if u == 'Routine' %}checked{% endif %}>
+            <label class="form-check-label" for="urgency-{{ u }}">
+              <span class="badge urgency-badge urgency-{{ u|lower }}">{{ tr(u) }}</span>
+              {% if u == 'Critical' %}<span class="small text-muted">{{ tr('transfer as soon as possible') }}</span>{% endif %}
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="mt-3">
+        <label for="notes" class="form-label fw-semibold">{{ tr('Notes for the receiving hospital') }} <span class="text-muted fw-normal">{{ tr('(optional)') }}</span></label>
+        <textarea name="notes" id="notes" class="form-control" rows="2"
+                  placeholder="{{ tr('e.g. Please review the echo and BNP results before the transfer.') }}"></textarea>
+      </div>
+      <button type="submit" class="btn btn-crimson mt-3"><i class="bi bi-send me-1"></i>{{ tr('Send referral') }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="btn-group mb-3 flex-wrap" role="group" aria-label="{{ tr('Filter referrals by status') }}">
+  {% for value in ['All'] + statuses %}
+  <a href="{{ url_for('doctor_referrals', status=value) }}"
+     class="btn {% if status_filter == value %}btn-crimson{% else %}btn-outline-secondary{% endif %}">{{ tr(value) }}</a>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('My referrals') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Patient') }}</th><th>{{ tr('Hospital') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Urgency') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Update status') }}</th></tr></thead>
+      <tbody>
+      {% for r in referrals %}
+        <tr>
+          <td>{{ r.ReferralID }}</td>
+          <td dir="ltr">{{ r.ReferralDate }}</td>
+          <td class="fw-semibold">{{ r.PatientName }}</td>
+          <td>{{ tr(r.HospitalName) }}</td>
+          <td>{{ r.Reason }}{% if r.Notes %}<div class="small text-muted">{{ r.Notes }}</div>{% endif %}</td>
+          <td><span class="badge urgency-badge urgency-{{ r.Urgency|lower }}">{{ tr(r.Urgency) }}</span></td>
+          <td><span class="badge referral-status-{{ r.Status|lower }}">{{ tr(r.Status) }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('doctor_referral_status', referral_id=r.ReferralID) }}" class="d-flex gap-1 referral-status-form">
+              <select name="status" class="form-select form-select-sm" aria-label="{{ tr('Update status') }}">
+                {% for s in statuses %}<option value="{{ s }}" {% if r.Status == s %}selected{% endif %}>{{ tr(s) }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-crimson">{{ tr('Save') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-4">{{ tr('No referrals yet. Create the first one above.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

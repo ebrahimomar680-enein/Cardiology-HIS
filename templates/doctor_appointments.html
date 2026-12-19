@@ -21,12 +21,13 @@
         <tr>
           <td>{{ a.AppointmentID }}</td><td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td>
           <td>{{ a.PatientName }}</td><td>{{ a.PatientPhone or '—' }}</td>
-          <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+          <td>{{ tr(a.ServiceName or '—') }}{% if a.Mode == 'Online' %} <span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% endif %}</td><td>{{ a.Reason or '—' }}</td>
           <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
           <td class="text-end text-nowrap">
             {% if a.VisitID %}
               <a href="{{ url_for('visit_detail', visit_id=a.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('View Visit') }}</a>
             {% elif a.Status == 'Booked' %}
+              {% if a.Mode == 'Online' %}<a href="{{ url_for('online_join', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-camera-video-fill me-1"></i>{{ tr('Join') }}</a>{% endif %}
               <a href="{{ url_for('create_visit', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-crimson">{{ tr('Create Visit') }}</a>
             {% endif %}
           </td>

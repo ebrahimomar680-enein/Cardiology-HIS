@@ -32,6 +32,8 @@
           {% if user and user.role == 'patient' %}
             <a class="btn btn-light btn-lg" href="{{ url_for('book_appointment') }}">
               <i class="bi bi-calendar2-check me-2"></i>{{ tr('Book an Appointment') }}</a>
+            <a class="btn btn-ghost-light btn-lg" href="{{ url_for('online_consultation') }}">
+              <i class="bi bi-camera-video me-2"></i>{{ tr('Online Consultation') }}{% if online_service %} · {{ "{:,.0f}".format(online_service.Price|float) }} {{ tr('EGP') }}{% endif %}</a>
             <a class="btn btn-ghost-light btn-lg" href="{{ url_for('services') }}">
               <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Explore Services') }}</a>
           {% elif user %}
@@ -42,6 +44,8 @@
           {% else %}
             <a class="btn btn-light btn-lg" href="{{ url_for('register') }}">
               <i class="bi bi-person-plus me-2"></i>{{ tr('Create Free Account') }}</a>
+            <a class="btn btn-ghost-light btn-lg" href="{{ url_for('online_consultation') }}">
+              <i class="bi bi-camera-video me-2"></i>{{ tr('Online Consultation') }}{% if online_service %} · {{ "{:,.0f}".format(online_service.Price|float) }} {{ tr('EGP') }}{% endif %}</a>
             <a class="btn btn-ghost-light btn-lg" href="{{ url_for('services') }}">
               <i class="bi bi-clipboard2-pulse me-2"></i>{{ tr('Explore Services') }}</a>
           {% endif %}
@@ -49,7 +53,7 @@
         <div class="hero-trust mt-4 hero-enter" style="--d:.66s">
           <span><i class="bi bi-shield-check me-1"></i>{{ tr('Secure medical records') }}</span>
           <span><i class="bi bi-calendar2-week me-1"></i>{{ tr('Same-week appointments') }}</span>
-          <span><i class="bi bi-people me-1"></i>{{ tr('Specialist cardiologists') }}</span>
+          <span><i class="bi bi-camera-video me-1"></i>{{ tr('Friday online consultations') }}</span>
         </div>
       </div>
 
@@ -171,7 +175,7 @@
                     <i class="bi {% if s.IsFavourite %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
                   </button>
                 </form>
-                <a class="btn btn-primary" href="{{ url_for('book_appointment', service_id=s.ServiceID) }}">
+                <a class="btn btn-primary" href="{% if s.Name == 'Online Consultation' %}{{ url_for('online_consultation') }}{% else %}{{ url_for('book_appointment', service_id=s.ServiceID) }}{% endif %}">
                   <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book') }}</a>
                 {% else %}
                 <a class="fav-btn text-decoration-none" href="{{ url_for('register') }}"

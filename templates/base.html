@@ -72,12 +72,17 @@
                 <i class="bi bi-heart-pulse me-1"></i>{{ tr('Risk Calculator') }}</a>
             </li>
             {% if user and user.role == 'patient' %}
+            <li class="nav-item"><a class="nav-link {% if ep in ('online_consultation', 'online_confirmation', 'online_join') %}active{% endif %}" href="{{ url_for('online_consultation') }}"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'my_treatment' %}active{% endif %}" href="{{ url_for('my_treatment') }}"><i class="bi bi-file-medical me-1"></i>{{ tr('My Treatment') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'medications' %}active{% endif %}" href="{{ url_for('medications') }}"><i class="bi bi-capsule me-1"></i>{{ tr('Medications') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'health_tracker' %}active{% endif %}" href="{{ url_for('health_tracker') }}"><i class="bi bi-activity me-1"></i>{{ tr('Health Tracker') }}</a></li>
             {% endif %}
             {% if user and user.role == 'doctor' %}
             <li class="nav-item"><a class="nav-link {% if ep == 'doctor_queue' %}active{% endif %}" href="{{ url_for('doctor_queue') }}"><i class="bi bi-list-ol me-1"></i>{{ tr('Daily Queue') }}</a></li>
+            <li class="nav-item"><a class="nav-link {% if ep == 'doctor_referrals' %}active{% endif %}" href="{{ url_for('doctor_referrals') }}"><i class="bi bi-hospital me-1"></i>{{ tr('Referrals') }}</a></li>
+            {% endif %}
+            {% if user and user.role == 'admin' %}
+            <li class="nav-item"><a class="nav-link {% if ep == 'admin_referrals' %}active{% endif %}" href="{{ url_for('admin_referrals') }}"><i class="bi bi-hospital me-1"></i>{{ tr('Referrals') }}</a></li>
             {% endif %}
             {% if user %}
             <li class="nav-item">
@@ -200,6 +205,7 @@
             <li><i class="bi bi-telephone me-2"></i><a class="footer-contact-link" href="tel:+20223650000">{{ tr('Reception: +20 2 2365 0000') }}</a></li>
             <li><i class="bi bi-envelope me-2"></i><a class="footer-contact-link" href="mailto:cardiology@cardio.his">{{ tr('cardiology@cardio.his') }}</a></li>
             <li><i class="bi bi-clock me-2"></i>{{ tr('Clinics: Saturday – Thursday, 9 AM – 3 PM') }}</li>
+            <li><i class="bi bi-camera-video me-2"></i>{{ tr('Friday: clinics closed — online consultations only') }}</li>
             <li><i class="bi bi-train-front me-2"></i>{{ tr('Nearest metro: Al-Sayeda Zeinab station') }}</li>
           </ul>
           <p class="footer-emergency mb-0">

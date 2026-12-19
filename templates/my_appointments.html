@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('My Appointments - Cardiology HIS') }}{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0 text-crimson" style="color:#8E2434;">{{ tr('My Appointments') }}</h1>
-  <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('+ Book Appointment') }}</a>
+  <span class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('online_consultation') }}" class="btn btn-outline-primary"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a>
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('+ Book Appointment') }}</a>
+  </span>
 </div>
 
 {% if appointments %}
@@ -11,7 +14,7 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead>
-        <tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Payment') }}</th><th class="text-end">{{ tr('Actions') }}</th></tr>
+        <tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Time') }}</th><th>{{ tr('Doctor') }}</th><th>{{ tr('Service') }}</th><th>{{ tr('Type') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Payment') }}</th><th class="text-end">{{ tr('Actions') }}</th></tr>
       </thead>
       <tbody>
       {% for a in appointments %}
@@ -21,11 +24,12 @@
           <td>{{ a.ApptTime }}</td>
           <td>{{ tr('Dr.') }} {{ a.DoctorName }}</td>
           <td>{{ tr(a.ServiceName or '—') }}</td>
+          <td>{% if a.Mode == 'Online' %}<span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% else %}<span class="badge inperson-badge">{{ tr('In-person') }}</span>{% endif %}</td>
           <td>{{ a.Reason or '—' }}</td>
           <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
           <td>
             {% if a.PaymentStatus %}
-            <span class="badge {% if a.PaymentStatus == 'Paid' %}bg-success{% elif a.PaymentStatus == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ a.PaymentStatus }}</span>
+            <span class="badge {% if a.PaymentStatus == 'Paid' %}bg-success{% elif a.PaymentStatus == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(a.PaymentStatus) }}</span>
             {% else %}<span class="text-muted">{{ tr('Unpaid') }}</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
@@ -33,6 +37,10 @@
               <a href="{{ url_for('visit_detail', visit_id=a.VisitID) }}" class="btn btn-sm btn-outline-primary">{{ tr('View Visit') }}</a>
             {% endif %}
             {% if a.Status == 'Booked' %}
+              {% if a.Mode == 'Online' %}
+              <a href="{{ url_for('online_join', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-crimson"><i class="bi bi-camera-video-fill me-1"></i>{{ tr('Join') }}</a>
+              <a href="{{ url_for('online_confirmation', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-primary">{{ tr('Join link') }}</a>
+              {% endif %}
               <a href="{{ url_for('reschedule_appointment', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-secondary">{{ tr('Reschedule') }}</a>
               <a href="{{ url_for('appointment_ticket', appointment_id=a.AppointmentID) }}" class="btn btn-sm btn-outline-dark"><i class="bi bi-ticket-perforated me-1"></i>{{ tr('Ticket') }}</a>
               {% if a.PaymentStatus != 'Paid' %}

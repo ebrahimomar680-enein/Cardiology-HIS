@@ -46,9 +46,9 @@
         <div class="ticket-value">{{ tr(appt.ServiceName or 'Cardiology Consultation') }}</div></div>
       </div>
       <div class="col-sm-6 ticket-detail">
-        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-door-open-fill"></i></span>
+        <span class="ticket-detail-icon" aria-hidden="true"><i class="bi {% if appt.Mode == 'Online' %}bi-camera-video-fill{% else %}bi-door-open-fill{% endif %}"></i></span>
         <div><div class="ticket-label">{{ tr('Clinic room') }}</div>
-        <div class="ticket-value" dir="auto">{{ appt.ClinicRoom or '—' }}</div></div>
+        <div class="ticket-value" dir="auto">{% if appt.Mode == 'Online' %}{{ tr('Online video call') }} <span class="badge online-badge">{{ tr('Online') }}</span>{% else %}{{ appt.ClinicRoom or '—' }}{% endif %}</div></div>
       </div>
       <div class="col-sm-6 ticket-detail">
         <span class="ticket-detail-icon" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span>
@@ -73,7 +73,7 @@
       <div class="ticket-label">{{ tr('Card code') }}</div>
       <div class="ticket-code" dir="ltr">{{ code }}</div>
       <p class="ticket-footnote mb-0 mt-2">
-        <i class="bi bi-info-circle-fill me-1" style="color:#8e2434;" aria-hidden="true"></i>{{ tr('Please arrive 15 minutes early and bring this ticket and your previous reports.') }}
+        <i class="bi bi-info-circle-fill me-1" style="color:#8e2434;" aria-hidden="true"></i>{% if appt.Mode == 'Online' %}{{ tr('Join the video call from My Appointments a few minutes before your time, with your reports beside you.') }}{% else %}{{ tr('Please arrive 15 minutes early and bring this ticket and your previous reports.') }}{% endif %}
       </p>
     </div>
   </div>

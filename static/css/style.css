@@ -2331,3 +2331,94 @@ html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-
   .hero-heartbeat, .hero h1 .hero-accent, .hero::before { animation: none !important; }
   .ecg-dot { display: none; }
 }
+
+/* ------------------------------------------------ Referrals + online
+   Hospital transfer/referral badges and the online (video)
+   consultation screens. Colours come from the theme variables so
+   light/dark and RTL behave exactly like the rest of the site. */
+.online-badge {
+  background: var(--crimson); color: #fff; font-weight: 700;
+  vertical-align: middle;
+}
+.inperson-badge {
+  background: var(--warm-muted); color: var(--ink-muted);
+  border: 1px solid var(--line); font-weight: 600; vertical-align: middle;
+}
+.urgency-badge { font-weight: 700; }
+.urgency-routine { background: var(--warm-muted); color: var(--ink-muted); border: 1px solid var(--line); }
+.urgency-urgent { background: #b7791f; color: #fff; }
+.urgency-critical { background: #b42318; color: #fff; animation: urgency-pulse 1.6s ease-in-out infinite; }
+@keyframes urgency-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(180, 35, 24, .45); }
+  50% { box-shadow: 0 0 0 6px rgba(180, 35, 24, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .urgency-critical { animation: none; }
+}
+.referral-status-pending { background: #b7791f; color: #fff; }
+.referral-status-accepted { background: #1d6fb8; color: #fff; }
+.referral-status-completed { background: #2e9e62; color: #fff; }
+.referral-status-cancelled { background: #6b7280; color: #fff; }
+.hospital-option {
+  border: 1px solid var(--line); border-inline-start: 4px solid var(--crimson);
+  border-radius: .75rem; padding: .8rem 1rem; background: var(--warm-surface);
+}
+.referral-status-form { min-width: 11rem; }
+.referral-card { border-inline-start: 4px solid var(--crimson); }
+.online-hero-card {
+  border-top: 4px solid var(--gold);
+  background: linear-gradient(120deg, var(--crimson-softer), var(--warm-surface));
+}
+.online-confirm-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 4rem; height: 4rem; border-radius: 50%;
+  background: var(--crimson); color: #fff; font-size: 1.8rem;
+  box-shadow: var(--shadow-md);
+}
+/* Video-call stage (confirmation + waiting room placeholder) */
+.video-stage {
+  position: relative; overflow: hidden; border-radius: 1.1rem;
+  min-height: 19rem; display: flex; align-items: center; justify-content: center;
+  color: #fff; box-shadow: var(--shadow-md);
+  background:
+    radial-gradient(560px 300px at 85% -10%, rgba(201, 154, 60, .35), transparent 60%),
+    linear-gradient(140deg, #4c111c 0%, #8e2434 58%, #6d1a28 100%);
+}
+.video-stage-large { min-height: 24rem; }
+.video-stage-main { text-align: center; padding: 2.5rem 1rem 4.5rem; }
+.video-stage-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 5.5rem; height: 5.5rem; border-radius: 50%; font-size: 2.6rem;
+  background: rgba(255, 255, 255, .14);
+  border: 2px solid rgba(232, 196, 124, .8); margin-bottom: .8rem;
+}
+.video-stage-self {
+  position: absolute; inset-inline-end: 1rem; top: 1rem;
+  display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  min-width: 6.5rem; padding: .7rem .6rem; border-radius: .8rem;
+  background: rgba(20, 10, 12, .55); border: 1px solid rgba(255, 255, 255, .35);
+  font-size: .8rem; text-align: center;
+}
+.video-stage-self i { font-size: 1.6rem; }
+.video-stage-bar {
+  position: absolute; inset-inline: 0; bottom: 1rem;
+  display: flex; justify-content: center; gap: .8rem;
+}
+.video-control {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 3.1rem; height: 3.1rem; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .92); color: #4c111c; font-size: 1.25rem;
+  text-decoration: none; cursor: pointer;
+  transition: transform .15s ease, background-color .15s ease;
+}
+.video-control:hover { transform: translateY(-2px); color: #4c111c; }
+.video-control-end { background: #b42318; color: #fff; }
+.video-control-end:hover { color: #fff; }
+.video-control-off { background: #3a3f47; color: #fff; }
+.video-control-off:hover { color: #fff; }
+@media (max-width: 575.98px) {
+  .video-stage { min-height: 16rem; }
+  .video-stage-large { min-height: 20rem; }
+  .video-stage-self { min-width: 5rem; font-size: .72rem; }
+  .referral-status-form { min-width: 9.5rem; }
+}

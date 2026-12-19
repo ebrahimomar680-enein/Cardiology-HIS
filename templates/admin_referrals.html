@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Hospital Referrals') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+  <h1 class="h3 mb-0" style="color:#8E2434;"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital Referrals') }}</h1>
+  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">{{ tr('Admin Dashboard') }}</a>
+</div>
+<p class="text-muted">{{ tr('Every patient transfer to another hospital, with its urgency and current status.') }}</p>
+
+<div class="row g-3 mb-4">
+  {% for s in statuses %}
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('admin_referrals', status=s) }}" class="text-decoration-none">
+      <div class="card h-100 text-center shadow-sm" style="border-top:4px solid #8E2434;">
+        <div class="card-body">
+          <div class="display-6 fw-bold" style="color:#8E2434;">{{ counts[s] }}</div>
+          <div class="text-muted small">{{ tr(s) }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="btn-group mb-3 flex-wrap" role="group" aria-label="{{ tr('Filter referrals by status') }}">
+  {% for value in ['All'] + statuses %}
+  <a href="{{ url_for('admin_referrals', status=value) }}"
+     class="btn {% if status_filter == value %}btn-crimson{% else %}btn-outline-secondary{% endif %}">{{ tr(value) }}</a>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>{{ tr('Date') }}</th><th>{{ tr('Patient') }}</th><th>{{ tr('Referring doctor') }}</th><th>{{ tr('Hospital') }}</th><th>{{ tr('Reason') }}</th><th>{{ tr('Urgency') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Update status') }}</th></tr></thead>
+      <tbody>
+      {% for r in referrals %}
+        <tr>
+          <td>{{ r.ReferralID }}</td>
+          <td dir="ltr">{{ r.ReferralDate }}</td>
+          <td class="fw-semibold">{{ r.PatientName }}{% if r.PatientPhone %}<div class="small text-muted" dir="ltr">{{ r.PatientPhone }}</div>{% endif %}</td>
+          <td>{{ tr('Dr.') }} {{ r.DoctorName }}</td>
+          <td>{{ tr(r.HospitalName) }}</td>
+          <td>{{ r.Reason }}{% if r.Notes %}<div class="small text-muted">{{ r.Notes }}</div>{% endif %}</td>
+          <td><span class="badge urgency-badge urgency-{{ r.Urgency|lower }}">{{ tr(r.Urgency) }}</span></td>
+          <td><span class="badge referral-status-{{ r.Status|lower }}">{{ tr(r.Status) }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('admin_referral_status', referral_id=r.ReferralID) }}" class="d-flex gap-1 referral-status-form">
+              <select name="status" class="form-select form-select-sm" aria-label="{{ tr('Update status') }}">
+                {% for s in statuses %}<option value="{{ s }}" {% if r.Status == s %}selected{% endif %}>{{ tr(s) }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-crimson">{{ tr('Save') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="text-muted text-center py-4">{{ tr('No hospital referrals yet.') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

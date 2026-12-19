@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('My Patients - Cardiology HIS') }}{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('My Patients') }}</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0 text-crimson" style="color:#8E2434;">{{ tr('My Patients') }}</h1>
+  <a href="{{ url_for('doctor_referrals') }}" class="btn btn-crimson"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital Referrals') }}</a>
+</div>
 
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead>
-        <tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Date of Birth') }}</th><th>{{ tr('Gender') }}</th><th>{{ tr('Blood Type') }}</th><th>{{ tr('Phone') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Appointments') }}</th><th>{{ tr('Last Visit') }}</th></tr>
+        <tr><th>#</th><th>{{ tr('Name') }}</th><th>{{ tr('Date of Birth') }}</th><th>{{ tr('Gender') }}</th><th>{{ tr('Blood Type') }}</th><th>{{ tr('Phone') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Appointments') }}</th><th>{{ tr('Last Visit') }}</th><th class="text-end">{{ tr('Actions') }}</th></tr>
       </thead>
       <tbody>
       {% for p in patients %}
@@ -21,9 +24,13 @@
           <td>{{ p.Email or '—' }}</td>
           <td>{{ p.TotalAppointments }}</td>
           <td>{{ p.LastVisit or '—' }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('doctor_referrals', patient_id=p.PatientID) }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-hospital me-1"></i>{{ tr('Refer / Transfer') }}</a>
+          </td>
         </tr>
       {% else %}
-        <tr><td colspan="9" class="text-muted text-center py-4">{{ tr('No patients yet.') }}</td></tr>
+        <tr><td colspan="10" class="text-muted text-center py-4">{{ tr('No patients yet.') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

@@ -2,7 +2,12 @@
 {% block title %}{{ tr('Visit Details - Cardiology HIS') }}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h3 mb-0 text-crimson" style="color:#8E2434;">{{ tr('Visit Details') }}</h1>
-<a class="btn btn-sm btn-outline-dark ms-auto" href="{{ url_for('visit_print', visit_id=visit.VisitID) }}"><i class="bi bi-printer me-1"></i>{{ tr('Print Summary') }}</a></div>
+<span class="ms-auto d-flex flex-wrap gap-2">
+{% if user and user.role == 'doctor' %}
+<a class="btn btn-sm btn-crimson" href="{{ url_for('doctor_referrals', patient_id=visit.PatientID, visit_id=visit.VisitID) }}"><i class="bi bi-hospital me-1"></i>{{ tr('Refer / Transfer patient') }}</a>
+{% endif %}
+<a class="btn btn-sm btn-outline-dark" href="{{ url_for('visit_print', visit_id=visit.VisitID) }}"><i class="bi bi-printer me-1"></i>{{ tr('Print Summary') }}</a>
+</span></div>
 
 <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
   <div class="card-body">

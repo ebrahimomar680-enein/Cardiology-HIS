@@ -57,6 +57,40 @@
     </div>
   </div>
 
+  <div class="card shadow-sm mb-4" id="referrals">
+    <div class="card-header bg-white fw-bold" style="color:#8E2434;"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital referrals / transfers') }}</div>
+    <div class="row g-3 p-3">
+      {% for r in referrals %}
+      <div class="col-md-6">
+        <div class="card h-100 referral-card">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div class="fw-bold fs-5"><i class="bi bi-hospital me-1" style="color:#8E2434;"></i>{{ tr(r.HospitalName) }}</div>
+              <span>
+                <span class="badge urgency-badge urgency-{{ r.Urgency|lower }}">{{ tr(r.Urgency) }}</span>
+                <span class="badge referral-status-{{ r.Status|lower }}">{{ tr(r.Status) }}</span>
+              </span>
+            </div>
+            <div class="mt-2"><strong>{{ tr('Reason:') }}</strong> {{ r.Reason }}</div>
+            {% if r.Notes %}<div class="small text-muted mt-1">{{ r.Notes }}</div>{% endif %}
+            <div class="small text-muted mt-2">
+              {{ tr('Referred by') }} {{ tr('Dr.') }} {{ r.DoctorName }} · <span dir="ltr">{{ r.ReferralDate }}</span>
+            </div>
+            <div class="small mt-2">
+              {% if r.Status == 'Pending' %}{{ tr('Waiting for the hospital to accept your case.') }}
+              {% elif r.Status == 'Accepted' %}{{ tr('The hospital accepted your case. The department will contact you with the transfer details.') }}
+              {% elif r.Status == 'Completed' %}{{ tr('Your transfer is completed.') }}
+              {% elif r.Status == 'Cancelled' %}{{ tr('This referral was cancelled. Ask your doctor if you still need it.') }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">{{ tr('No hospital referrals. If your doctor transfers your case to another hospital, it will appear here.') }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
   <div class="card shadow-sm mb-4">
     <div class="card-header bg-white fw-bold" style="color:#8E2434;">{{ tr('Visits & Diagnosis') }}</div>
     <div class="table-responsive">

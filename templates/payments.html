@@ -33,7 +33,7 @@
           <option value="">{{ tr('-- Select an appointment --') }}</option>
           {% for a in payable %}
           <option value="{{ a.AppointmentID }}" data-price="{{ a.Price or '' }}">
-            #{{ a.AppointmentID }} — {{ a.ApptDate }} {{ a.ApptTime }} {{ tr('— Dr.') }} {{ a.DoctorName }}{% if a.ServiceName %} — {{ a.ServiceName }}{% endif %}{% if a.Price %} ({{ '%.2f'|format(a.Price) }} {{ tr('EGP)') }}{% endif %}
+            #{{ a.AppointmentID }} — {{ a.ApptDate }} {{ a.ApptTime }} {{ tr('— Dr.') }} {{ a.DoctorName }}{% if a.ServiceName %} — {{ tr(a.ServiceName) }}{% endif %}{% if a.Mode == 'Online' %} — {{ tr('Online') }}{% endif %}{% if a.Price %} ({{ '%.2f'|format(a.Price) }} {{ tr('EGP)') }}{% endif %}
           </option>
           {% endfor %}
         </select>

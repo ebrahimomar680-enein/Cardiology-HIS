@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Online Consultation Confirmed') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="text-center mb-3">
+      <span class="online-confirm-icon" aria-hidden="true"><i class="bi bi-camera-video-fill"></i></span>
+      <h1 class="h3 mt-2 mb-1" style="color:#8E2434;">{{ tr('Online consultation confirmed') }}</h1>
+      <p class="text-muted mb-0">{{ tr('Your video consultation is booked. Keep this page — the join link below opens your call.') }}</p>
+    </div>
+
+    <div class="video-stage mb-4" role="img" aria-label="{{ tr('Video consultation preview') }}">
+      <div class="video-stage-main">
+        <span class="video-stage-avatar" aria-hidden="true"><i class="bi bi-person-video3"></i></span>
+        <div class="fw-bold fs-5">{{ tr('Dr.') }} {{ appt.DoctorName }}</div>
+        <div class="small opacity-75">{{ tr(appt.SubSpecialty or 'Cardiology') }}</div>
+        <span class="badge online-badge mt-2"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>
+      </div>
+      <div class="video-stage-self">
+        <i class="bi bi-person-fill" aria-hidden="true"></i>
+        <span>{{ appt.PatientName }}</span>
+      </div>
+      <div class="video-stage-bar" aria-hidden="true">
+        <span class="video-control"><i class="bi bi-mic-fill"></i></span>
+        <span class="video-control"><i class="bi bi-camera-video-fill"></i></span>
+        <span class="video-control video-control-end"><i class="bi bi-telephone-fill"></i></span>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Doctor') }}</div><strong>{{ tr('Dr.') }} {{ appt.DoctorName }}</strong></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Patient') }}</div><strong>{{ appt.PatientName }}</strong></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Date') }}</div><strong dir="ltr">{{ appt.ApptDate }}</strong></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Time') }}</div><strong dir="ltr">{{ appt.ApptTime }}</strong></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Service') }}</div><strong>{{ tr(appt.ServiceName or 'Online Consultation') }}</strong>
+            <span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Fee') }}</div>
+            <strong>{% if appt.ServicePrice %}{{ "{:,.0f}".format(appt.ServicePrice|float) }} {{ tr('EGP') }}{% else %}—{% endif %}</strong>
+            {% if appt.PaymentStatus == 'Paid' %}<span class="badge bg-success">{{ tr('Paid') }}</span>
+            {% else %}<span class="badge bg-warning text-dark">{{ tr('Unpaid') }}</span>{% endif %}
+          </div>
+          {% if appt.Reason %}<div class="col-12"><div class="small text-muted">{{ tr('Reason') }}</div>{{ appt.Reason }}</div>{% endif %}
+        </div>
+        <hr>
+        <label for="joinLink" class="form-label fw-semibold">{{ tr('Join link') }}</label>
+        <div class="input-group">
+          <input type="text" id="joinLink" class="form-control" dir="ltr" readonly value="{{ join_link }}">
+          <button type="button" class="btn btn-outline-secondary" id="copyJoinLink">
+            <i class="bi bi-clipboard me-1"></i>{{ tr('Copy link') }}</button>
+        </div>
+        <div class="form-text">{{ tr('This is your personal join link for this consultation. It also stays in My Appointments.') }}</div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a href="{{ join_path }}" class="btn btn-crimson btn-lg"><i class="bi bi-camera-video-fill me-1"></i>{{ tr('Join video call') }}</a>
+          {% if appt.PaymentStatus != 'Paid' %}
+          <a href="{{ url_for('payments') }}" class="btn btn-outline-success btn-lg"><i class="bi bi-credit-card me-1"></i>{{ tr('Pay the fee') }}</a>
+          {% endif %}
+          <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary btn-lg">{{ tr('My Appointments') }}</a>
+        </div>
+        <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>{{ tr('Join a few minutes before your time, from a quiet place, with your reports and medication list beside you.') }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('copyJoinLink');
+    var input = document.getElementById('joinLink');
+    if (!btn || !input) return;
+    btn.addEventListener('click', function () {
+      input.select();
+      input.setSelectionRange(0, 99999);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value);
+      } else {
+        document.execCommand('copy');
+      }
+      btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>{{ tr("Copied") }}';
+    });
+  })();
+</script>
+{% endblock %}

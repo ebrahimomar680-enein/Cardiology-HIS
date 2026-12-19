@@ -42,6 +42,8 @@
   <a href="{{ url_for('admin_services') }}" class="btn btn-outline-secondary">{{ tr('Manage Services') }}</a>
   <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary">{{ tr('Payments') }}</a>
   <a href="{{ url_for('admin_messages') }}" class="btn btn-outline-secondary">{{ tr('Messages') }}</a>
+  <a href="{{ url_for('admin_referrals') }}" class="btn btn-outline-primary"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital Referrals') }}{% if counts.referrals %} ({{ counts.referrals }}){% endif %}</a>
+  <span class="btn btn-outline-secondary disabled" aria-disabled="true"><i class="bi bi-camera-video me-1"></i>{{ counts.online }} {{ tr('upcoming online consultations') }}</span>
 </div>
 
 <div class="row g-4 mb-4">

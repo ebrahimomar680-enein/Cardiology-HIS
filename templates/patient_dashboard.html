@@ -10,15 +10,20 @@
       {% if patient.BloodType %} {{ tr('· Blood type') }} <span class="badge" style="background-color:#8E2434;">{{ patient.BloodType }}</span>{% endif %}
     </p>
   </div>
-  <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson mt-2 mt-md-0">{{ tr('+ Book Appointment') }}</a>
+  <span class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+    <a href="{{ url_for('online_consultation') }}" class="btn btn-outline-primary"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a>
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('+ Book Appointment') }}</a>
+  </span>
 </div>
 
 {% for a in tomorrow_appts %}
 <div class="alert alert-warning shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
   <span><i class="bi bi-alarm-fill me-1"></i><strong>{{ tr('Appointment tomorrow') }}:</strong>
     {{ a.DoctorName }} · <span dir="ltr">{{ a.ApptDate }} {{ a.ApptTime }}</span>
-    {% if a.ServiceName %}· {{ tr(a.ServiceName) }}{% endif %}</span>
-  <a class="btn btn-sm btn-crimson" href="{{ url_for('appointment_ticket', appointment_id=a.AppointmentID) }}">{{ tr('Ticket') }}</a>
+    {% if a.ServiceName %}· {{ tr(a.ServiceName) }}{% endif %}
+    {% if a.Mode == 'Online' %}<span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% endif %}</span>
+  {% if a.Mode == 'Online' %}<a class="btn btn-sm btn-crimson" href="{{ url_for('online_join', appointment_id=a.AppointmentID) }}">{{ tr('Join') }}</a>
+  {% else %}<a class="btn btn-sm btn-crimson" href="{{ url_for('appointment_ticket', appointment_id=a.AppointmentID) }}">{{ tr('Ticket') }}</a>{% endif %}
 </div>
 {% endfor %}
 {% if waiting %}
@@ -80,6 +85,7 @@
     <h2 class="h5 text-crimson" style="color:#8E2434;">{{ tr('Quick Actions') }}</h2>
     <div class="d-flex flex-wrap gap-2">
       <a href="{{ url_for('book_appointment') }}" class="btn btn-crimson">{{ tr('Book Appointment') }}</a>
+      <a href="{{ url_for('online_consultation') }}" class="btn btn-outline-primary"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a>
       <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary">{{ tr('My Appointments') }}</a>
       <a href="{{ url_for('my_treatment') }}" class="btn btn-outline-secondary">{{ tr('My Treatment') }}</a>
       <a href="{{ url_for('medications') }}" class="btn btn-outline-secondary">{{ tr('Medication Schedule') }}</a>
@@ -108,7 +114,7 @@
             {% for a in upcoming %}
               <tr>
                 <td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td><td>{{ a.DoctorName }}</td>
-                <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+                <td>{{ tr(a.ServiceName or '—') }}{% if a.Mode == 'Online' %} <span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% endif %}</td><td>{{ a.Reason or '—' }}</td>
                 <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
               </tr>
             {% endfor %}
@@ -148,7 +154,7 @@
           <span>{{ tr(s.Name) }} <small class="text-muted">({{ tr(s.Category) }})</small></span>
           <span class="d-flex align-items-center gap-2">
             <span class="fw-semibold">{{ '%.2f'|format(s.Price) }} {{ tr('EGP') }}</span>
-            <a href="{{ url_for('book_appointment', service_id=s.ServiceID) }}" class="btn btn-sm btn-crimson">{{ tr('Book') }}</a>
+            <a href="{% if s.Name == 'Online Consultation' %}{{ url_for('online_consultation') }}{% else %}{{ url_for('book_appointment', service_id=s.ServiceID) }}{% endif %}" class="btn btn-sm btn-crimson">{{ tr('Book') }}</a>
           </span>
         </li>
         {% else %}

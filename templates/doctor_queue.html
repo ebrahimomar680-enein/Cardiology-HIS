@@ -9,6 +9,7 @@
 <span class="badge rounded-pill" style="background:#8E2434;">{{ loop.index }}</span>
 <strong>{{ a.ApptTime }}</strong><span>{{ a.PatientName }}</span>
 <span class="text-muted small">{{ tr(a.ServiceName or 'Cardiology Consultation') }} · {{ a.Reason or '' }}</span>
+{% if a.Mode == 'Online' %}<span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% endif %}
 <span class="badge {% if a.QueueStatus=='Done' %}bg-success{% elif a.QueueStatus=='In Visit' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(a.QueueStatus or 'Waiting') }}</span>
 <span class="ms-auto d-flex gap-1">
 <form method="post" action="{{ url_for('doctor_queue_update', appointment_id=a.AppointmentID, status='waiting') }}"><button class="btn btn-sm btn-outline-secondary">{{ tr('Waiting') }}</button></form>

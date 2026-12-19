@@ -18,7 +18,7 @@ working system for visitors, patients, doctors and an admin.
 **Public site (no login needed)**
 - Home page with hero, animated department statistics, services preview,
   how-it-works steps, doctors preview, FAQ accordion and contact form
-- **Services & prices catalogue** — 12 cardiology services (consultation,
+- **Services & prices catalogue** — 13 cardiology services (consultation,
   ECG, echo, stress test, Holter, ABPM, coronary CT, cardiac MRI, labs,
   pacemaker check) with EGP prices, duration and preparation notes;
   live **search**, **category filter**, **sort** by name/price/duration,
@@ -61,6 +61,21 @@ appointments with today/upcoming/completed filters; patient list;
 record a visit (diagnosis, blood pressure systolic/diastolic, heart
 rate, notes) which completes the appointment; order tests with scan
 upload (PNG/JPG/PDF); write prescriptions.
+
+**Hospital referral / transfer + online consultation** (teammate
+suggestions) — a doctor can **refer/transfer a patient case** to
+another Cairo hospital (Kasr Al Ainy, Ain Shams University Hospital,
+National Heart Institute Imbaba, Dar Al Fouad, Cleopatra Hospital)
+with a reason and urgency (Routine/Urgent/**Critical**); the status is
+tracked **Pending → Accepted → Completed/Cancelled** by the doctor or
+admin, the patient sees it in **My Treatment** and gets a
+notification, and the admin has a referrals list. **Online
+consultation** (400 EGP, shown before booking) is a video appointment
+bookable from Home/Services — **especially on Friday, when the
+clinics are closed** (Friday is online-only; other days follow the
+doctor's working days). Booking shows a video-call confirmation page
+with a personal **join link**; the appointment carries an **Online**
+badge everywhere and is paid through the normal Payments page.
 
 **Admin** — statistics dashboard with **Chart.js charts** (appointments
 by status, per day, per doctor; revenue by month) plus data tables;
@@ -139,7 +154,8 @@ idempotently on first start against an empty database.
 |---|---|
 | `ADMIN` / `PATIENT` / `DOCTOR` | Accounts; passwords hashed, never plain text. Patient age is **derived** from `DateOfBirth`. Gender/BloodType restricted by `CHECK` |
 | `DOCTOR_WORKDAY` | Multivalued `WorkingDays` attribute of DOCTOR; PK = (DoctorID, WorkDay) |
-| `APPOINTMENT` | `UNIQUE(DoctorID, ApptDate, ApptTime)` prevents double-booking; Status ∈ Booked/Completed/Cancelled; optional `ServiceID` |
+| `APPOINTMENT` | `UNIQUE(DoctorID, ApptDate, ApptTime)` prevents double-booking; Status ∈ Booked/Completed/Cancelled; `Mode` ∈ In-person/Online (Friday = Online only); optional `ServiceID` |
+| `REFERRAL` | Hospital transfer: patient + referring doctor (+ optional visit), hospital name, reason, Urgency ∈ Routine/Urgent/Critical, Status ∈ Pending/Accepted/Completed/Cancelled |
 | `VISIT` | 1:1 with APPOINTMENT; composite BloodPressure split into `BPSystolic`/`BPDiastolic` + `HeartRate` |
 | `TEST` | `ScanFilePath` for uploaded scans; `CHECK (ResultDate >= OrderDate)` |
 | `PRESCRIPTION` | Medication, dosage, frequency, duration per visit |
@@ -182,11 +198,15 @@ phase2_app/
 python tests_smoke.py
 ```
 
-Runs **87 automated checks** against a temporary database: public
+Runs **132 automated checks** against a temporary database: public
 pages, services search/filter/sort, registration, favourites, booking
 rules (working day, double-booking, past date), reschedule/cancel,
 payments (including double-payment rejection), doctor visit/test/
 prescription flow with scan upload, admin charts/users/services/
 payments/messages, role protection, Arabic RTL, medication schedule +
 dose ticking + reminders, My Treatment, emergency card, doctor
-reviews, waiting-time estimate, health tips and admin analytics.
+reviews, waiting-time estimate, health tips, admin analytics,
+hospital referrals (create/track/admin/patient view), online
+consultation (Friday rule, fee payment, join page, access control),
+Arabic rendering of the new pages, idempotent re-init and migration
+of an old database without `Mode`/`REFERRAL`.

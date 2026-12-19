@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Join Video Consultation') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-camera-video me-1"></i>{{ tr('Video consultation') }}</h1>
+    <p class="text-muted">{{ tr('Dr.') }} {{ appt.DoctorName }} · <span dir="ltr">{{ appt.ApptDate }} {{ appt.ApptTime }}</span>
+      <span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span></p>
+
+    <div class="video-stage video-stage-large mb-3" role="img" aria-label="{{ tr('Video consultation waiting room') }}">
+      <div class="video-stage-main">
+        <span class="video-stage-avatar" aria-hidden="true"><i class="bi bi-person-video3"></i></span>
+        <div class="fw-bold fs-5">{{ tr('Waiting room') }}</div>
+        <div class="small opacity-75">{{ tr('Your doctor will join at your appointment time. Please keep this page open.') }}</div>
+        <div class="small mt-2"><i class="bi bi-clock me-1"></i><span dir="ltr">{{ appt.ApptDate }} · {{ appt.ApptTime }}</span></div>
+      </div>
+      <div class="video-stage-self">
+        <i class="bi bi-person-fill" aria-hidden="true"></i>
+        <span>{{ appt.PatientName }}</span>
+      </div>
+      <div class="video-stage-bar">
+        <button type="button" class="video-control" id="micToggle" aria-label="{{ tr('Microphone') }}" title="{{ tr('Microphone') }}"><i class="bi bi-mic-fill"></i></button>
+        <button type="button" class="video-control" id="camToggle" aria-label="{{ tr('Camera') }}" title="{{ tr('Camera') }}"><i class="bi bi-camera-video-fill"></i></button>
+        <a href="{{ url_for('my_appointments') }}" class="video-control video-control-end" aria-label="{{ tr('Leave') }}" title="{{ tr('Leave') }}"><i class="bi bi-telephone-fill"></i></a>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      <i class="bi bi-info-circle me-1"></i>{{ tr('This join page is the consultation room link for your appointment. In the live hospital system the video call opens here at your appointment time.') }}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('online_confirmation', appointment_id=appt.AppointmentID) }}" class="btn btn-outline-secondary">{{ tr('Back to confirmation') }}</a>
+      <a href="{{ url_for('my_appointments') }}" class="btn btn-crimson">{{ tr('My Appointments') }}</a>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    function toggle(id, onIcon, offIcon) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var off = btn.classList.toggle('video-control-off');
+        btn.innerHTML = '<i class="bi ' + (off ? offIcon : onIcon) + '"></i>';
+      });
+    }
+    toggle('micToggle', 'bi-mic-fill', 'bi-mic-mute-fill');
+    toggle('camToggle', 'bi-camera-video-fill', 'bi-camera-video-off-fill');
+  })();
+</script>
+{% endblock %}

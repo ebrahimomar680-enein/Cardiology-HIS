@@ -58,6 +58,11 @@ CREATE TABLE APPOINTMENT (
     ApptTime TIME NOT NULL,
     Reason TEXT,
     Status TEXT NOT NULL DEFAULT 'Booked' CHECK (Status IN ('Booked','Completed','Cancelled')),
+    -- 'In-person' = at the clinic, 'Online' = video consultation
+    -- (online is the only way to book on Friday, when clinics close).
+    Mode TEXT NOT NULL DEFAULT 'In-person'
+        CHECK (Mode IN ('In-person','Online')),
+    QueueStatus TEXT NOT NULL DEFAULT 'Waiting',
     PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
     DoctorID INTEGER NOT NULL REFERENCES DOCTOR(DoctorID),
     ServiceID INTEGER REFERENCES SERVICE(ServiceID),
@@ -166,4 +171,23 @@ CREATE TABLE DOCTOR_REVIEW (
     Rating INTEGER NOT NULL CHECK (Rating BETWEEN 1 AND 5),
     Comment TEXT,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Hospital transfer / referral: a doctor refers a patient case to
+-- another hospital. Status is tracked until the transfer completes.
+CREATE TABLE REFERRAL (
+    ReferralID INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
+    DoctorID INTEGER NOT NULL REFERENCES DOCTOR(DoctorID),
+    VisitID INTEGER REFERENCES VISIT(VisitID),
+    HospitalName TEXT NOT NULL,
+    Reason TEXT NOT NULL,
+    Urgency TEXT NOT NULL DEFAULT 'Routine'
+        CHECK (Urgency IN ('Routine','Urgent','Critical')),
+    Status TEXT NOT NULL DEFAULT 'Pending'
+        CHECK (Status IN ('Pending','Accepted','Completed','Cancelled')),
+    Notes TEXT,
+    ReferralDate DATE NOT NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt DATETIME
 );

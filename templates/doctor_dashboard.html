@@ -9,7 +9,7 @@
     {% for a in rows %}
       <tr>
         <td>{{ a.ApptDate }}</td><td>{{ a.ApptTime }}</td><td>{{ a.PatientName }}</td>
-        <td>{{ tr(a.ServiceName or '—') }}</td><td>{{ a.Reason or '—' }}</td>
+        <td>{{ tr(a.ServiceName or '—') }}{% if a.Mode == 'Online' %} <span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% endif %}</td><td>{{ a.Reason or '—' }}</td>
         <td><span class="badge {% if a.Status == 'Booked' %}bg-success{% elif a.Status == 'Completed' %}bg-primary{% elif a.Status == 'Cancelled' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ tr(a.Status) }}</span></td>
         <td class="text-end text-nowrap">
           {% if a.VisitID %}
@@ -77,6 +77,8 @@
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{{ url_for('doctor_appointments') }}" class="btn btn-crimson">{{ tr('My Appointments') }}</a>
   <a href="{{ url_for('doctor_patients') }}" class="btn btn-outline-secondary">{{ tr('My Patients') }}</a>
+  <a href="{{ url_for('doctor_referrals') }}" class="btn btn-outline-primary"><i class="bi bi-hospital me-1"></i>{{ tr('Hospital Referrals') }}{% if counts.referrals %} ({{ counts.referrals }}){% endif %}</a>
+  <span class="btn btn-outline-secondary disabled" aria-disabled="true"><i class="bi bi-camera-video me-1"></i>{{ counts.online }} {{ tr('upcoming online consultations') }}</span>
 </div>
 
 <div class="card shadow-sm mb-4">
