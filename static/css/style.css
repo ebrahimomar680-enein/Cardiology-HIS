@@ -1180,7 +1180,6 @@ section[id], [id] { scroll-margin-top: 5.5rem; }
   --shadow-md: 0 6px 18px rgba(38, 41, 47, .09);
   --shadow-lg: 0 14px 34px rgba(38, 41, 47, .14);
   --line-strong: #d9ccc2;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --ease-out: cubic-bezier(.22, .61, .21, 1);
   --ease-soft: cubic-bezier(.33, 1, .68, 1);
 }
@@ -2086,3 +2085,127 @@ html[dir="ltr"] .doc-meta-value { text-align: right; }
 .footer-contact li:first-child { color: #ece7dd; font-weight: 600; }
 .footer-emergency { padding: .7rem .9rem; margin-top: .35rem; }
 @media (max-width: 575.98px) { .footer-department { padding: 1.15rem 1rem 1rem; } }
+
+/* ============================================================
+   REWORK (Omar feedback): original font restored.
+   Segoe UI / system sans everywhere (Cairo for Arabic) — no
+   serif anywhere. Original crimson Bootstrap look, just
+   tidier: consistent cards, simple lists, plain team list.
+   ============================================================ */
+:root, [data-bs-theme="light"] {
+  --radius: 1rem;
+  --shadow-sm: 0 2px 10px rgba(76,17,28,.07);
+  --shadow-md: 0 10px 30px rgba(76,17,28,.12);
+  --shadow-lg: 0 22px 48px rgba(76,17,28,.18);
+}
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(1100px 520px at 110% -10%, rgba(142,36,52,.07), transparent 60%),
+    radial-gradient(900px 480px at -10% 0%, rgba(201,154,60,.06), transparent 55%),
+    var(--warm-bg);
+  line-height: 1.6;
+}
+html[lang="ar"] body { font-family: "Cairo","Segoe UI",Tahoma,sans-serif; }
+h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.section-title,.display-6,
+.brand-text,.footer-brand,.vital strong,.stat-number,.service-price,
+.doc-name,.service-name,.tip-title,.team-name,.user-avatar,
+.doctor-avatar,.doc-avatar,.team-avatar,.profile-avatar {
+  font-family: inherit; font-style: normal;
+}
+h1,h2,h3,.section-title { font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] h3,html[lang="ar"] .section-title,
+html[lang="ar"] .brand-text,html[lang="ar"] .footer-brand,html[lang="ar"] .doc-name,
+html[lang="ar"] .service-name,html[lang="ar"] .tip-title { font-family: "Cairo",sans-serif; font-weight: 800; }
+.brand-text { font-weight: 800; font-size: 1.2rem; }
+.footer-brand { font-weight: 800; font-size: 1.25rem; }
+.doc-name,.service-name { font-weight: 750; }
+.stat-number { color: var(--crimson); font-weight: 800; }
+.service-price { color: var(--crimson); font-weight: 800; }
+.vital strong { font-weight: 800; }
+
+/* Eyebrow back to simple soft label; drop editorial numbers */
+.eyebrow {
+  background: var(--crimson-soft); border: 1px solid color-mix(in srgb,var(--crimson) 25%,transparent);
+  border-radius: 999px; padding: .32rem .8rem; letter-spacing: .12em; font-size: .74rem;
+}
+.eyebrow::before,.text-center .eyebrow::after { display: none; }
+.page-hero .eyebrow,.hero .eyebrow { color:#ffd9de; background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.3); }
+.eyebrow-num,.card-index { display: none !important; }
+.title-rule { width:4.2rem; height:4px; border-radius:4px; background:linear-gradient(90deg,var(--crimson),var(--gold)); box-shadow:none; }
+.section { padding: 3.6rem 0; }
+.section-alt { background: linear-gradient(180deg,var(--warm-muted),transparent); border-block:0; }
+
+/* Buttons / cards back to original rounded professional look */
+.btn { --bs-btn-border-radius:.65rem; padding:.5rem 1.05rem; }
+.btn-primary { box-shadow: 0 6px 16px rgba(142,36,52,.28); }
+.card,.stat-card,.doc-card,.service-card,.tip-card { border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.lift-card:hover,.stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.stat-card { text-align:center; }
+.stat-card::before { height:4px; background:linear-gradient(90deg,var(--crimson),var(--gold)); }
+
+/* Hero back to original rich crimson */
+.hero {
+  background:
+    radial-gradient(820px 420px at 92% -15%, rgba(201,154,60,.38), transparent 60%),
+    radial-gradient(700px 460px at -8% 115%, rgba(255,255,255,.15), transparent 55%),
+    linear-gradient(122deg,#430f19 0%,#8e2434 48%,#23272e 118%);
+  padding: 4.2rem 0 5.2rem;
+}
+.page-hero {
+  background:
+    radial-gradient(720px 340px at 88% -20%, rgba(201,154,60,.35), transparent 60%),
+    linear-gradient(125deg,#4c111c 0%,#8e2434 52%,#2b2f36 115%);
+  padding: 3.2rem 0 3.6rem;
+}
+.hero::before { display:block; }
+.hero::after,.page-hero::after {
+  height:54px; background:var(--warm-bg);
+  clip-path: ellipse(74% 100% at 50% 118%);
+}
+.hero h1 .hero-accent { background:linear-gradient(92deg,#ffc9d1,#e8c47c); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* Doctor avatars: plain crimson circle, white initials, no rings */
+.doctor-avatar,.doc-avatar,.user-avatar {
+  border-radius:50%; background:var(--crimson); color:#fff; font-weight:700;
+  border:0; box-shadow:0 6px 16px rgba(142,36,52,.3); letter-spacing:.02em; text-indent:0;
+}
+.brand-mark { border-radius:.8rem; box-shadow:0 6px 16px rgba(142,36,52,.3); }
+
+/* Nav: simple, active = crimson text + soft pill */
+.app-navbar .nav-link { border-radius:.6rem; }
+.app-navbar .nav-link::after { display:none; }
+.app-navbar .nav-link:hover { background:var(--crimson-softer); color:var(--crimson); }
+.app-navbar .nav-link.active { background:var(--crimson-soft); color:var(--crimson); }
+
+/* ---------- Project team: simple professional list ---------- */
+.team-list { margin-top:2.6rem; border-top:1px solid rgba(255,255,255,.12); padding-top:1.6rem; }
+.team-list-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.4rem 1.5rem; margin-bottom:1rem; }
+.team-list-title { color:#fff; font-weight:800; font-size:1.05rem; margin:0; }
+.team-list-title i { color:#e58a99; margin-inline-end:.45rem; }
+.team-list-note { color:#9aa0ab; font-size:.88rem; }
+.team-rows { list-style:none; margin:0; padding:0; }
+.team-row {
+  display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+  padding:.85rem 1rem; border-radius:.75rem;
+  transition:background-color .2s ease;
+}
+.team-row + .team-row { border-top:1px solid rgba(255,255,255,.07); }
+.team-row:hover { background:rgba(255,255,255,.04); }
+.team-row-leader { background:rgba(142,36,52,.22); border:1px solid rgba(229,138,153,.35); }
+.team-row-leader + .team-row { border-top:0; margin-top:.35rem; }
+.team-row-name { color:#fff; font-weight:700; font-size:1rem; }
+.team-row-role { color:#a8adb8; font-size:.88rem; }
+.team-row-code { margin-inline-start:auto; color:#d9c69c; font-weight:700; font-size:.88rem; direction:ltr; unicode-bidi:isolate; }
+.leader-badge {
+  display:inline-flex; align-items:center; gap:.35rem;
+  background:var(--crimson); color:#fff; border:0; border-radius:999px;
+  font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:none;
+  padding:.25rem .7rem;
+}
+@media (max-width:575.98px){
+  .team-row { gap:.35rem .8rem; padding:.8rem .75rem; }
+  .team-row-code { margin-inline-start:0; }
+}
+.service-index { display:none !important; }
+.service-row:hover { padding-inline-start:0; background:var(--warm-surface); }

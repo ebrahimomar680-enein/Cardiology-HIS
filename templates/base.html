@@ -210,38 +210,29 @@
         </div>
       </div>
 
-      <!-- Project team: leader first, members alongside -->
-      <div class="team-strip" role="group" aria-label="{{ tr('Project Team') }}">
-        <div class="team-strip-head">
-          <span class="team-strip-eyebrow">{{ tr('Project Team') }}</span>
-          <span class="team-strip-note">{{ tr('Biomedical Engineering Department') }}</span>
+      <!-- Project team -->
+      <div class="team-list" role="group" aria-label="{{ tr('Project Team') }}">
+        <div class="team-list-head">
+          <h6 class="team-list-title"><i class="bi bi-people-fill" aria-hidden="true"></i>{{ tr('Project Team') }}</h6>
+          <span class="team-list-note">{{ tr('Biomedical Engineering Department') }}</span>
         </div>
-        <div class="team-leader">
-          <span class="team-avatar team-avatar-leader" style="border-radius:50%" aria-hidden="true">OA</span>
-          <span class="team-person-text">
+        <ul class="team-rows">
+          <li class="team-row team-row-leader">
+            <span class="team-row-name">{{ tr('Omar Ibrahim Abouelenein') }}</span>
             <span class="leader-badge"><i class="bi bi-star-fill" aria-hidden="true"></i>{{ tr('Team Leader') }}</span>
-            <strong class="team-name">{{ tr('Omar Ibrahim Abouelenein') }}</strong>
-            <span class="team-code">4250184</span>
-          </span>
-        </div>
-        <div class="team-members">
-          <div class="team-member">
-            <span class="team-avatar" style="border-radius:50%" aria-hidden="true">LA</span>
-            <span class="team-person-text">
-              <span class="team-role">{{ tr('Team Member') }}</span>
-              <strong class="team-name">{{ tr('Logine Fathy Ahmed') }}</strong>
-              <span class="team-code">4250187</span>
-            </span>
-          </div>
-          <div class="team-member">
-            <span class="team-avatar" style="border-radius:50%" aria-hidden="true">AH</span>
-            <span class="team-person-text">
-              <span class="team-role">{{ tr('Team Member') }}</span>
-              <strong class="team-name">{{ tr('Ahmed Hamza') }}</strong>
-              <span class="team-code">1230151</span>
-            </span>
-          </div>
-        </div>
+            <span class="team-row-code">4250184</span>
+          </li>
+          <li class="team-row">
+            <span class="team-row-name">{{ tr('Logine Fathy Ahmed') }}</span>
+            <span class="team-row-role">{{ tr('Team Member') }}</span>
+            <span class="team-row-code">4250187</span>
+          </li>
+          <li class="team-row">
+            <span class="team-row-name">{{ tr('Ahmed Hamza') }}</span>
+            <span class="team-row-role">{{ tr('Team Member') }}</span>
+            <span class="team-row-code">1230151</span>
+          </li>
+        </ul>
       </div>
     </div>
     <div class="footer-bottom">
