@@ -40,6 +40,9 @@
               <button class="btn btn-primary btn-lg w-100" type="submit">
                 <i class="bi bi-box-arrow-in-right me-2"></i>{{ tr('Sign In') }}</button>
 
+              <p class="text-end small mt-2 mb-0">
+                <a href="{{ url_for('forgot_password') }}">{{ tr('Forgot password?') }}</a>
+              </p>
               <p class="text-muted small text-center mt-3 mb-0">
                 <i class="bi bi-shield-check me-1"></i>
                 {{ tr('Your role is detected automatically from your email.') }}

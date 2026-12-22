@@ -232,7 +232,7 @@ prescription flow with scan upload, admin charts/users/services/
 payments/messages, role protection, Arabic RTL, medication schedule +
 dose ticking + reminders, My Treatment, emergency card, doctor
 reviews, waiting-time estimate, health tips, admin analytics,
-hospital referrals (create/track/admin/patient view), online
+change password in profile + forgot-password reset code (demo inbox/notification, hashed, 15-min expiry — no real email/SMS), hospital referrals (create/track/admin/patient view), online
 consultation (Friday rule, fee payment, join page, access control),
 Arabic rendering of the new pages, idempotent re-init and migration
 of an old database without `Mode`/`REFERRAL`.

@@ -155,6 +155,32 @@
           </div>
         </div>
 
+
+        <!-- Change password (all roles) -->
+        <div class="card auth-card mt-4">
+          <div class="auth-body pt-3">
+            <h2 class="h5 fw-bold"><i class="bi bi-key me-1"></i>{{ tr('Change password') }}</h2>
+            <form method="post" action="{{ url_for('change_password') }}">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label" for="current_password">{{ tr('Current password') }}</label>
+                  <input class="form-control" type="password" id="current_password" name="current_password" required autocomplete="current-password">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="new_password">{{ tr('New password') }}</label>
+                  <input class="form-control" type="password" id="new_password" name="new_password" required minlength="6" autocomplete="new-password">
+                  <div class="form-text">{{ tr('6+ characters.') }}</div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="confirm_password">{{ tr('Confirm new password') }}</label>
+                  <input class="form-control" type="password" id="confirm_password" name="confirm_password" required minlength="6" autocomplete="new-password">
+                </div>
+              </div>
+              <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-key me-1"></i>{{ tr('Change password') }}</button>
+            </form>
+          </div>
+        </div>
+
         <!-- Role shortcuts -->
         <div class="d-flex flex-wrap gap-2 mt-4">
           {% if user.role == 'patient' %}

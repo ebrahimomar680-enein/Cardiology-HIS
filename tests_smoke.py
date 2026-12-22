@@ -466,6 +466,52 @@ r = c.get("/emergency-chat")
 check("arabic emergency chat rtl", b'dir="rtl"' in r.data and "شات الطوارئ".encode() in r.data)
 c.get("/language/en")
 
+
+# --- Change password + forgot/reset password (all roles) ---
+import re as _re
+login("ahmed@patient.his", "patient123")
+r = c.get("/profile")
+check("profile change password form", b"Change password" in r.data and b"Current password" in r.data)
+r = c.post("/profile/change-password", data={"current_password": "wrong", "new_password": "newpass1", "confirm_password": "newpass1"}, follow_redirects=True)
+check("change password wrong current rejected", b"Current password is wrong" in r.data)
+r = c.post("/profile/change-password", data={"current_password": "patient123", "new_password": "newpass1", "confirm_password": "newpass1"}, follow_redirects=True)
+check("change password works", b"Password changed successfully" in r.data)
+r = login("ahmed@patient.his", "newpass1")
+check("login with changed password", b"Ahmed Ali" in r.data)
+c.get("/logout")
+r = c.get("/login")
+check("login forgot link", b"Forgot password?" in r.data)
+r = c.post("/forgot-password", data={"identifier": "ahmed@patient.his", "channel": "email"}, follow_redirects=True)
+_code_m = _re.search(rb"letter-spacing[^>]*>\s*(\d{6})\s*<", r.data)
+check("forgot code demo inbox", _code_m is not None and b"Demo inbox" in r.data and b"no real email/SMS" in r.data)
+_reset_code = _code_m.group(1).decode() if _code_m else "000000"
+r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": "000000" if _reset_code != "000000" else "111111", "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
+check("reset wrong code rejected", b"Wrong code" in r.data)
+r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": _reset_code, "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
+check("reset password with code", b"Password reset successfully" in r.data)
+r = login("ahmed@patient.his", "patient123")
+check("login after reset", b"Ahmed Ali" in r.data)
+# expired code rejected
+c.get("/logout")
+r = c.post("/forgot-password", data={"identifier": "sara@cardio.his", "channel": "phone"}, follow_redirects=True)
+_code_m = _re.search(rb"letter-spacing[^>]*>\s*(\d{6})\s*<", r.data)
+_exp_code = _code_m.group(1).decode() if _code_m else "000000"
+with m.app.app_context():
+    m.execute("UPDATE PASSWORD_RESET SET ExpiresAt='2000-01-01T00:00:00' WHERE Email='sara@cardio.his' AND Used=0")
+r = c.post("/reset-password", data={"identifier": "sara@cardio.his", "code": _exp_code, "new_password": "doctor999", "confirm_password": "doctor999"}, follow_redirects=True)
+check("expired reset code rejected", b"expired" in r.data)
+r = login("sara@cardio.his", "doctor123")
+check("doctor password unchanged after expired code", b"Sara" in r.data)
+# admin change password form too
+login("admin@cardio.his", "admin123")
+r = c.get("/profile")
+check("admin profile change password", b"Change password" in r.data)
+c.get("/language/ar")
+r = c.get("/forgot-password")
+check("arabic forgot password rtl", b'dir="rtl"' in r.data and "نسيت كلمة المرور".encode() in r.data)
+c.get("/language/en")
+c.get("/logout")
+
 # migration: an old database without Mode / REFERRAL is upgraded in place
 import sqlite3 as _sq
 old_db = os.path.join(tmp, "old.db")

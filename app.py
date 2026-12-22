@@ -28,6 +28,7 @@ import hashlib
 import hmac
 import os
 import re
+import secrets
 import sqlite3
 from datetime import date, datetime, time, timedelta
 from functools import wraps
@@ -194,7 +195,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't', 'resetid': 'ResetID', 'codehash': 'CodeHash', 'expiresat': 'ExpiresAt', 'used': 'Used', 'attempts': 'Attempts', 'channel': 'Channel', 'destination': 'Destination'}
 
 
 class Row(dict):
@@ -1417,6 +1418,172 @@ def profile():
     else:
         row = query_one("SELECT * FROM ADMIN WHERE AdminID = ?", (user["id"],))
     return render_template("profile.html", row=row, age=age, workdays=workdays)
+
+
+
+ACCOUNT_TABLES = {"admin": ("ADMIN", "AdminID"),
+                  "doctor": ("DOCTOR", "DoctorID"),
+                  "patient": ("PATIENT", "PatientID")}
+
+
+def _find_account(identifier):
+    """Find an account (any role) by email, or by phone for
+    doctors/patients. Returns (role, row) or (None, None)."""
+    ident = (identifier or "").strip()
+    if not ident:
+        return None, None
+    for role, (table, _id) in ACCOUNT_TABLES.items():
+        row = query_one(f"SELECT * FROM {table} WHERE Email = ?",
+                        (ident.lower(),))
+        if row:
+            return role, row
+    for role in ("doctor", "patient"):
+        table, _id = ACCOUNT_TABLES[role]
+        row = query_one(f"SELECT * FROM {table} WHERE Phone = ?",
+                        (ident,))
+        if row:
+            return role, row
+    return None, None
+
+
+@app.route("/profile/change-password", methods=["POST"])
+@login_required()
+def change_password():
+    """Change your own password (all roles): current + new."""
+    user = current_user()
+    table, id_column = ACCOUNT_TABLES[user["role"]]
+    row = query_one(f"SELECT * FROM {table} WHERE {id_column} = ?",
+                    (user["id"],))
+    current = request.form.get("current_password", "")
+    new = request.form.get("new_password", "")
+    confirm = request.form.get("confirm_password", "")
+    if not row or not check_password_hash(row["Password"], current):
+        flash("Current password is wrong.", "danger")
+    elif len(new) < 6:
+        flash("New password must be 6+ characters.", "danger")
+    elif new != confirm:
+        flash("New password and confirmation do not match.", "danger")
+    elif new == current:
+        flash("New password must be different from the current one.",
+              "danger")
+    else:
+        execute(f"UPDATE {table} SET Password = ?"
+                f" WHERE {id_column} = ?",
+                (generate_password_hash(new), user["id"]))
+        notify(user["role"], user["id"], "Password changed",
+               "Your password was changed from your profile.", "/profile")
+        flash("Password changed successfully.", "success")
+    return redirect(url_for("profile"))
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Forgot password: generate a 6-digit reset code.
+
+    DEMO honesty: this student project has no real email/SMS
+    service, so no real message is sent. The code is delivered to
+    the on-screen demo inbox below and to the account's in-app
+    notifications, exactly where a production system would email
+    or text it. The code is stored hashed and expires in 15
+    minutes.
+    """
+    demo_code = None
+    identifier = ""
+    if request.method == "POST":
+        identifier = request.form.get("identifier", "").strip()
+        channel = request.form.get("channel", "email")
+        if channel not in ("email", "phone"):
+            channel = "email"
+        role, row = _find_account(identifier)
+        if row:
+            table, id_column = ACCOUNT_TABLES[role]
+            user_id = row[id_column]
+            destination = row["Email"] if channel == "email" \
+                else (row["Phone"] if "Phone" in row.keys()
+                      and row["Phone"] else row["Email"])
+            code = f"{secrets.randbelow(1000000):06d}"
+            execute("UPDATE PASSWORD_RESET SET Used = 1"
+                    " WHERE Role = ? AND UserID = ? AND Used = 0",
+                    (role, user_id))
+            execute(
+                "INSERT INTO PASSWORD_RESET"
+                " (Role, UserID, Email, Channel, Destination,"
+                "  CodeHash, ExpiresAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (role, user_id, row["Email"], channel, destination,
+                 generate_password_hash(code),
+                 (datetime.now() + timedelta(minutes=15)).isoformat(
+                     timespec="seconds")))
+            notify(role, user_id, "Password reset code",
+                   f"Demo inbox: your password reset code is {code}. "
+                   "It expires in 15 minutes.", "/reset-password")
+            demo_code = code
+            session["reset_identifier"] = identifier
+        flash("If an account matches, a reset code has been created. "
+              "In this demo it appears in the demo inbox below and in "
+              "the account notifications (no real email/SMS is sent).",
+              "info")
+    return render_template("forgot_password.html",
+                           demo_code=demo_code, identifier=identifier)
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    """Reset password with the 6-digit code (expires, max 5 tries)."""
+    identifier = session.get("reset_identifier", "")
+    if request.method == "POST":
+        identifier = request.form.get("identifier", "").strip()
+        code = request.form.get("code", "").strip()
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm_password", "")
+        role, row = _find_account(identifier)
+        error = None
+        if not row:
+            error = "No account matches that email or phone."
+        elif len(new) < 6:
+            error = "New password must be 6+ characters."
+        elif new != confirm:
+            error = "New password and confirmation do not match."
+        else:
+            table, id_column = ACCOUNT_TABLES[role]
+            user_id = row[id_column]
+            reset = query_one(
+                "SELECT * FROM PASSWORD_RESET WHERE Role = ?"
+                " AND UserID = ? AND Used = 0"
+                " ORDER BY ResetID DESC LIMIT 1", (role, user_id))
+            if reset is None:
+                error = ("No active reset code. Please request a new "
+                         "code first.")
+            elif reset["Attempts"] >= 5:
+                execute("UPDATE PASSWORD_RESET SET Used = 1"
+                        " WHERE ResetID = ?", (reset["ResetID"],))
+                error = ("Too many wrong tries. Please request a new "
+                         "code.")
+            elif datetime.now() > datetime.fromisoformat(
+                    reset["ExpiresAt"]):
+                execute("UPDATE PASSWORD_RESET SET Used = 1"
+                        " WHERE ResetID = ?", (reset["ResetID"],))
+                error = ("This code has expired. Please request a new "
+                         "code.")
+            elif not check_password_hash(reset["CodeHash"], code):
+                execute("UPDATE PASSWORD_RESET"
+                        " SET Attempts = Attempts + 1"
+                        " WHERE ResetID = ?", (reset["ResetID"],))
+                error = "Wrong code. Please check and try again."
+            else:
+                execute(f"UPDATE {table} SET Password = ?"
+                        f" WHERE {id_column} = ?",
+                        (generate_password_hash(new), user_id))
+                execute("UPDATE PASSWORD_RESET SET Used = 1"
+                        " WHERE ResetID = ?", (reset["ResetID"],))
+                notify(role, user_id, "Password reset",
+                       "Your password was reset with a code.",
+                       "/profile")
+                session.pop("reset_identifier", None)
+                flash("Password reset successfully. "
+                      "Please log in with your new password.", "success")
+                return redirect(url_for("login"))
+        flash(error, "danger")
+    return render_template("reset_password.html", identifier=identifier)
 
 
 @app.route("/profile/friday-online", methods=["POST"])

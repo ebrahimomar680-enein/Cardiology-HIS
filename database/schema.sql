@@ -230,3 +230,21 @@ CREATE TABLE CHAT_MESSAGE (
     Body TEXT NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Password reset codes (forgot password). Code stored hashed,
+-- expires in 15 minutes, single use, max 5 tries. Demo delivery:
+-- in-app notification / demo inbox (no real email/SMS service).
+CREATE TABLE PASSWORD_RESET (
+    ResetID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Role TEXT NOT NULL CHECK (Role IN ('admin','doctor','patient')),
+    UserID INTEGER NOT NULL,
+    Email TEXT NOT NULL,
+    Channel TEXT NOT NULL DEFAULT 'email'
+        CHECK (Channel IN ('email','phone')),
+    Destination TEXT,
+    CodeHash TEXT NOT NULL,
+    ExpiresAt TEXT NOT NULL,
+    Used INTEGER NOT NULL DEFAULT 0,
+    Attempts INTEGER NOT NULL DEFAULT 0,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
