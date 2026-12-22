@@ -315,12 +315,20 @@ check("online double booking rejected", b"already booked" in r.data)
 r = c.post("/book", data={"doctor_id": sara, "service_id": "", "mode": "In-person", "appt_date": friday, "appt_time": "15:30", "reason": "X"}, follow_redirects=True)
 check("in-person Friday blocked", b"clinics are closed on Friday" in r.data)
 r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": next_wd("Tuesday"), "appt_time": "10:00", "reason": "X"}, follow_redirects=True)
-check("online non-working day rejected", b"does not work on Tuesday" in r.data)
+check("online non-Friday rejected (Friday-only rule)", b"only on Friday" in r.data)
+# Regular doctor online on her own working day is also blocked:
+# other days are in-person clinic only.
+r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": next_wd("Monday"), "appt_time": "10:00", "reason": "X", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
+check("online working-day blocked for clinic doctor", b"only on Friday" in r.data and b"in-person" in r.data)
+r = c.post("/book", data={"doctor_id": sara, "service_id": "", "mode": "Online", "appt_date": next_wd("Monday"), "appt_time": "10:00", "reason": "X", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
+check("book-page online working-day blocked", b"only on Friday" in r.data)
 # pay the online fee through the normal payment flow
 r = c.get("/payments")
 check("online fee payable", b"Online Consultation" in r.data)
 r = c.post("/payments", data={"appointment_id": online_id, "amount": "500", "method": "Card"}, follow_redirects=True)
 check("pay online consultation fee", b"Payment recorded" in r.data)
+r = c.post(f"/appointments/{online_id}/reschedule", data={"appt_date": next_wd("Monday"), "appt_time": "15:30"}, follow_redirects=True)
+check("reschedule online to non-Friday blocked", b"only on Friday" in r.data)
 # reschedule online Friday -> next Friday keeps Online mode
 next_friday = (date.fromisoformat(friday) + timedelta(days=7)).isoformat()
 r = c.post(f"/appointments/{online_id}/reschedule", data={"appt_date": next_friday, "appt_time": "15:30"}, follow_redirects=True)
@@ -439,6 +447,11 @@ check("patient sees doctor reply", b"I am here" in r.data)
 # online-only doctor cannot be booked in-person, can online any weekday
 r = c.post("/book", data={"doctor_id": online_doc["DoctorID"], "mode": "In-person", "appt_date": next_wd("Tuesday"), "appt_time": "09:00", "reason": "X"}, follow_redirects=True)
 check("online-only in-person blocked", b"online only" in r.data)
+with m.app.app_context():
+    emerg_err = m._booking_error(online_doc["DoctorID"], next_wd("Tuesday"), "09:00", "Online")
+    clinic_err = m._booking_error(sara, next_wd("Tuesday"), "09:00", "Online")
+check("emergency doctor online any day, clinic doctor Friday-only",
+      emerg_err is None and clinic_err is not None and "only on Friday" in clinic_err)
 # payment blocked for seeded online appointment without documents
 with m.app.app_context():
     seeded_id = seeded_online["AppointmentID"] if seeded_online else None

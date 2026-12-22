@@ -26,7 +26,7 @@
                   {% if user.role == 'doctor' and row.SubSpecialty %}
                     <span class="mx-1">·</span><i class="bi bi-heart-pulse me-1"></i>{{ tr(row.SubSpecialty) }}
                   {% elif user.role == 'patient' and age is not none %}
-                    <span class="mx-1">·</span><i class="bi bi-cake2 me-1"></i>{{ age }} {{ tr('years old') }}
+                    <span class="mx-1">·</span><i class="bi bi-calendar3 me-1"></i>{{ age }} {{ tr('years old') }}
                   {% endif %}
                 </p>
               </div>

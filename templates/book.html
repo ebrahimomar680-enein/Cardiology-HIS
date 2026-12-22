@@ -5,7 +5,7 @@
   <div class="col-lg-8">
     <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Book an Appointment') }}</h1>
     <div class="alert alert-info">
-      {{ tr("In-person appointments are booked on the doctor's working days (shown next to each doctor). Friday is the doctors’ day off and the clinics are closed — Friday online video consultations are only with doctors who opted in (marked next to their name). A doctor cannot have two appointments at the same date and time.") }}
+      {{ tr("In-person appointments are booked on the doctor's working days (shown next to each doctor). Online consultations with clinic doctors are on Friday only, and only with doctors who opted in (marked next to their name) — on other days there is no online option, clinic only. A doctor cannot have two appointments at the same date and time.") }}
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">
@@ -20,7 +20,7 @@
                      {% if selected_mode == 'Online' %}checked{% endif %}>
               <label class="btn btn-outline-primary" for="mode-online"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}{% if online_service %} · {{ "{:,.0f}".format(online_service.Price|float) }} {{ tr('EGP') }}{% endif %}</label>
             </div>
-            <div class="form-text">{{ tr('Online = video call from home. Friday online only with doctors who opted in.') }}
+            <div class="form-text">{{ tr('Online = Friday video call from home, only with doctors who opted in. Other days: in-person clinic only.') }}
               <a href="{{ url_for('online_consultation') }}">{{ tr('Open the online consultation page') }}</a></div>
           </div>
           <div class="mb-3">
@@ -51,7 +51,7 @@
             <div class="col-md-6 mb-3">
               <label for="appt_date" class="form-label fw-semibold">{{ tr('Date') }}</label>
               <input type="date" name="appt_date" id="appt_date" class="form-control" min="{{ today }}" value="{{ selected_date }}" required>
-              <div class="form-text">{{ tr("Must be one of the doctor's working days.") }}</div>
+              <div class="form-text">{{ tr("In-person: one of the doctor's working days. Online: Friday only (opted-in doctors).") }}</div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="appt_time" class="form-label fw-semibold">{{ tr('Time') }}</label>

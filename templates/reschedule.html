@@ -15,7 +15,7 @@
       </div>
     </div>
     <div class="alert alert-info">
-{% if appointment.Mode == 'Online' %}{{ tr('Online consultations can move to one of the doctor’s working days, or to Friday only if this doctor opted in to Friday online. The new time must not already be booked.') }}{% else %}{{ tr("The new date must be one of the doctor's working days (clinics are closed on Friday), and the new time must not already be booked for this doctor.") }}{% endif %}
+{% if appointment.Mode == 'Online' %}{{ tr('Online consultations with clinic doctors can only move to a Friday, and only if this doctor opted in to Friday online. The new time must not already be booked.') }}{% else %}{{ tr("The new date must be one of the doctor's working days (clinics are closed on Friday), and the new time must not already be booked for this doctor.") }}{% endif %}
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">

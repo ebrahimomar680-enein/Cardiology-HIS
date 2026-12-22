@@ -17,8 +17,9 @@ and an admin area with charts, user/service/payment/message management.
 Teammate suggestions: hospital transfer/referral (REFERRAL table: a
 doctor refers a patient to another Cairo hospital with reason +
 urgency, status tracked Pending/Accepted/Completed/Cancelled) and
-online consultation (APPOINTMENT.Mode = 'Online'; clinics close on
-Friday, so Friday is bookable online only, by video call).
+online consultation (APPOINTMENT.Mode = 'Online') is Friday-only
+for regular clinic doctors who opted in; other days are in-person
+clinic only. The online-only emergency doctor is separate/all week.
 
 Run it with:  python app.py   then open http://127.0.0.1:5000
 """
@@ -139,9 +140,9 @@ SERVICES_SEED = [
      "Device interrogation, battery and lead check, reprogramming if needed.",
      750, 30, "Bring your device ID card."),
     ("Online Consultation", "Consultation",
-     "Video consultation with a cardiologist from home, on the "
-     "doctor's working days — and on Friday only with doctors who "
-     "opted in to Friday online clinics.",
+     "Video consultation with a cardiologist from home on Friday "
+     "only, with doctors who opted in to Friday online clinics. "
+     "On all other days, clinic doctors are in-person only.",
      500, 30, "You need a phone or computer with a camera and internet. "
               "Have your reports and medication list beside you."),
 ]
@@ -510,6 +511,12 @@ def seed_demo_data(db):
             db.execute("UPDATE SERVICE SET Price = ?"
                        " WHERE Name = ? AND Price = ?",
                        (service[3], service[0], _old_prices[service[0]]))
+        if service[0] == "Online Consultation":
+            # Friday-only rule: refresh the old seed description
+            # (admin-written descriptions without the old wording stay).
+            db.execute("UPDATE SERVICE SET Description = ?"
+                       " WHERE Name = ? AND Description LIKE"
+                       " '%working days%'", (service[2], service[0]))
         if service[0] not in existing_services:
             db.execute(
                 "INSERT INTO SERVICE (Name, Category, Description, Price,"
@@ -1518,11 +1525,12 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
                    mode="In-person"):
     """Return an error message if the slot breaks a booking rule.
 
-    In-person: only on the doctor's working days, and never on
-    Friday (the clinics are closed on Friday).
-    Online (video): on the doctor's working days, plus Friday ONLY
-    if that doctor opted in to Friday online clinics (Friday is
-    their day off — it is never automatic for every doctor).
+    Regular clinic doctors: in-person only on their working days
+    (never Friday — clinics closed), and online (video) ONLY on
+    Friday and only if they opted in to Friday online clinics
+    (Friday is their day off — never automatic). No online option
+    with a regular doctor on any other day. The online-only
+    emergency doctor is separate and covers the whole week.
     Either way a doctor cannot have two appointments at one time
     (the UNIQUE rule on APPOINTMENT enforces that).
     """
@@ -1562,10 +1570,14 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
         if mode == "Online":
             return ("Friday is this doctor's day off, and they have "
                     "not opted in to Friday online consultations. "
-                    "Please pick a doctor who offers Friday online, "
-                    "or choose another day.")
-        return ("The clinics are closed on Friday. "
-                "Please book an online consultation instead.")
+                    "Please pick a doctor who offers Friday online.")
+        return ("The clinics are closed on Friday. Friday online "
+                "is only with doctors who opted in.")
+    if mode == "Online":
+        return ("Online consultations with clinic doctors are only "
+                "on Friday, and only with doctors who opted in to "
+                "Friday online. On other days please book an "
+                "in-person clinic appointment.")
     if not query_one("SELECT 1 FROM DOCTOR_WORKDAY"
                      " WHERE DoctorID = ? AND WorkDay = ?",
                      (doctor_id, weekday)):
@@ -3541,7 +3553,8 @@ def ai_triage(text):
 
     Returns (urgency, ai_reply). Urgent/critical wording routes the
     chat straight to the online-only doctor; otherwise the patient
-    is advised to book a normal online consultation, and can still
+    is advised to book in-person (or Friday online if a doctor
+    opted in), and can still
     keep chatting / ask for the doctor.
     """
     low = (text or "").lower()
@@ -3557,7 +3570,9 @@ def ai_triage(text):
             "here and describe when it started.")
     return "Routine", (
         "AI triage: this does not sound immediately urgent from what "
-        "you wrote. You can book a normal online consultation, or keep "
+        "you wrote. You can book an in-person clinic appointment "
+        "(online with clinic doctors is Friday only, with doctors "
+        "who opted in), or keep "
         "describing your symptoms here and I will re-check urgency. "
         "This is triage only, not a diagnosis.")
 
@@ -3595,7 +3610,8 @@ def _add_chat_message(chat_id, sender_role, sender_name, body):
 @app.route("/online-consultation", methods=["GET", "POST"])
 @login_required("patient")
 def online_consultation():
-    """Book a video consultation (Friday only with opted-in doctors)."""
+    """Book a video consultation: regular doctors Friday-only and
+    only if opted in; online-only emergency doctor all week."""
     service = online_service()
     doctors = doctors_with_workdays()
     if request.method == "POST":
@@ -3660,8 +3676,10 @@ def online_consultation():
         free = [s for s in TIME_SLOTS if s not in taken][:4]
         if free:
             friday_slots.append({"doctor": doc, "slots": free})
+    eligible = [d for d in doctors
+                if d["FridayOnline"] or d["IsOnlineOnly"]]
     return render_template(
-        "online_consultation.html", doctors=doctors, service=service,
+        "online_consultation.html", doctors=eligible, service=service,
         checklist=CONSULTATION_CHECKLIST,
         today=date.today().isoformat(), time_slots=TIME_SLOTS,
         friday=friday.isoformat(), friday_slots=friday_slots,

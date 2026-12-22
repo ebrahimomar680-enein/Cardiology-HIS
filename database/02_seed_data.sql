@@ -23,7 +23,7 @@ INSERT INTO SERVICE (Name, Category, Description, Price, DurationMinutes, Prepar
 ('Troponin Blood Test', 'Laboratory', 'Heart-muscle injury marker used in chest-pain assessment.', 450, 10, 'No preparation needed.'),
 ('BNP Blood Test', 'Laboratory', 'B-type natriuretic peptide, a heart-failure marker.', 900, 10, 'No preparation needed.'),
 ('Pacemaker / ICD Check', 'Monitoring', 'Device interrogation, battery and lead check, reprogramming if needed.', 750, 30, 'Bring your device ID card.'),
-('Online Consultation', 'Consultation', 'Video consultation with a cardiologist from home. On the doctor''s working days, and on Friday only with doctors who opted in to Friday online clinics.', 500, 30, 'You need a phone or computer with a camera and internet.')
+('Online Consultation', 'Consultation', 'Video consultation with a cardiologist from home on Friday only, with doctors who opted in to Friday online clinics. On all other days, clinic doctors are in-person only.', 500, 30, 'You need a phone or computer with a camera and internet.')
 ON CONFLICT DO NOTHING;
 
 -- Demo admin --------------------------------------------------
