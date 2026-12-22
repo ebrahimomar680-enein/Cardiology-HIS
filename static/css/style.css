@@ -2436,7 +2436,7 @@ body { overflow-x: clip; }
   .app-navbar .nav-link { white-space: normal; }
   .nav-actions { justify-content: flex-start; }
 }
-main .container, main .row { max-width: 100%; }
+/* containers keep Bootstrap's centred max-width */
 .card, .doctor-card, .doc-card { min-width: 0; }
 .doc-head-text, .doc-meta-value { min-width: 0; overflow-wrap: anywhere; }
 .doc-rating { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
@@ -2484,4 +2484,107 @@ main > .d-flex p, main .alert { overflow-wrap: anywhere; min-width: 0; }
   .nav-shell { padding-inline: .75rem; }
   main > h1, main > .card, main > .d-flex, main > .alert { width: calc(100% - 1.5rem); }
   main > .row { width: calc(100% - .25rem); }
+}
+
+/* ============================================================
+   BALANCED LAYOUT (Omar): everything centred in one shared
+   container, natural spacing, nothing stuck to a side,
+   nothing off-screen, navbar one comfortable row.
+   ============================================================ */
+.container, .nav-shell { max-width: 1320px; margin-inline: auto; }
+main > .row { width: calc(100% - .5rem); max-width: 1320px; margin-inline: auto; }
+@media (max-width: 575.98px){ main > .row { width: 100%; } }
+.section-subtitle { margin-inline: 0; }
+.text-center .section-subtitle { margin-inline: auto; }
+img, svg, video, canvas { max-width: 100%; }
+.table-responsive { max-width: 100%; overflow-x: auto; }
+html[lang="ar"] .brand-sub { letter-spacing: 0; }
+.navbar-brand { min-width: 0; }
+.brand-text { white-space: nowrap; }
+
+/* Navbar: brand | centred links | compact actions, one row */
+.app-navbar .nav-shell { display: flex; align-items: center; gap: 1rem; }
+.app-navbar .navbar-collapse { flex: 1 1 auto; min-width: 0; }
+.app-navbar .navbar-nav { margin-inline: auto; align-items: center; }
+.nav-actions { flex-wrap: nowrap; gap: .45rem !important; margin-inline-start: auto; }
+.nav-actions .btn-theme-toggle { width: 2.35rem; height: 2.35rem; flex: 0 0 auto; }
+.lang-switch .btn { padding: .32rem .6rem; }
+.user-menu-btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .28rem .7rem .28rem .3rem; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--warm-surface); color: var(--ink);
+  max-width: 13rem;
+}
+[dir="rtl"] .user-menu-btn { padding: .28rem .3rem .28rem .7rem; }
+.user-menu-btn:hover, .user-menu-btn:focus { border-color: var(--crimson); color: var(--crimson); }
+.user-menu-btn .user-avatar { width: 1.9rem; height: 1.9rem; flex: 0 0 auto; display:inline-flex;align-items:center;justify-content:center; }
+.user-menu-btn .user-badge-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
+.user-menu-btn .user-name { font-weight: 700; font-size: .88rem; max-width: 7.5rem; }
+.user-menu-btn .user-role { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+html[lang="ar"] .user-menu-btn .user-role { letter-spacing: 0; }
+.user-menu-head { font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 1399.98px){
+  .app-navbar.is-logged-in .user-badge-text { display: none; }
+  .user-menu-btn { padding: .28rem .45rem; }
+  .app-navbar .nav-link i { display: none; }
+  .app-navbar .nav-link { padding-inline: .55rem !important; }
+}
+@media (min-width: 1200px){
+  .app-navbar .navbar-collapse { display: flex !important; align-items: center; }
+  .app-navbar .navbar-nav { flex-direction: row; flex-wrap: nowrap; }
+}
+@media (max-width: 1199.98px){
+  .app-navbar .nav-shell { flex-wrap: wrap; }
+  .app-navbar .navbar-collapse { flex-basis: 100%; }
+  .app-navbar .navbar-nav { align-items: stretch; margin-inline: 0; }
+  .app-navbar .nav-link { text-align: start; }
+  .app-navbar .nav-link i { display: inline-block; }
+  .nav-actions { flex-wrap: wrap; justify-content: center; margin-inline: auto; padding-block: .6rem; }
+  .user-menu-btn .user-badge-text { display: flex; }
+}
+/* Cards / rows: equal breathing room, no side-stuck blocks */
+.row { --bs-gutter-x: 1.5rem; }
+.card-body { overflow-wrap: break-word; }
+.d-flex { min-width: 0; }
+@media (max-width: 575.98px){
+  .section { padding-block: 2.6rem; }
+  .hero { padding-block: 3rem 3.6rem; }
+  .nav-shell { padding-inline: .75rem; }
+  .brand-text { font-size: 1.05rem; }
+}
+.nav-actions { flex: 0 0 auto; flex-wrap: nowrap !important; }
+.app-navbar .navbar-brand { flex: 0 0 auto; }
+@media (max-width: 1499.98px){
+  .app-navbar.is-logged-in .brand-sub { display: none; }
+  .app-navbar.is-logged-in .brand-text { font-size: 1.08rem; }
+  .app-navbar.is-logged-in .user-menu-btn .user-badge-text { display: none; }
+}
+html[lang="ar"] .brand-text { font-size: 1.05rem; }
+@media (max-width: 1199.98px){
+  .nav-actions { flex-wrap: wrap !important; }
+  .app-navbar.is-logged-in .user-menu-btn .user-badge-text { display: flex; }
+}
+@media (min-width: 1400px){
+  .app-navbar .nav-shell { gap: .6rem; }
+  .app-navbar .nav-link { font-size: .92rem; padding: .45rem .5rem !important; }
+  .app-navbar .brand-sub { display: none; }
+  .nav-actions { gap: .35rem !important; }
+}
+@media (max-width: 1399.98px){
+  .app-navbar .nav-shell { flex-wrap: wrap; }
+  .app-navbar .navbar-collapse { flex-basis: 100%; }
+  .app-navbar .navbar-nav { align-items: stretch; margin-inline: 0; flex-direction: column; }
+  .app-navbar .nav-link i { display: inline-block; }
+  .nav-actions { flex-wrap: wrap !important; justify-content: center; margin-inline: auto; padding-block: .6rem; }
+  .app-navbar.is-logged-in .user-menu-btn .user-badge-text { display: flex; }
+  .app-navbar .brand-sub { display: block; }
+}
+@media (min-width: 1400px){
+  .app-navbar .brand-sub { display: none !important; }
+  html[lang="ar"] .app-navbar.is-logged-in .brand-accent { display: none; }
+}
+@media (max-width: 575.98px){
+  html[lang="ar"] .brand-accent { display: none; }
+  .app-navbar .nav-shell { flex-wrap: nowrap; }
+  .navbar-toggler { flex: 0 0 auto; }
 }
