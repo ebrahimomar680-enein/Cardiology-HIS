@@ -2422,3 +2422,35 @@ html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-
   .video-stage-self { min-width: 5rem; font-size: .72rem; }
   .referral-status-form { min-width: 9.5rem; }
 }
+
+/* --- Spacing / overflow audit (navbar, toolbars, tables, cards) --- */
+.nav-actions { row-gap: .65rem; column-gap: .85rem !important; }
+.nav-actions .btn, .nav-actions .lang-switch .btn { white-space: nowrap; }
+.app-navbar .navbar-nav { gap: .15rem; }
+.app-navbar .nav-link { white-space: nowrap; }
+@media (max-width: 1199.98px) {
+  .app-navbar .nav-link { white-space: normal; }
+  .nav-actions { justify-content: flex-start; }
+}
+main .container, main .row { max-width: 100%; }
+.card, .doctor-card, .doc-card { min-width: 0; }
+.doc-head-text, .doc-meta-value { min-width: 0; overflow-wrap: anywhere; }
+.doc-rating { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.table-responsive { border-radius: .9rem; }
+.table th, .table td { white-space: normal; overflow-wrap: anywhere; }
+.table .btn { white-space: nowrap; }
+.btn-group, .toolbar, .d-flex { row-gap: .5rem; }
+.prereq-box legend { float: none; width: auto; }
+.chat-box { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: .75rem; }
+.chat-msg { max-width: 88%; padding: .7rem .9rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--warm-surface); overflow-wrap: anywhere; }
+.chat-patient { align-self: flex-end; background: var(--crimson-soft); }
+.chat-ai { align-self: center; background: #fff7e6; color: #4c3a12; }
+[data-bs-theme="dark"] .chat-ai { background: #3a2f16; color: #ffe9b8; }
+.chat-doctor { align-self: flex-start; }
+.chat-meta { font-size: .82rem; margin-bottom: .25rem; }
+.chat-form input { min-width: min(100%, 14rem); }
+@media (max-width: 575.98px) {
+  .chat-msg { max-width: 100%; }
+  .nav-actions .btn { padding-inline: .65rem; }
+  .table td, .table th { padding: .55rem; }
+}

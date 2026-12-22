@@ -31,7 +31,7 @@ import sqlite3
 from datetime import date, datetime, time, timedelta
 from functools import wraps
 
-from flask import (Flask, Response, abort, flash, g, redirect,
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template,
                    request, send_from_directory, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -192,7 +192,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'n': 'n', 't': 't'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't'}
 
 
 class Row(dict):
@@ -447,6 +447,8 @@ def init_db():
         _add_column_if_missing(db, "APPOINTMENT", "Mode",
                                "TEXT NOT NULL DEFAULT 'In-person'")
         _add_column_if_missing(db, "NOTIFICATION", "DedupeKey", "TEXT")
+        _add_column_if_missing(db, "DOCTOR", "IsOnlineOnly",
+                               "INTEGER NOT NULL DEFAULT 0")
         for col in ("Allergies", "Conditions", "EmergencyContactName",
                     "EmergencyContactPhone"):
             _add_column_if_missing(db, "PATIENT", col, "TEXT")
@@ -527,6 +529,29 @@ def seed_demo_data(db):
         for day in workdays:
             db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
                        (row[0], day))
+
+    # Online-only emergency doctor: works online all week (not only
+    # Friday), no clinic room. Admin-created like every doctor account.
+    db.execute(
+        "INSERT OR IGNORE INTO DOCTOR (FullName, SubSpecialty, Phone,"
+        " Email, Password, ClinicRoom, IsOnlineOnly, AdminID)"
+        " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+        ("Dr. Mariam Adel", "Online Emergency Cardiology", "01000000006",
+         "online@cardio.his", generate_password_hash("doctor123"),
+         "Online only", admin_id))
+    online_doc = db.execute(
+        "SELECT DoctorID FROM DOCTOR WHERE Email = 'online@cardio.his'"
+    ).fetchone()
+    if online_doc:
+        db.execute(
+            "UPDATE DOCTOR SET IsOnlineOnly = 1,"
+            " SubSpecialty = 'Online Emergency Cardiology',"
+            " ClinicRoom = 'Online only' WHERE DoctorID = ?",
+            (online_doc[0],))
+        for day in WEEKDAYS:
+            db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
+                       (online_doc[0], day))
+        doctor_ids["online@cardio.his"] = online_doc[0]
 
     patients = [
         ("Ahmed Ali", "1990-05-14", "Male", "O+", "01100000001", "ahmed@patient.his"),
@@ -1237,8 +1262,20 @@ def contact():
 # ----------------------------------------------------------------------
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    """Public registration is for PATIENTS only.
+
+    Doctor accounts are created by the admin only, so nobody can
+    register themselves as a doctor (fraud prevention). A forged
+    role=doctor/admin submission is rejected here on the server,
+    not only hidden in the form.
+    """
     if request.method == "POST":
         role = request.form.get("role", "patient")
+        if role != "patient":
+            flash("Doctor accounts are created by the hospital admin only. "
+                  "Patients can register here.", "danger")
+            return render_template("register.html", weekdays=WEEKDAYS,
+                                   blood_types=BLOOD_TYPES), 403
         name = request.form["name"].strip()
         email = request.form["email"].strip().lower()
         phone = request.form.get("phone", "").strip()
@@ -1252,40 +1289,24 @@ def register():
             flash("This email is already registered. Please log in.", "danger")
             return redirect(url_for("login"))
         hashed = generate_password_hash(password)
-        if role == "doctor":
-            workdays = [d for d in request.form.getlist("workdays")
-                        if d in WEEKDAYS]
-            if not workdays:
-                flash("Please choose at least one working day.", "danger")
-                return render_template("register.html", weekdays=WEEKDAYS,
-                                       blood_types=BLOOD_TYPES)
-            cursor = execute(
-                "INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email,"
-                " Password, ClinicRoom) VALUES (?, ?, ?, ?, ?, ?)",
-                (name, request.form.get("subspecialty", "").strip(), phone,
-                 email, hashed, request.form.get("clinic_room", "").strip()))
-            for day in workdays:
-                execute("INSERT INTO DOCTOR_WORKDAY VALUES (?, ?)",
-                        (cursor.lastrowid, day))
-        else:
-            dob_raw = request.form.get("date_of_birth", "")
-            gender = request.form.get("gender", "")
-            blood = request.form.get("blood_type", "")
-            try:
-                dob = date.fromisoformat(dob_raw)
-                valid = dob < date.today() and gender in ("Male", "Female") \
-                    and blood in BLOOD_TYPES
-            except ValueError:
-                valid = False
-            if not valid:
-                flash("Please enter a valid date of birth, gender and "
-                      "blood type.", "danger")
-                return render_template("register.html", weekdays=WEEKDAYS,
-                                       blood_types=BLOOD_TYPES)
-            execute(
-                "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
-                " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (name, dob_raw, gender, blood, phone, email, hashed))
+        dob_raw = request.form.get("date_of_birth", "")
+        gender = request.form.get("gender", "")
+        blood = request.form.get("blood_type", "")
+        try:
+            dob = date.fromisoformat(dob_raw)
+            valid = dob < date.today() and gender in ("Male", "Female") \
+                and blood in BLOOD_TYPES
+        except ValueError:
+            valid = False
+        if not valid:
+            flash("Please enter a valid date of birth, gender and "
+                  "blood type.", "danger")
+            return render_template("register.html", weekdays=WEEKDAYS,
+                                   blood_types=BLOOD_TYPES)
+        execute(
+            "INSERT INTO PATIENT (FullName, DateOfBirth, Gender, BloodType,"
+            " Phone, Email, Password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name, dob_raw, gender, blood, phone, email, hashed))
         flash("Account created. You can now log in.", "success")
         return redirect(url_for("login"))
     return render_template("register.html", weekdays=WEEKDAYS,
@@ -1426,9 +1447,24 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
     """
     if mode not in APPOINTMENT_MODES:
         return "Please choose in-person or online."
-    if not query_one("SELECT 1 FROM DOCTOR WHERE DoctorID = ?",
-                     (doctor_id,)):
+    doctor = query_one("SELECT IsOnlineOnly FROM DOCTOR WHERE DoctorID = ?",
+                       (doctor_id,))
+    if not doctor:
         return "Please choose a valid doctor."
+    if doctor["IsOnlineOnly"] and mode != "Online":
+        return ("This doctor works online only. Please book an online "
+                "consultation or use the emergency chat.")
+    if doctor["IsOnlineOnly"] and mode == "Online":
+        # Online-only doctor covers the whole week, not Friday only.
+        try:
+            chosen_day = date.fromisoformat(appt_date)
+        except (ValueError, TypeError):
+            return "Please choose a valid date."
+        if chosen_day < date.today():
+            return "Please choose a date in the future."
+        if appt_time is not None and appt_time not in TIME_SLOTS:
+            return "Please choose a valid appointment time."
+        return None
     try:
         chosen = date.fromisoformat(appt_date)
     except (ValueError, TypeError):
@@ -1481,6 +1517,9 @@ def book_appointment():
         elif mode == "Online" and online is not None:
             service_id = online["ServiceID"]
         error = _booking_error(doctor_id, appt_date, appt_time, mode)
+        doc_files = []
+        if not error and mode == "Online":
+            error, doc_files = _consultation_documents_error()
         if error:
             flash(error, "danger")
         else:
@@ -1492,6 +1531,8 @@ def book_appointment():
                     (appt_date, appt_time, reason, mode,
                      current_user()["id"], doctor_id, service_id))
                 if mode == "Online":
+                    _save_consultation_documents(
+                        current_user()["id"], cursor.lastrowid, doc_files)
                     doctor = query_one(
                         "SELECT FullName FROM DOCTOR WHERE DoctorID = ?",
                         (doctor_id,))
@@ -1844,6 +1885,10 @@ def payments():
             (appointment_id, pid))
         if appointment is None:
             flash("Appointment not found.", "danger")
+        elif appointment["Mode"] == "Online" and not _online_documents_uploaded(appointment_id):
+            flash("Before paying for an online consultation, please upload "
+                  "the essential tests / X-rays / reports first from the "
+                  "online consultation page.", "danger")
         elif query_one("SELECT 1 FROM PAYMENT WHERE AppointmentID = ?"
                        " AND Status = 'Paid'", (appointment_id,)):
             flash("This appointment is already paid.", "warning")
@@ -3337,6 +3382,129 @@ def admin_referral_status(referral_id):
     return redirect(url_for("admin_referrals"))
 
 
+
+# --- Online consultation prerequisites + emergency chat helpers ---
+CONSULTATION_CHECKLIST = [
+    ("ecg_report", "Latest ECG / test report"),
+    ("labs_xray", "Essential lab tests or X-ray / echo images"),
+    ("medication_list", "Current medication list"),
+]
+
+def _consultation_documents_error():
+    """Validate the before-payment checklist + uploaded files.
+
+    Returns (error_message, [(doc_type, file), ...]). At least one
+    real file (PDF/image) and the essential checklist confirmations
+    are required before an online consultation can be booked/paid.
+    """
+    checked = set(request.form.getlist("prereq"))
+    required = {key for key, _ in CONSULTATION_CHECKLIST}
+    files = [f for f in request.files.getlist("documents")
+             if f and f.filename]
+    if not required.issubset(checked):
+        return ("Before paying, please confirm the essential tests, "
+                "X-rays/reports and medication list checklist."), []
+    if not files:
+        return ("Before paying, please upload at least one essential "
+                "test, X-ray or report file (PDF or image)."), []
+    for f in files:
+        ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+        if ext not in ALLOWED_UPLOAD_EXTENSIONS:
+            return ("Uploaded files must be PDF or image files "
+                    "(png, jpg, jpeg, pdf)."), []
+    return None, files
+
+
+def _save_consultation_documents(patient_id, appointment_id, files):
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    for f in files:
+        safe = secure_filename(f.filename)
+        stamp = datetime.now().strftime("%Y%m%d%H%M%S%f")
+        stored = f"consult_{patient_id}_{appointment_id}_{stamp}_{safe}"
+        f.save(os.path.join(app.config["UPLOAD_FOLDER"], stored))
+        execute(
+            "INSERT INTO CONSULTATION_DOCUMENT (PatientID, AppointmentID,"
+            " DocType, FileName, FilePath) VALUES (?, ?, ?, ?, ?)",
+            (patient_id, appointment_id, "Essential test / X-ray / report",
+             safe, f"uploads/{stored}"))
+
+
+def _online_documents_uploaded(appointment_id):
+    return query_one(
+        "SELECT COUNT(*) n FROM CONSULTATION_DOCUMENT"
+        " WHERE AppointmentID = ?", (appointment_id,))["n"] > 0
+
+
+URGENT_KEYWORDS = [
+    "chest pain", "chest pressure", "shortness of breath",
+    "cannot breathe", "can't breathe", "difficulty breathing",
+    "faint", "fainted", "collapse", "severe palpitation",
+    "pain radiating", "sweating", "emergency", "urgent",
+    "ألم في الصدر", "الم في الصدر", "وجع صدر", "ضيق تنفس",
+    "مش قادر اتنفس", "إغماء", "اغماء", "دوخة شديدة", "طوارئ",
+]
+CRITICAL_KEYWORDS = [
+    "crushing chest", "cannot breathe", "can't breathe", "collapse",
+    "fainted", "unconscious", "ألم شديد في الصدر", "مش قادر اتنفس",
+    "إغماء",
+]
+
+def ai_triage(text):
+    """Rule-based AI triage demo (not a diagnosis).
+
+    Returns (urgency, ai_reply). Urgent/critical wording routes the
+    chat straight to the online-only doctor; otherwise the patient
+    is advised to book a normal online consultation, and can still
+    keep chatting / ask for the doctor.
+    """
+    low = (text or "").lower()
+    if any(k in low for k in CRITICAL_KEYWORDS):
+        return "Critical", (
+            "AI triage: your symptoms sound critical. I am routing you "
+            "now to our online emergency doctor in this chat. If this "
+            "is life-threatening, call 123 immediately.")
+    if any(k in low for k in URGENT_KEYWORDS):
+        return "Urgent", (
+            "AI triage: this sounds urgent, so I am routing you now to "
+            "our online emergency doctor in this same chat. Please stay "
+            "here and describe when it started.")
+    return "Routine", (
+        "AI triage: this does not sound immediately urgent from what "
+        "you wrote. You can book a normal online consultation, or keep "
+        "describing your symptoms here and I will re-check urgency. "
+        "This is triage only, not a diagnosis.")
+
+
+def online_doctor():
+    return query_one(
+        "SELECT * FROM DOCTOR WHERE IsOnlineOnly = 1"
+        " ORDER BY DoctorID LIMIT 1")
+
+
+def _chat_or_404(chat_id):
+    chat = query_one(
+        "SELECT c.*, p.FullName AS PatientName, d.FullName AS DoctorName"
+        " FROM EMERGENCY_CHAT c JOIN PATIENT p ON p.PatientID = c.PatientID"
+        " LEFT JOIN DOCTOR d ON d.DoctorID = c.DoctorID"
+        " WHERE c.ChatID = ?", (chat_id,))
+    if chat is None:
+        abort(404)
+    user = current_user()
+    if not (user["role"] == "admin"
+            or (user["role"] == "patient" and user["id"] == chat["PatientID"])
+            or (user["role"] == "doctor" and user["id"] == chat["DoctorID"])):
+        abort(403)
+    return chat
+
+
+def _add_chat_message(chat_id, sender_role, sender_name, body):
+    cur = execute(
+        "INSERT INTO CHAT_MESSAGE (ChatID, SenderRole, SenderName, Body)"
+        " VALUES (?, ?, ?, ?)", (chat_id, sender_role, sender_name, body))
+    execute("UPDATE EMERGENCY_CHAT SET UpdatedAt = ? WHERE ChatID = ?",
+            (datetime.now().isoformat(timespec="seconds"), chat_id))
+    return cur.lastrowid
+
 @app.route("/online-consultation", methods=["GET", "POST"])
 @login_required("patient")
 def online_consultation():
@@ -3349,6 +3517,9 @@ def online_consultation():
         appt_time = request.form.get("appt_time", "")
         reason = request.form.get("reason", "").strip()
         error = _booking_error(doctor_id, appt_date, appt_time, "Online")
+        doc_error, doc_files = _consultation_documents_error()
+        if not error and doc_error:
+            error = doc_error
         if error:
             flash(error, "danger")
         elif service is None:
@@ -3363,6 +3534,8 @@ def online_consultation():
                     (appt_date, appt_time, reason,
                      current_user()["id"], doctor_id,
                      service["ServiceID"]))
+                _save_consultation_documents(
+                    current_user()["id"], cursor.lastrowid, doc_files)
                 doctor = query_one(
                     "SELECT FullName FROM DOCTOR WHERE DoctorID = ?",
                     (doctor_id,))
@@ -3398,6 +3571,7 @@ def online_consultation():
             friday_slots.append({"doctor": doc, "slots": free})
     return render_template(
         "online_consultation.html", doctors=doctors, service=service,
+        checklist=CONSULTATION_CHECKLIST,
         today=date.today().isoformat(), time_slots=TIME_SLOTS,
         friday=friday.isoformat(), friday_slots=friday_slots,
         selected_date=request.args.get("date") or friday.isoformat(),
@@ -3449,6 +3623,118 @@ def online_join(appointment_id):
     appt = _online_appointment_or_404(appointment_id)
     return render_template("online_join.html", appt=appt)
 
+
+
+@app.route("/emergency-chat", methods=["GET", "POST"])
+@login_required("patient")
+def emergency_chat():
+    """Start an online emergency chat: patient + AI triage + doctor.
+
+    Realtime note: Vercel serverless Flask cannot hold a persistent
+    websocket, so messages are delivered by short polling every few
+    seconds (websocket-style live chat). The UI says this honestly.
+    """
+    pid = current_user()["id"]
+    doc = online_doctor()
+    if request.method == "POST":
+        symptoms = request.form.get("symptoms", "").strip()
+        if not symptoms:
+            flash("Please describe your symptoms first.", "danger")
+        elif doc is None:
+            flash("The online emergency doctor is not available right now.",
+                  "danger")
+        else:
+            urgency, ai_reply = ai_triage(symptoms)
+            status = "WithDoctor" if urgency in ("Urgent", "Critical") else "Triage"
+            cur = execute(
+                "INSERT INTO EMERGENCY_CHAT (PatientID, DoctorID, Status,"
+                " Urgency) VALUES (?, ?, ?, ?)",
+                (pid, doc["DoctorID"], status, urgency))
+            chat_id = cur.lastrowid
+            _add_chat_message(chat_id, "patient", current_user()["name"],
+                              symptoms)
+            _add_chat_message(chat_id, "ai", "AI Triage", ai_reply)
+            if status == "WithDoctor":
+                _add_chat_message(
+                    chat_id, "ai", "AI Triage",
+                    f"{doc['FullName']} (online emergency doctor) has "
+                    "joined this chat and can reply here.")
+                notify("doctor", doc["DoctorID"],
+                       "Urgent emergency chat waiting",
+                       f"{current_user()['name']}: {symptoms[:120]}",
+                       f"/emergency-chat/{chat_id}")
+            return redirect(url_for("emergency_chat_room", chat_id=chat_id))
+    chats = query(
+        "SELECT c.*, d.FullName AS DoctorName FROM EMERGENCY_CHAT c"
+        " LEFT JOIN DOCTOR d ON d.DoctorID = c.DoctorID"
+        " WHERE c.PatientID = ? ORDER BY c.ChatID DESC", (pid,))
+    return render_template("emergency_chat.html", chats=chats, doctor=doc)
+
+
+@app.route("/emergency-chat/<int:chat_id>", methods=["GET", "POST"])
+@login_required()
+def emergency_chat_room(chat_id):
+    chat = _chat_or_404(chat_id)
+    user = current_user()
+    if request.method == "POST":
+        body = request.form.get("body", "").strip()
+        if body:
+            role = user["role"] if user["role"] in ("patient", "doctor") else "doctor"
+            _add_chat_message(chat_id, role, user["name"], body)
+            if role == "patient" and chat["Status"] == "Triage":
+                urgency, ai_reply = ai_triage(body)
+                if urgency in ("Urgent", "Critical"):
+                    execute(
+                        "UPDATE EMERGENCY_CHAT SET Status = 'WithDoctor',"
+                        " Urgency = ? WHERE ChatID = ?", (urgency, chat_id))
+                    _add_chat_message(chat_id, "ai", "AI Triage", ai_reply)
+                    if chat["DoctorID"]:
+                        notify("doctor", chat["DoctorID"],
+                               "Urgent emergency chat waiting",
+                               f"{user['name']}: {body[:120]}",
+                               f"/emergency-chat/{chat_id}")
+                else:
+                    _add_chat_message(chat_id, "ai", "AI Triage", ai_reply)
+            elif role == "doctor":
+                notify("patient", chat["PatientID"],
+                       "Online doctor replied in emergency chat",
+                       body[:120], f"/emergency-chat/{chat_id}")
+            elif role == "patient" and chat["DoctorID"]:
+                notify("doctor", chat["DoctorID"],
+                       "Patient replied in emergency chat",
+                       body[:120], f"/emergency-chat/{chat_id}")
+        return redirect(url_for("emergency_chat_room", chat_id=chat_id))
+    messages = query(
+        "SELECT * FROM CHAT_MESSAGE WHERE ChatID = ? ORDER BY MessageID",
+        (chat_id,))
+    return render_template("emergency_chat_room.html", chat=chat,
+                           messages=messages)
+
+
+@app.route("/emergency-chat/<int:chat_id>/messages")
+@login_required()
+def emergency_chat_messages(chat_id):
+    """Polling endpoint for live messages (websocket-style realtime)."""
+    _chat_or_404(chat_id)
+    after = request.args.get("after", 0, type=int)
+    rows = query(
+        "SELECT * FROM CHAT_MESSAGE WHERE ChatID = ? AND MessageID > ?"
+        " ORDER BY MessageID", (chat_id, after))
+    return jsonify(messages=[{
+        "id": r["MessageID"], "role": r["SenderRole"],
+        "name": r["SenderName"], "body": r["Body"],
+        "at": str(r["CreatedAt"] or "")} for r in rows])
+
+
+@app.route("/doctor/emergency-chats")
+@login_required("doctor")
+def doctor_emergency_chats():
+    chats = query(
+        "SELECT c.*, p.FullName AS PatientName FROM EMERGENCY_CHAT c"
+        " JOIN PATIENT p ON p.PatientID = c.PatientID"
+        " WHERE c.DoctorID = ? ORDER BY c.ChatID DESC",
+        (current_user()["id"],))
+    return render_template("doctor_emergency_chats.html", chats=chats)
 
 @app.route("/uploads/<path:filename>")
 @login_required()

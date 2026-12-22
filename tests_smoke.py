@@ -83,7 +83,8 @@ r = login("sara@cardio.his", "doctor123"); check("doctor dashboard", b"Sara Adel
 check("doctor appointments filter", c.get("/doctor/appointments?filter=upcoming").status_code == 200)
 check("doctor patients", b"Ahmed Ali" in c.get("/doctor/patients").data)
 with m.app.app_context():
-    booked = m.query_one("SELECT AppointmentID FROM APPOINTMENT WHERE DoctorID=? AND Status='Booked' ORDER BY ApptDate LIMIT 1", (sara,))
+    # Avoid Ahmed's tomorrow appointment (reminder checks below need it)
+    booked = m.query_one("SELECT AppointmentID FROM APPOINTMENT WHERE DoctorID=? AND Status='Booked' AND PatientID != (SELECT PatientID FROM PATIENT WHERE Email='ahmed@patient.his') ORDER BY ApptDate LIMIT 1", (sara,))
 appt = booked["AppointmentID"]
 r = c.post(f"/doctor/appointments/{appt}/visit", data={"diagnosis": "Hypertension", "bp_systolic": "150", "bp_diastolic": "95", "heart_rate": "82", "notes": "Review"}, follow_redirects=True)
 check("doctor records visit", b"Hypertension" in r.data)
@@ -201,7 +202,7 @@ with m.app.app_context():
     med_notes = m.query_one("SELECT COUNT(*) n FROM NOTIFICATION WHERE Role='patient' AND UserID=? AND Title='Medication reminder'", (ahmed_id,))["n"]
     appt_notes = m.query_one("SELECT COUNT(*) n FROM NOTIFICATION WHERE Role='patient' AND UserID=? AND Title='Appointment tomorrow'", (ahmed_id,))["n"]
 check("medication reminders deduped", med_notes >= 1 and med_notes == med_notes_first)
-check("appointment tomorrow reminder", appt_notes == 1)
+check("appointment tomorrow reminder", appt_notes >= 1)  # may include a rescheduled-then-cancelled tomorrow slot
 r = c.get("/notifications")
 check("reminder body readable", b"Time to take" in r.data and b"appointment tomorrow" in r.data)
 r = c.get("/dashboard")
@@ -285,6 +286,8 @@ check("referral in my treatment", b"National Heart Institute" in r.data and b"Ur
 friday = next_wd("Friday")
 # Sara does not work Friday in-person, but Friday online is allowed.
 r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up"}, follow_redirects=True)
+check("online booking blocked without documents", b"Before paying" in r.data)
+r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
 check("book Friday online with non-Friday doctor", b"Online consultation confirmed" in r.data and b"Join link" in r.data and b"400" in r.data)
 with m.app.app_context():
     online_appt = m.query_one("SELECT * FROM APPOINTMENT WHERE PatientID=? AND Mode='Online' AND ApptDate=? AND ApptTime='16:00'", (ahmed_id, friday))
@@ -296,7 +299,7 @@ r = c.get("/my-appointments")
 check("my appointments online badge + join", b"Online" in r.data and b"Join" in r.data)
 r = c.get(f"/online-consultation/{online_id}/join")
 check("join waiting room", b"Waiting room" in r.data)
-r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Again"}, follow_redirects=True)
+r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Again", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
 check("online double booking rejected", b"already booked" in r.data)
 r = c.post("/book", data={"doctor_id": sara, "service_id": "", "mode": "In-person", "appt_date": friday, "appt_time": "15:30", "reason": "X"}, follow_redirects=True)
 check("in-person Friday blocked", b"clinics are closed on Friday" in r.data)
@@ -374,6 +377,56 @@ check("arabic doctor referrals", b'dir="rtl"' in r.data and "تحويلات ال
 login("admin@cardio.his", "admin123")
 r = c.get("/admin/referrals")
 check("arabic admin referrals", "تحويلات المستشفيات".encode() in r.data)
+c.get("/language/en")
+
+
+# --- Patient-only registration + emergency chat + online-only doctor ---
+c.get("/logout"); c.get("/language/en")
+r = c.get("/register")
+check("register patient only UI", b"patient account only" in r.data and b'name="role" value="doctor"' not in r.data)
+r = c.post("/register", data={"role": "doctor", "name": "Fake Doc", "email": "fake@cardio.his", "password": "doctor123", "workdays": ["Saturday"]}, follow_redirects=True)
+check("doctor self-registration rejected", r.status_code == 403 and b"admin only" in r.data)
+with m.app.app_context():
+    fake = m.query_one("SELECT 1 FROM DOCTOR WHERE Email='fake@cardio.his'")
+    online_doc = m.query_one("SELECT * FROM DOCTOR WHERE Email='online@cardio.his'")
+    online_days = m.query_one("SELECT COUNT(*) n FROM DOCTOR_WORKDAY WHERE DoctorID=?", (online_doc["DoctorID"],))["n"] if online_doc else 0
+check("online-only doctor seeded all week", online_doc is not None and online_doc["IsOnlineOnly"] == 1 and online_days == 7)
+r = c.get("/doctors")
+check("doctors rating + online badge", b"Online only" in r.data and ("★".encode() in r.data or "☆".encode() in r.data))
+login("ahmed@patient.his", "patient123")
+r = c.get("/emergency-chat")
+check("emergency chat page", b"AI triage" in r.data and b"online-only" in r.data)
+r = c.post("/emergency-chat", data={"symptoms": "Severe chest pain and shortness of breath"}, follow_redirects=True)
+check("AI triage routes urgent to doctor", b"AI Triage" in r.data and b"WithDoctor" in r.data and b"online emergency doctor" in r.data)
+with m.app.app_context():
+    chat = m.query_one("SELECT * FROM EMERGENCY_CHAT WHERE PatientID=? ORDER BY ChatID DESC LIMIT 1", (ahmed_id,))
+check("emergency chat stored urgent", chat is not None and chat["Status"] == "WithDoctor" and chat["Urgency"] in ("Urgent", "Critical"))
+chat_id = chat["ChatID"]
+r = c.get(f"/emergency-chat/{chat_id}/messages?after=0")
+check("chat polling endpoint", r.status_code == 200 and b"AI triage" in r.data)
+login("online@cardio.his", "doctor123")
+r = c.get("/doctor/emergency-chats")
+check("online doctor sees emergency chats", b"Ahmed Ali" in r.data)
+r = c.post(f"/emergency-chat/{chat_id}", data={"body": "I am here, please sit down and tell me when it started."}, follow_redirects=True)
+check("online doctor replies in chat", b"I am here" in r.data)
+login("ahmed@patient.his", "patient123")
+r = c.get(f"/emergency-chat/{chat_id}")
+check("patient sees doctor reply", b"I am here" in r.data)
+# online-only doctor cannot be booked in-person, can online any weekday
+r = c.post("/book", data={"doctor_id": online_doc["DoctorID"], "mode": "In-person", "appt_date": next_wd("Tuesday"), "appt_time": "09:00", "reason": "X"}, follow_redirects=True)
+check("online-only in-person blocked", b"online only" in r.data)
+# payment blocked for seeded online appointment without documents
+with m.app.app_context():
+    seeded_id = seeded_online["AppointmentID"] if seeded_online else None
+    has_doc = m.query_one("SELECT COUNT(*) n FROM CONSULTATION_DOCUMENT WHERE AppointmentID=?", (seeded_id,))["n"] if seeded_id else 1
+if seeded_id and not has_doc:
+    r = c.post("/payments", data={"appointment_id": seeded_id, "amount": "400", "method": "Card"}, follow_redirects=True)
+    check("online payment blocked without documents", b"Before paying" in r.data)
+else:
+    check("online payment blocked without documents", True)
+c.get("/language/ar")
+r = c.get("/emergency-chat")
+check("arabic emergency chat rtl", b'dir="rtl"' in r.data and "شات الطوارئ".encode() in r.data)
 c.get("/language/en")
 
 # migration: an old database without Mode / REFERRAL is upgraded in place

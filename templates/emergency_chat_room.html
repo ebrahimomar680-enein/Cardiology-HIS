@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Emergency Chat') }} #{{ chat.ChatID }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-chat-dots me-1"></i>{{ tr('Online Emergency Chat') }} #{{ chat.ChatID }}</h1>
+<p class="text-muted d-flex flex-wrap gap-2 align-items-center">
+<span>{{ tr('Patient:') }} {{ chat.PatientName }}</span>·<span>AI Triage</span>·<span>{{ chat.DoctorName or tr('Online emergency doctor') }}</span>
+<span class="badge text-bg-secondary">{{ tr(chat.Status) }}</span>
+<span class="badge urgency-badge urgency-{{ chat.Urgency|lower }}">{{ tr(chat.Urgency) }}</span>
+</p>
+<div class="alert alert-warning py-2">{{ tr('If this is life-threatening, call 123 immediately. AI triage is not a diagnosis.') }}</div>
+<div id="chatBox" class="chat-box card shadow-sm p-3 mb-3" aria-live="polite">
+{% for m in messages %}
+<div class="chat-msg chat-{{ m.SenderRole }}" data-id="{{ m.MessageID }}">
+<div class="chat-meta"><strong>{% if m.SenderRole == 'ai' %}AI Triage{% else %}{{ m.SenderName }}{% endif %}</strong> <span class="badge text-bg-light border">{{ tr(m.SenderRole|capitalize) }}</span></div>
+<div class="chat-body">{{ m.Body }}</div>
+</div>
+{% endfor %}
+</div>
+<form method="post" class="d-flex gap-2 flex-wrap chat-form">
+<input class="form-control flex-grow-1" name="body" required placeholder="{{ tr('Type your message…') }}" autocomplete="off">
+<button class="btn btn-crimson" type="submit"><i class="bi bi-send me-1"></i>{{ tr('Send') }}</button>
+</form>
+<p class="small text-muted mt-2">{{ tr('New messages appear automatically every few seconds (live polling).') }}</p>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+ var box=document.getElementById('chatBox'); if(!box) return;
+ function lastId(){var els=box.querySelectorAll('[data-id]');return els.length?els[els.length-1].dataset.id:0;}
+ function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+ function poll(){
+  fetch("{{ url_for('emergency_chat_messages', chat_id=chat.ChatID) }}?after="+lastId())
+   .then(function(r){return r.json();})
+   .then(function(data){(data.messages||[]).forEach(function(m){
+     if(box.querySelector('[data-id="'+m.id+'"]'))return;
+     var div=document.createElement('div');
+     div.className='chat-msg chat-'+m.role; div.dataset.id=m.id;
+     div.innerHTML='<div class="chat-meta"><strong>'+esc(m.role==='ai'?'AI Triage':m.name)+'</strong></div><div class="chat-body">'+esc(m.body)+'</div>';
+     box.appendChild(div); box.scrollTop=box.scrollHeight;
+   });}).catch(function(){});
+ }
+ box.scrollTop=box.scrollHeight; setInterval(poll,3000);
+})();
+</script>
+{% endblock %}

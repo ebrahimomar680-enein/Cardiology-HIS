@@ -1,6 +1,6 @@
 -- ============================================================
 -- Cardiology HIS - 01_schema.sql
--- Table definitions (DDL): 17 tables, primary keys, foreign
+-- Table definitions (DDL): 20 tables, primary keys, foreign
 -- keys, UNIQUE and CHECK constraints.
 -- This is the PostgreSQL version of schema.sql (the file the
 -- app runs at start-up; SERIAL = auto-numbered primary key).
@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS DOCTOR (
     Email TEXT NOT NULL UNIQUE,
     Password TEXT NOT NULL,
     ClinicRoom TEXT,
+    IsOnlineOnly INTEGER NOT NULL DEFAULT 0,
     AdminID INTEGER REFERENCES ADMIN(AdminID)
 );
 
@@ -197,4 +198,35 @@ CREATE TABLE IF NOT EXISTS REFERRAL (
     ReferralDate TEXT NOT NULL,
     CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
     UpdatedAt TEXT
+);
+
+CREATE TABLE IF NOT EXISTS CONSULTATION_DOCUMENT (
+    DocumentID SERIAL PRIMARY KEY,
+    PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
+    AppointmentID INTEGER REFERENCES APPOINTMENT(AppointmentID),
+    DocType TEXT NOT NULL,
+    FileName TEXT NOT NULL,
+    FilePath TEXT NOT NULL,
+    UploadedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
+);
+
+CREATE TABLE IF NOT EXISTS EMERGENCY_CHAT (
+    ChatID SERIAL PRIMARY KEY,
+    PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
+    DoctorID INTEGER REFERENCES DOCTOR(DoctorID),
+    Status TEXT NOT NULL DEFAULT 'Triage'
+        CHECK (Status IN ('Triage','WithDoctor','Closed')),
+    Urgency TEXT NOT NULL DEFAULT 'Unknown'
+        CHECK (Urgency IN ('Unknown','Routine','Urgent','Critical')),
+    CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+    UpdatedAt TEXT
+);
+
+CREATE TABLE IF NOT EXISTS CHAT_MESSAGE (
+    MessageID SERIAL PRIMARY KEY,
+    ChatID INTEGER NOT NULL REFERENCES EMERGENCY_CHAT(ChatID),
+    SenderRole TEXT NOT NULL CHECK (SenderRole IN ('patient','ai','doctor')),
+    SenderName TEXT NOT NULL,
+    Body TEXT NOT NULL,
+    CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
 );

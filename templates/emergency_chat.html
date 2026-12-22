@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Emergency Chat') }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-chat-dots me-1"></i>{{ tr('Online Emergency Chat') }}</h1>
+<p class="text-muted">{{ tr('Three parties in one live chat: you, AI triage, and our online-only emergency doctor. AI checks urgency first, then routes urgent cases straight to the doctor.') }}</p>
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>{{ tr('If this is life-threatening, call 123 immediately. AI triage is not a diagnosis.') }}</div>
+<div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;"><div class="card-body">
+{% if doctor %}<p class="mb-3"><strong>{{ tr('Online emergency doctor:') }}</strong> {{ doctor.FullName }} · {{ tr('Online only, all week') }}</p>{% endif %}
+<form method="post">
+<label class="form-label fw-semibold" for="symptoms">{{ tr('Describe your symptoms now') }}</label>
+<textarea class="form-control mb-3" id="symptoms" name="symptoms" rows="4" required placeholder="{{ tr('e.g. Chest pain and shortness of breath since 20 minutes') }}"></textarea>
+<button class="btn btn-crimson" type="submit"><i class="bi bi-send me-1"></i>{{ tr('Start emergency chat') }}</button>
+</form>
+<p class="small text-muted mt-3 mb-0">{{ tr('Live messages use fast polling (websocket-style realtime) because the site runs serverless.') }}</p>
+</div></div>
+<h2 class="h5 fw-bold">{{ tr('My emergency chats') }}</h2>
+<div class="list-group">
+{% for c in chats %}
+<a class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-2" href="{{ url_for('emergency_chat_room', chat_id=c.ChatID) }}">
+<span>#{{ c.ChatID }} · {{ c.DoctorName or '' }}</span>
+<span><span class="badge text-bg-secondary">{{ tr(c.Status) }}</span> <span class="badge urgency-badge urgency-{{ c.Urgency|lower }}">{{ tr(c.Urgency) }}</span></span>
+</a>
+{% else %}<p class="text-muted">{{ tr('No emergency chats yet.') }}</p>{% endfor %}
+</div>
+</div></div>
+{% endblock %}

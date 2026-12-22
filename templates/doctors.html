@@ -41,8 +41,10 @@
                     <span style="color:#c99a3c;">{% for i in range(5) %}{{ '★' if i < (d.AvgRating|round) else '☆' }}{% endfor %}</span>
                     <strong>{{ d.AvgRating }}</strong> ({{ d.ReviewCount }} {{ tr('reviews') }})
                   {% else %}
+                    <span style="color:#c99a3c;">☆☆☆☆☆</span>
                     <span class="text-muted">{{ tr('No reviews yet') }}</span>
                   {% endif %}
+                  {% if d.IsOnlineOnly %}<span class="badge online-badge ms-1">{{ tr('Online only · all week') }}</span>{% endif %}
                 </div>
               </div>
             </div>
@@ -72,7 +74,7 @@
 
             <div class="mt-auto pt-3 border-top">
               {% if user and user.role == 'patient' %}
-              <a class="btn btn-primary w-100" href="{{ url_for('book_appointment', doctor_id=d.DoctorID) }}">
+              <a class="btn btn-primary w-100" href="{% if d.IsOnlineOnly %}{{ url_for('emergency_chat') }}{% else %}{{ url_for('book_appointment', doctor_id=d.DoctorID) }}{% endif %}">
                 <i class="bi bi-calendar2-check me-1"></i>{{ tr('Book with') }} {{ parts[0] }}</a>
               {% else %}
               <a class="btn btn-outline-primary w-100" href="{{ url_for('register') }}">

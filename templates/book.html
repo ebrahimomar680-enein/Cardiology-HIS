@@ -9,7 +9,7 @@
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
           <div class="mb-3">
             <span class="form-label fw-semibold d-block">{{ tr('Appointment type') }}</span>
             <div class="btn-group flex-wrap" role="group" aria-label="{{ tr('Appointment type') }}">
@@ -73,6 +73,19 @@
             <textarea name="reason" id="reason" class="form-control" rows="3" placeholder="{{ tr('e.g. Chest pain, follow-up, routine check-up') }}"></textarea>
           </div>
 
+<div class="online-prereq-note small text-muted mb-2">{{ tr('Only required if you choose Online above.') }}</div>
+          <fieldset class="border rounded p-3 mb-3 prereq-box">
+            <legend class="h6 fw-bold px-2">{{ tr('Before paying: essential documents for remote diagnosis') }}</legend>
+            <p class="small text-muted">{{ tr('Upload your essential tests, X-rays or reports first. The doctor needs them before the online consultation, and payment is blocked until they are uploaded.') }}</p>
+            {% for key, label in checklist|default([("ecg_report","Latest ECG / test report"),("labs_xray","Essential lab tests or X-ray / echo images"),("medication_list","Current medication list")], true) %}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="prereq" value="{{ key }}" id="book-prereq-{{ key }}">
+              <label class="form-check-label" for="book-prereq-{{ key }}">{{ tr(label) }}</label>
+            </div>
+            {% endfor %}
+            <label class="form-label fw-semibold" for="documents">{{ tr('Upload tests / X-rays / reports (PDF or image)') }} *</label>
+            <input class="form-control" type="file" name="documents" id="documents" accept=".pdf,.png,.jpg,.jpeg" multiple>
+          </fieldset>
           <button type="submit" class="btn btn-crimson">{{ tr('Book Appointment') }}</button>
           <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-secondary">{{ tr('My Appointments') }}</a>
         </form>

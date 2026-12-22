@@ -76,6 +76,17 @@ clinics are closed** (Friday is online-only; other days follow the
 doctor's working days). Booking shows a video-call confirmation page
 with a personal **join link**; the appointment carries an **Online**
 badge everywhere and is paid through the normal Payments page.
+**Before paying**, the patient must confirm a checklist and upload
+essential tests / X-rays / reports for remote diagnosis; payment is
+blocked until documents are uploaded. **Public registration is
+patient-only** — doctor accounts are created by the admin only, so
+nobody can register themselves as a doctor. **Online emergency
+chat** is a three-party live chat (patient + AI triage + an
+online-only emergency doctor who works all week, not only Friday):
+AI triage checks urgency first and routes urgent cases straight to
+the doctor in the same chat. Realtime delivery uses fast polling
+(websocket-style) because Vercel serverless Flask cannot hold a
+persistent websocket.
 
 **Admin** — statistics dashboard with **Chart.js charts** (appointments
 by status, per day, per doctor; revenue by month) plus data tables;
@@ -123,6 +134,7 @@ inbox.
 | Admin | `admin@cardio.his` | `admin123` |
 | Doctor (Sat/Mon/Wed) | `sara@cardio.his` | `doctor123` |
 | Doctor (Sun/Tue/Thu) | `karim@cardio.his` | `doctor123` |
+| Online-only emergency doctor (all week) | `online@cardio.his` | `doctor123` |
 | Patient | `ahmed@patient.his` | `patient123` |
 | Patient | `mona@patient.his` | `patient123` |
 

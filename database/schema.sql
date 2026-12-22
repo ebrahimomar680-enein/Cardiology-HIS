@@ -31,6 +31,8 @@ CREATE TABLE DOCTOR (
     Email TEXT NOT NULL UNIQUE,
     Password TEXT NOT NULL,
     ClinicRoom TEXT,
+    -- 1 = online-only doctor (emergency chat / video, no clinic room)
+    IsOnlineOnly INTEGER NOT NULL DEFAULT 0,
     AdminID INTEGER REFERENCES ADMIN(AdminID)
 );
 
@@ -190,4 +192,39 @@ CREATE TABLE REFERRAL (
     ReferralDate DATE NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UpdatedAt DATETIME
+);
+
+-- Documents the patient must upload BEFORE paying for an online
+-- consultation (essential tests / X-rays / reports for remote diagnosis).
+CREATE TABLE CONSULTATION_DOCUMENT (
+    DocumentID INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
+    AppointmentID INTEGER REFERENCES APPOINTMENT(AppointmentID),
+    DocType TEXT NOT NULL,
+    FileName TEXT NOT NULL,
+    FilePath TEXT NOT NULL,
+    UploadedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Online emergency chat: patient + AI triage + online-only doctor.
+-- Realtime delivery is polling (serverless-friendly websocket-style).
+CREATE TABLE EMERGENCY_CHAT (
+    ChatID INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientID INTEGER NOT NULL REFERENCES PATIENT(PatientID),
+    DoctorID INTEGER REFERENCES DOCTOR(DoctorID),
+    Status TEXT NOT NULL DEFAULT 'Triage'
+        CHECK (Status IN ('Triage','WithDoctor','Closed')),
+    Urgency TEXT NOT NULL DEFAULT 'Unknown'
+        CHECK (Urgency IN ('Unknown','Routine','Urgent','Critical')),
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt DATETIME
+);
+
+CREATE TABLE CHAT_MESSAGE (
+    MessageID INTEGER PRIMARY KEY AUTOINCREMENT,
+    ChatID INTEGER NOT NULL REFERENCES EMERGENCY_CHAT(ChatID),
+    SenderRole TEXT NOT NULL CHECK (SenderRole IN ('patient','ai','doctor')),
+    SenderName TEXT NOT NULL,
+    Body TEXT NOT NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

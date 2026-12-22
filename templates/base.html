@@ -72,12 +72,14 @@
                 <i class="bi bi-heart-pulse me-1"></i>{{ tr('Risk Calculator') }}</a>
             </li>
             {% if user and user.role == 'patient' %}
+            <li class="nav-item"><a class="nav-link {% if ep in ('emergency_chat','emergency_chat_room') %}active{% endif %}" href="{{ url_for('emergency_chat') }}"><i class="bi bi-chat-dots me-1"></i>{{ tr('Emergency Chat') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep in ('online_consultation', 'online_confirmation', 'online_join') %}active{% endif %}" href="{{ url_for('online_consultation') }}"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'my_treatment' %}active{% endif %}" href="{{ url_for('my_treatment') }}"><i class="bi bi-file-medical me-1"></i>{{ tr('My Treatment') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'medications' %}active{% endif %}" href="{{ url_for('medications') }}"><i class="bi bi-capsule me-1"></i>{{ tr('Medications') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'health_tracker' %}active{% endif %}" href="{{ url_for('health_tracker') }}"><i class="bi bi-activity me-1"></i>{{ tr('Health Tracker') }}</a></li>
             {% endif %}
             {% if user and user.role == 'doctor' %}
+            <li class="nav-item"><a class="nav-link {% if ep in ('doctor_emergency_chats','emergency_chat_room') %}active{% endif %}" href="{{ url_for('doctor_emergency_chats') }}"><i class="bi bi-chat-dots me-1"></i>{{ tr('Emergency Chats') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'doctor_queue' %}active{% endif %}" href="{{ url_for('doctor_queue') }}"><i class="bi bi-list-ol me-1"></i>{{ tr('Daily Queue') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'doctor_referrals' %}active{% endif %}" href="{{ url_for('doctor_referrals') }}"><i class="bi bi-hospital me-1"></i>{{ tr('Referrals') }}</a></li>
             {% endif %}
@@ -100,7 +102,7 @@
             {% endif %}
           </ul>
 
-          <div class="d-flex align-items-center gap-2 flex-wrap py-2 py-lg-0">
+          <div class="d-flex align-items-center gap-3 flex-wrap py-2 py-lg-0 nav-actions">
             {% if user %}
             <a class="btn btn-theme-toggle position-relative" href="{{ url_for('global_search') }}" aria-label="{{ tr('Search') }}" title="{{ tr('Search') }}"><i class="bi bi-search"></i></a>
             <a class="btn btn-theme-toggle position-relative" href="{{ url_for('notifications') }}" aria-label="{{ tr('Notifications') }}" title="{{ tr('Notifications') }}">
