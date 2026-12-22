@@ -44,7 +44,7 @@
                     <span style="color:#c99a3c;">☆☆☆☆☆</span>
                     <span class="text-muted">{{ tr('No reviews yet') }}</span>
                   {% endif %}
-                  {% if d.IsOnlineOnly %}<span class="badge online-badge ms-1">{{ tr('Online only · all week') }}</span>{% endif %}{% if d.FridayOnline and not d.IsOnlineOnly %}<span class="badge bg-info text-dark">{{ tr('Friday online available') }}</span>{% endif %}
+                  {% if d.IsOnlineOnly %}<span class="badge online-badge ms-1">{{ tr('Emergency online') }}{% if d.ShiftStart is not none %} · {{ '%02d:00'|format(d.ShiftStart) }}–{{ '%02d:00'|format(d.ShiftEnd % 24) }}{% endif %}</span>{% endif %}{% if d.FridayOnline and not d.IsOnlineOnly %}<span class="badge bg-info text-dark">{{ tr('Friday online available') }}</span>{% endif %}
                 </div>
               </div>
             </div>

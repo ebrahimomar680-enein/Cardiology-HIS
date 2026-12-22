@@ -137,7 +137,9 @@ inbox.
 | Admin | `admin@cardio.his` | `admin123` |
 | Doctor (Sat/Mon/Wed) | `sara@cardio.his` | `doctor123` |
 | Doctor (Sun/Tue/Thu) | `karim@cardio.his` | `doctor123` |
-| Online-only emergency doctor (all week) | `online@cardio.his` | `doctor123` |
+| Emergency doctor, night shift 00:00-08:00 Cairo | `online.night@cardio.his` | `doctor123` |
+| Emergency doctor, day shift 08:00-16:00 Cairo | `online@cardio.his` | `doctor123` |
+| Emergency doctor, evening shift 16:00-24:00 Cairo | `online.evening@cardio.his` | `doctor123` |
 | Patient | `ahmed@patient.his` | `patient123` |
 | Patient | `mona@patient.his` | `patient123` |
 
@@ -232,7 +234,26 @@ prescription flow with scan upload, admin charts/users/services/
 payments/messages, role protection, Arabic RTL, medication schedule +
 dose ticking + reminders, My Treatment, emergency card, doctor
 reviews, waiting-time estimate, health tips, admin analytics,
-change password in profile + forgot-password reset code (demo inbox/notification, hashed, 15-min expiry — no real email/SMS), hospital referrals (create/track/admin/patient view), online
+change password in profile + forgot-password reset code (hashed, 15-min expiry; emailed for real when SMTP env vars are set, demo-inbox fallback otherwise; real SMS needs a paid provider), hospital referrals (create/track/admin/patient view), online
 consultation (Friday rule, fee payment, join page, access control),
 Arabic rendering of the new pages, idempotent re-init and migration
 of an old database without `Mode`/`REFERRAL`.
+
+
+## Real password-reset email (SMTP setup)
+
+Forgot-password codes are emailed for real when these environment
+variables are set (Vercel: Project → Settings → Environment
+Variables, then redeploy):
+
+- `SMTP_USER` — the Gmail address that sends the code
+- `SMTP_PASSWORD` — a Gmail **App Password** for that account
+  (Google Account → Security → 2-Step Verification → App passwords;
+  this is NOT the normal account password)
+- Optional: `SMTP_HOST` (default `smtp.gmail.com`), `SMTP_PORT`
+  (default `587`), `SMTP_FROM` (default `SMTP_USER`)
+
+There is no free no-key way to email arbitrary addresses, so without
+these variables the code falls back to the clearly-labelled demo
+inbox on the forgot-password page. Real SMS likewise needs a paid
+SMS provider, so the phone channel stays demo-inbox only.

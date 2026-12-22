@@ -35,6 +35,9 @@ CREATE TABLE DOCTOR (
     IsOnlineOnly INTEGER NOT NULL DEFAULT 0,
     -- 1 = doctor opted in to Friday online consultations (day off otherwise)
     FridayOnline INTEGER NOT NULL DEFAULT 0,
+    -- Emergency shift (Cairo hours 0-24): 0-8, 8-16, 16-24 rotation
+    ShiftStart INTEGER,
+    ShiftEnd INTEGER,
     AdminID INTEGER REFERENCES ADMIN(AdminID)
 );
 
@@ -233,7 +236,7 @@ CREATE TABLE CHAT_MESSAGE (
 
 -- Password reset codes (forgot password). Code stored hashed,
 -- expires in 15 minutes, single use, max 5 tries. Demo delivery:
--- in-app notification / demo inbox (no real email/SMS service).
+-- real email via SMTP env vars when configured; demo inbox fallback.
 CREATE TABLE PASSWORD_RESET (
     ResetID INTEGER PRIMARY KEY AUTOINCREMENT,
     Role TEXT NOT NULL CHECK (Role IN ('admin','doctor','patient')),

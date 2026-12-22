@@ -29,8 +29,14 @@ import hmac
 import os
 import re
 import secrets
+import smtplib
 import sqlite3
-from datetime import date, datetime, time, timedelta
+from email.message import EmailMessage
+from datetime import date, datetime, time, timedelta, timezone
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # pragma: no cover
+    ZoneInfo = None
 from functools import wraps
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
@@ -195,7 +201,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't', 'resetid': 'ResetID', 'codehash': 'CodeHash', 'expiresat': 'ExpiresAt', 'used': 'Used', 'attempts': 'Attempts', 'channel': 'Channel', 'destination': 'Destination'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'shiftstart': 'ShiftStart', 'shiftend': 'ShiftEnd', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't', 'resetid': 'ResetID', 'codehash': 'CodeHash', 'expiresat': 'ExpiresAt', 'used': 'Used', 'attempts': 'Attempts', 'channel': 'Channel', 'destination': 'Destination'}
 
 
 class Row(dict):
@@ -458,6 +464,11 @@ def init_db():
         # the online-only emergency doctor who covers all week.
         _add_column_if_missing(db, "DOCTOR", "FridayOnline",
                                "INTEGER NOT NULL DEFAULT 0")
+        # Emergency online doctors rotate in 8-hour shifts (Cairo
+        # time): ShiftStart/ShiftEnd are hours 0-24, e.g. 0-8, 8-16,
+        # 16-24, so nobody is on duty 24 hours.
+        _add_column_if_missing(db, "DOCTOR", "ShiftStart", "INTEGER")
+        _add_column_if_missing(db, "DOCTOR", "ShiftEnd", "INTEGER")
         # Clinics are closed on Friday: drop any Friday clinic
         # workdays left from earlier seeds (online-only doctor keeps
         # hers — she covers the whole week online).
@@ -570,28 +581,37 @@ def seed_demo_data(db):
             db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
                        (row[0], day))
 
-    # Online-only emergency doctor: works online all week (not only
-    # Friday), no clinic room. Admin-created like every doctor account.
-    db.execute(
-        "INSERT OR IGNORE INTO DOCTOR (FullName, SubSpecialty, Phone,"
-        " Email, Password, ClinicRoom, IsOnlineOnly, AdminID)"
-        " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-        ("Dr. Mariam Adel", "Online Emergency Cardiology", "01000000006",
-         "online@cardio.his", generate_password_hash("doctor123"),
-         "Online only", admin_id))
-    online_doc = db.execute(
-        "SELECT DoctorID FROM DOCTOR WHERE Email = 'online@cardio.his'"
-    ).fetchone()
-    if online_doc:
+    # Online-only emergency doctors: THREE doctors rotating in
+    # 8-hour shifts covering 24 hours (Cairo time), all week, so no
+    # single doctor is on duty around the clock. Admin-created like
+    # every doctor account; no clinic room.
+    emergency_doctors = [
+        # name, phone, email, shift start hour, shift end hour
+        ("Dr. Adam Khalil", "01000000007", "online.night@cardio.his", 0, 8),
+        ("Dr. Mariam Adel", "01000000006", "online@cardio.his", 8, 16),
+        ("Dr. Laila Hassan", "01000000008", "online.evening@cardio.his", 16, 24),
+    ]
+    for name, phone, email, shift_start, shift_end in emergency_doctors:
         db.execute(
-            "UPDATE DOCTOR SET IsOnlineOnly = 1,"
-            " SubSpecialty = 'Online Emergency Cardiology',"
-            " ClinicRoom = 'Online only' WHERE DoctorID = ?",
-            (online_doc[0],))
-        for day in WEEKDAYS:
-            db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY VALUES (?, ?)",
-                       (online_doc[0], day))
-        doctor_ids["online@cardio.his"] = online_doc[0]
+            "INSERT OR IGNORE INTO DOCTOR (FullName, SubSpecialty, Phone,"
+            " Email, Password, ClinicRoom, IsOnlineOnly, ShiftStart,"
+            " ShiftEnd, AdminID) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            (name, "Online Emergency Cardiology", phone, email,
+             generate_password_hash("doctor123"), "Online only",
+             shift_start, shift_end, admin_id))
+        row = db.execute("SELECT DoctorID FROM DOCTOR WHERE Email = ?",
+                         (email,)).fetchone()
+        if row:
+            db.execute(
+                "UPDATE DOCTOR SET IsOnlineOnly = 1,"
+                " SubSpecialty = 'Online Emergency Cardiology',"
+                " ClinicRoom = 'Online only', ShiftStart = ?,"
+                " ShiftEnd = ? WHERE DoctorID = ?",
+                (shift_start, shift_end, row[0]))
+            for day in WEEKDAYS:
+                db.execute("INSERT OR IGNORE INTO DOCTOR_WORKDAY"
+                           " VALUES (?, ?)", (row[0], day))
+            doctor_ids[email] = row[0]
 
     patients = [
         ("Ahmed Ali", "1990-05-14", "Male", "O+", "01100000001", "ahmed@patient.his"),
@@ -1476,18 +1496,66 @@ def change_password():
     return redirect(url_for("profile"))
 
 
+
+def smtp_configured():
+    """True when real email sending is set up via environment.
+
+    Set in Vercel (Project -> Settings -> Environment Variables):
+      SMTP_USER      the Gmail address that sends the code
+      SMTP_PASSWORD  a Gmail App Password (NOT the account password;
+                     needs 2-Step Verification on that Google account)
+    Optional: SMTP_HOST (default smtp.gmail.com), SMTP_PORT
+    (default 587), SMTP_FROM (default SMTP_USER).
+    Without these, no real email can be sent — there is no free
+    no-key way to email arbitrary addresses — so the code falls
+    back to the clearly-labelled demo inbox.
+    """
+    return bool(os.environ.get("SMTP_USER")
+                and os.environ.get("SMTP_PASSWORD"))
+
+
+def send_reset_email(to_email, code, name=""):
+    """Email the reset code for real via SMTP. Returns True/False."""
+    if not smtp_configured() or not to_email:
+        return False
+    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    port = int(os.environ.get("SMTP_PORT", "587"))
+    user = os.environ["SMTP_USER"]
+    sender = os.environ.get("SMTP_FROM", user)
+    msg = EmailMessage()
+    msg["Subject"] = "Cardiology HIS - your password reset code"
+    msg["From"] = sender
+    msg["To"] = to_email
+    msg.set_content(
+        f"Hello {name or 'there'},\n\n"
+        f"Your Cardiology HIS password reset code is: {code}\n\n"
+        "It expires in 15 minutes. Enter it on the reset-password "
+        "page to choose a new password.\n"
+        "If you did not request this, ignore this email.\n")
+    try:
+        with smtplib.SMTP(host, port, timeout=15) as server:
+            server.starttls()
+            server.login(user, os.environ["SMTP_PASSWORD"])
+            server.send_message(msg)
+        return True
+    except Exception:
+        app.logger.exception("Reset email failed to send")
+        return False
+
+
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    """Forgot password: generate a 6-digit reset code.
+    """Forgot password: generate a 6-digit reset code and deliver it.
 
-    DEMO honesty: this student project has no real email/SMS
-    service, so no real message is sent. The code is delivered to
-    the on-screen demo inbox below and to the account's in-app
-    notifications, exactly where a production system would email
-    or text it. The code is stored hashed and expires in 15
-    minutes.
+    REAL email: when SMTP_USER/SMTP_PASSWORD are configured (Gmail
+    App Password in Vercel env vars) the code is emailed to the
+    account's real email address and is NOT shown on screen.
+    Fallback (not configured, or phone channel — real SMS needs a
+    paid provider): the code appears in the clearly-labelled demo
+    inbox and in-app notifications. Code stored hashed, 15 minutes.
     """
     demo_code = None
+    email_sent = False
     identifier = ""
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
@@ -1513,18 +1581,43 @@ def forgot_password():
                  generate_password_hash(code),
                  (datetime.now() + timedelta(minutes=15)).isoformat(
                      timespec="seconds")))
-            notify(role, user_id, "Password reset code",
-                   f"Demo inbox: your password reset code is {code}. "
-                   "It expires in 15 minutes.", "/reset-password")
-            demo_code = code
+            if channel == "email":
+                email_sent = send_reset_email(
+                    row["Email"], code, row["FullName"])
+            if email_sent:
+                notify(role, user_id, "Password reset code",
+                       "A password reset code was emailed to you. "
+                       "It expires in 15 minutes.", "/reset-password")
+            else:
+                notify(role, user_id, "Password reset code",
+                       f"Demo inbox: your password reset code is {code}. "
+                       "It expires in 15 minutes.", "/reset-password")
+                demo_code = code
             session["reset_identifier"] = identifier
-        flash("If an account matches, a reset code has been created. "
-              "In this demo it appears in the demo inbox below and in "
-              "the account notifications (no real email/SMS is sent).",
-              "info")
+        if email_sent:
+            flash("A reset code has been emailed to your email "
+                  "address. Check your inbox (and spam folder), "
+                  "then enter the code to set a new password.",
+                  "success")
+        elif channel == "phone":
+            flash("Real SMS needs a paid SMS provider, so in this "
+                  "project the code appears in the demo inbox below "
+                  "and in the account notifications. Choose Email "
+                  "to receive the code by real email.", "info")
+        elif smtp_configured():
+            flash("We could not send the email right now, so the "
+                  "code appears in the demo inbox below. Please "
+                  "check the email setup and try again.", "warning")
+        else:
+            flash("If an account matches, a reset code has been "
+                  "created. Email sending is not set up yet, so in "
+                  "this demo it appears in the demo inbox below and "
+                  "in the account notifications (no real email/SMS "
+                  "is sent).", "info")
     return render_template("forgot_password.html",
-                           demo_code=demo_code, identifier=identifier)
-
+                           demo_code=demo_code, identifier=identifier,
+                           email_sent=email_sent,
+                           email_configured=smtp_configured())
 
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
@@ -1703,7 +1796,8 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
     """
     if mode not in APPOINTMENT_MODES:
         return "Please choose in-person or online."
-    doctor = query_one("SELECT IsOnlineOnly, FridayOnline FROM DOCTOR"
+    doctor = query_one("SELECT IsOnlineOnly, FridayOnline,"
+                       " ShiftStart, ShiftEnd FROM DOCTOR"
                        " WHERE DoctorID = ?",
                        (doctor_id,))
     if not doctor:
@@ -1721,6 +1815,18 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
             return "Please choose a date in the future."
         if appt_time is not None and appt_time not in TIME_SLOTS:
             return "Please choose a valid appointment time."
+        # Emergency doctors rotate in 8-hour shifts: an online
+        # appointment must fall inside that doctor's shift.
+        if (appt_time and doctor["ShiftStart"] is not None
+                and doctor["ShiftEnd"] is not None):
+            hour = int(appt_time.split(":")[0])
+            if not (doctor["ShiftStart"] <= hour < doctor["ShiftEnd"]):
+                return ("This emergency doctor is on duty "
+                        f"{doctor['ShiftStart']:02d}:00-"
+                        f"{doctor['ShiftEnd'] % 24:02d}:00 (Cairo time). "
+                        "Please pick a time inside their shift, or "
+                        "use the emergency chat for the doctor on "
+                        "duty now.")
         return None
     try:
         chosen = date.fromisoformat(appt_date)
@@ -3744,10 +3850,35 @@ def ai_triage(text):
         "This is triage only, not a diagnosis.")
 
 
-def online_doctor():
-    return query_one(
+def cairo_now():
+    """Current time in Cairo (shifts are Cairo time, all week)."""
+    if ZoneInfo is not None:
+        return datetime.now(ZoneInfo("Africa/Cairo"))
+    return datetime.now(timezone.utc) + timedelta(hours=2)
+
+
+def emergency_doctors():
+    """The 3 online-only emergency doctors, in shift order."""
+    return query(
         "SELECT * FROM DOCTOR WHERE IsOnlineOnly = 1"
-        " ORDER BY DoctorID LIMIT 1")
+        " ORDER BY COALESCE(ShiftStart, 99), DoctorID")
+
+
+def on_duty_doctor(now=None):
+    """Emergency doctor whose 8-hour shift covers the current
+    Cairo hour (00-08, 08-16 or 16-24). Falls back to the first
+    emergency doctor if shift data is missing."""
+    hour = (now or cairo_now()).hour
+    docs = emergency_doctors()
+    for doc in docs:
+        start, end = doc["ShiftStart"], doc["ShiftEnd"]
+        if start is not None and end is not None and start <= hour < end:
+            return doc
+    return docs[0] if docs else None
+
+
+def online_doctor():
+    return on_duty_doctor()
 
 
 def _chat_or_404(chat_id):
@@ -3944,7 +4075,9 @@ def emergency_chat():
         "SELECT c.*, d.FullName AS DoctorName FROM EMERGENCY_CHAT c"
         " LEFT JOIN DOCTOR d ON d.DoctorID = c.DoctorID"
         " WHERE c.PatientID = ? ORDER BY c.ChatID DESC", (pid,))
-    return render_template("emergency_chat.html", chats=chats, doctor=doc)
+    return render_template("emergency_chat.html", chats=chats,
+                           doctor=doc, schedule=emergency_doctors(),
+                           cairo_hour=cairo_now().hour)
 
 
 @app.route("/emergency-chat/<int:chat_id>", methods=["GET", "POST"])

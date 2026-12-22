@@ -48,6 +48,17 @@ INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password, ClinicRoom, 
 SELECT 'Dr. Nour ElDin', 'Preventive Cardiology', '01000000005', 'nour@cardio.his', '<hashed password>', 'Room 205', AdminID FROM ADMIN WHERE Email = 'admin@cardio.his'
 ON CONFLICT (Email) DO NOTHING;
 
+-- Emergency online doctors: 3 doctors, 8-hour shifts, 24h cover --
+INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password, ClinicRoom, IsOnlineOnly, ShiftStart, ShiftEnd, AdminID)
+SELECT 'Dr. Adam Khalil', 'Online Emergency Cardiology', '01000000007', 'online.night@cardio.his', '<hashed password>', 'Online only', 1, 0, 8, AdminID FROM ADMIN WHERE Email = 'admin@cardio.his'
+ON CONFLICT (Email) DO NOTHING;
+INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password, ClinicRoom, IsOnlineOnly, ShiftStart, ShiftEnd, AdminID)
+SELECT 'Dr. Mariam Adel', 'Online Emergency Cardiology', '01000000006', 'online@cardio.his', '<hashed password>', 'Online only', 1, 8, 16, AdminID FROM ADMIN WHERE Email = 'admin@cardio.his'
+ON CONFLICT (Email) DO NOTHING;
+INSERT INTO DOCTOR (FullName, SubSpecialty, Phone, Email, Password, ClinicRoom, IsOnlineOnly, ShiftStart, ShiftEnd, AdminID)
+SELECT 'Dr. Laila Hassan', 'Online Emergency Cardiology', '01000000008', 'online.evening@cardio.his', '<hashed password>', 'Online only', 1, 16, 24, AdminID FROM ADMIN WHERE Email = 'admin@cardio.his'
+ON CONFLICT (Email) DO NOTHING;
+
 -- Doctor working days (multivalued attribute -> own table) ---
 INSERT INTO DOCTOR_WORKDAY (DoctorID, WorkDay)
 SELECT DoctorID, 'Saturday' FROM DOCTOR WHERE Email = 'sara@cardio.his' ON CONFLICT DO NOTHING;

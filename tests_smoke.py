@@ -423,11 +423,18 @@ with m.app.app_context():
     online_doc = m.query_one("SELECT * FROM DOCTOR WHERE Email='online@cardio.his'")
     online_days = m.query_one("SELECT COUNT(*) n FROM DOCTOR_WORKDAY WHERE DoctorID=?", (online_doc["DoctorID"],))["n"] if online_doc else 0
 check("online-only doctor seeded all week", online_doc is not None and online_doc["IsOnlineOnly"] == 1 and online_days == 7)
+with m.app.app_context():
+    emerg = m.emergency_doctors()
+    shifts = sorted((d["ShiftStart"], d["ShiftEnd"]) for d in emerg)
+    from datetime import datetime as _dt
+    duty = [m.on_duty_doctor(_dt(2026,1,1,h))["Email"] for h in (2, 10, 20)]
+check("3 emergency doctors 8h shifts cover 24h", len(emerg) == 3 and shifts == [(0,8),(8,16),(16,24)])
+check("triage routes to doctor on shift", duty == ["online.night@cardio.his", "online@cardio.his", "online.evening@cardio.his"])
 r = c.get("/doctors")
 check("doctors rating + online badge", b"Online only" in r.data and ("★".encode() in r.data or "☆".encode() in r.data))
 login("ahmed@patient.his", "patient123")
 r = c.get("/emergency-chat")
-check("emergency chat page", b"AI triage" in r.data and b"online-only" in r.data)
+check("emergency chat page", b"AI triage" in r.data and b"8-hour shifts" in r.data and b"On duty now" in r.data and b"Adam Khalil" in r.data and b"Laila Hassan" in r.data)
 r = c.post("/emergency-chat", data={"symptoms": "Severe chest pain and shortness of breath"}, follow_redirects=True)
 check("AI triage routes urgent to doctor", b"AI Triage" in r.data and b"WithDoctor" in r.data and b"online emergency doctor" in r.data)
 with m.app.app_context():
@@ -436,7 +443,9 @@ check("emergency chat stored urgent", chat is not None and chat["Status"] == "Wi
 chat_id = chat["ChatID"]
 r = c.get(f"/emergency-chat/{chat_id}/messages?after=0")
 check("chat polling endpoint", r.status_code == 200 and b"AI triage" in r.data)
-login("online@cardio.his", "doctor123")
+with m.app.app_context():
+    _duty_email = m.query_one("SELECT Email FROM DOCTOR WHERE DoctorID=?", (chat["DoctorID"],))["Email"]
+login(_duty_email, "doctor123")
 r = c.get("/doctor/emergency-chats")
 check("online doctor sees emergency chats", b"Ahmed Ali" in r.data)
 r = c.post(f"/emergency-chat/{chat_id}", data={"body": "I am here, please sit down and tell me when it started."}, follow_redirects=True)
@@ -483,7 +492,7 @@ r = c.get("/login")
 check("login forgot link", b"Forgot password?" in r.data)
 r = c.post("/forgot-password", data={"identifier": "ahmed@patient.his", "channel": "email"}, follow_redirects=True)
 _code_m = _re.search(rb"letter-spacing[^>]*>\s*(\d{6})\s*<", r.data)
-check("forgot code demo inbox", _code_m is not None and b"Demo inbox" in r.data and b"no real email/SMS" in r.data)
+check("forgot code demo inbox", _code_m is not None and b"Demo inbox" in r.data and b"no real email/SMS" in r.data or b"not set up yet" in r.data)
 _reset_code = _code_m.group(1).decode() if _code_m else "000000"
 r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": "000000" if _reset_code != "000000" else "111111", "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
 check("reset wrong code rejected", b"Wrong code" in r.data)
@@ -511,6 +520,29 @@ r = c.get("/forgot-password")
 check("arabic forgot password rtl", b'dir="rtl"' in r.data and "نسيت كلمة المرور".encode() in r.data)
 c.get("/language/en")
 c.get("/logout")
+
+# real email sending when SMTP configured (mocked SMTP server)
+import os as _os
+_sent = {}
+class _FakeSMTP:
+    def __init__(self, host, port, timeout=None): _sent["host"] = host
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def starttls(self): pass
+    def login(self, u, pw): _sent["login"] = u
+    def send_message(self, msg): _sent["to"] = msg["To"]; _sent["body"] = msg.get_content()
+_orig_smtp = m.smtplib.SMTP
+m.smtplib.SMTP = _FakeSMTP
+_os.environ["SMTP_USER"] = "sender@example.com"; _os.environ["SMTP_PASSWORD"] = "app-password"
+c.get("/logout")
+r = c.post("/forgot-password", data={"identifier": "ahmed@patient.his", "channel": "email"}, follow_redirects=True)
+check("reset code emailed for real when SMTP set", _sent.get("to") == "ahmed@patient.his" and "reset code is:" in _sent.get("body","") and b"Code sent to your email" in r.data and b"Demo inbox" not in r.data)
+_email_code = _re.search(r"reset code is: (\d{6})", _sent.get("body","")).group(1)
+r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": _email_code, "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
+check("emailed code resets password", b"Password reset successfully" in r.data)
+m.smtplib.SMTP = _orig_smtp
+del _os.environ["SMTP_USER"]; del _os.environ["SMTP_PASSWORD"]
+check("smtp not configured without env", not m.smtp_configured())
 
 # migration: an old database without Mode / REFERRAL is upgraded in place
 import sqlite3 as _sq

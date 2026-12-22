@@ -3,10 +3,13 @@
 {% block content %}
 <div class="row justify-content-center"><div class="col-lg-8">
 <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-chat-dots me-1"></i>{{ tr('Online Emergency Chat') }}</h1>
-<p class="text-muted">{{ tr('Three parties in one live chat: you, AI triage, and our online-only emergency doctor. AI checks urgency first, then routes urgent cases straight to the doctor.') }}</p>
+<p class="text-muted">{{ tr('Three parties in one live chat: you, AI triage, and the emergency doctor on duty now. Three emergency doctors rotate in 8-hour shifts covering 24 hours, all week. AI checks urgency first, then routes urgent cases straight to the doctor on shift.') }}</p>
 <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>{{ tr('If this is life-threatening, call 123 immediately. AI triage is not a diagnosis.') }}</div>
 <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;"><div class="card-body">
-{% if doctor %}<p class="mb-3"><strong>{{ tr('Online emergency doctor:') }}</strong> {{ doctor.FullName }} · {{ tr('Online only, all week') }}</p>{% endif %}
+{% if doctor %}<p class="mb-2"><strong>{{ tr('Doctor on duty now:') }}</strong> {{ doctor.FullName }} · {{ '%02d:00'|format(doctor.ShiftStart) }}–{{ '%02d:00'|format(doctor.ShiftEnd % 24) }} {{ tr('Cairo time') }}</p>{% endif %}
+{% if schedule %}<div class="mb-3"><p class="fw-semibold mb-1">{{ tr('Emergency shifts (24 hours, all week):') }}</p><ul class="list-unstyled mb-0">
+{% for d in schedule %}<li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom"><span>{{ d.FullName }}</span><span dir="ltr">{{ '%02d:00'|format(d.ShiftStart) }}–{{ '%02d:00'|format(d.ShiftEnd % 24) }}</span>{% if doctor and d.DoctorID == doctor.DoctorID %}<span class="badge text-bg-success">{{ tr('On duty now') }}</span>{% endif %}</li>{% endfor %}
+</ul></div>{% endif %}
 <form method="post">
 <label class="form-label fw-semibold" for="symptoms">{{ tr('Describe your symptoms now') }}</label>
 <textarea class="form-control mb-3" id="symptoms" name="symptoms" rows="4" required placeholder="{{ tr('e.g. Chest pain and shortness of breath since 20 minutes') }}"></textarea>
