@@ -35,8 +35,8 @@
 
   <!-- ======================= Navbar ======================= -->
   <header>
-    <nav class="navbar navbar-expand-lg sticky-top app-navbar" aria-label="{{ tr('Main navigation') }}">
-      <div class="container">
+    <nav class="navbar navbar-expand-xl sticky-top app-navbar{% if user %} is-logged-in{% endif %}" aria-label="{{ tr('Main navigation') }}">
+      <div class="container-fluid nav-shell">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('home') }}">
           <span class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>
           <span class="brand-text">{{ tr('CardioCare') }} <span class="brand-accent">{{ tr('HIS') }}</span>
@@ -73,10 +73,15 @@
             </li>
             {% if user and user.role == 'patient' %}
             <li class="nav-item"><a class="nav-link {% if ep in ('emergency_chat','emergency_chat_room') %}active{% endif %}" href="{{ url_for('emergency_chat') }}"><i class="bi bi-chat-dots me-1"></i>{{ tr('Emergency Chat') }}</a></li>
-            <li class="nav-item"><a class="nav-link {% if ep in ('online_consultation', 'online_confirmation', 'online_join') %}active{% endif %}" href="{{ url_for('online_consultation') }}"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</a></li>
-            <li class="nav-item"><a class="nav-link {% if ep == 'my_treatment' %}active{% endif %}" href="{{ url_for('my_treatment') }}"><i class="bi bi-file-medical me-1"></i>{{ tr('My Treatment') }}</a></li>
-            <li class="nav-item"><a class="nav-link {% if ep == 'medications' %}active{% endif %}" href="{{ url_for('medications') }}"><i class="bi bi-capsule me-1"></i>{{ tr('Medications') }}</a></li>
-            <li class="nav-item"><a class="nav-link {% if ep == 'health_tracker' %}active{% endif %}" href="{{ url_for('health_tracker') }}"><i class="bi bi-activity me-1"></i>{{ tr('Health Tracker') }}</a></li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle {% if ep in ('online_consultation','online_confirmation','online_join','my_treatment','medications','health_tracker') %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-heart-pulse me-1"></i>{{ tr('My Care') }}</a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ url_for('online_consultation') }}"><i class="bi bi-camera-video me-2"></i>{{ tr('Online Consultation') }}</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('my_treatment') }}"><i class="bi bi-file-medical me-2"></i>{{ tr('My Treatment') }}</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('medications') }}"><i class="bi bi-capsule me-2"></i>{{ tr('Medications') }}</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('health_tracker') }}"><i class="bi bi-activity me-2"></i>{{ tr('Health Tracker') }}</a></li>
+              </ul>
+            </li>
             {% endif %}
             {% if user and user.role == 'doctor' %}
             <li class="nav-item"><a class="nav-link {% if ep in ('doctor_emergency_chats','emergency_chat_room') %}active{% endif %}" href="{{ url_for('doctor_emergency_chats') }}"><i class="bi bi-chat-dots me-1"></i>{{ tr('Emergency Chats') }}</a></li>

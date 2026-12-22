@@ -698,6 +698,7 @@ AR = {
     'Medication Schedule': 'جدول الأدوية',
     'Medications': 'الأدوية',
     'My Treatment': 'ملفي العلاجي',
+    'My Care': 'رعايتي',
     'Your daily doses from your prescriptions. Tick each dose when you take it.': 'جرعاتك اليومية من الروشتات. علّم على كل جرعة لما تاخدها.',
     'Enable browser reminders': 'تفعيل تنبيهات المتصفح',
     "Today's progress": 'تقدم اليوم',

@@ -2461,3 +2461,27 @@ main .container, main .row { max-width: 100%; }
   .nav-actions .btn { padding-inline: .65rem; }
   .table td, .table th { padding: .55rem; }
 }
+
+/* --- Logged-in navbar/dashboard: no empty bands, no off-screen text --- */
+.nav-shell { max-width: 1440px; padding-inline: 1rem; }
+.app-navbar.is-logged-in .nav-link { padding: .45rem .55rem; font-size: .93rem; }
+.app-navbar .navbar-nav { flex-wrap: nowrap; }
+.app-navbar .dropdown-menu { max-width: calc(100vw - 1.5rem); }
+.user-badge { max-width: 10rem; }
+.user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main > *:not(section):not(.container):first-child { margin-top: 1.1rem; }
+main > .d-flex p, main .alert { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 1399.98px) {
+  .app-navbar.is-logged-in .user-badge-text { display: none; }
+  .app-navbar.is-logged-in .user-badge { padding-inline: .35rem; }
+}
+@media (max-width: 1199.98px) {
+  .app-navbar .navbar-nav { flex-wrap: wrap; }
+  .app-navbar .nav-link { white-space: normal; }
+  .nav-actions { max-width: 100%; }
+}
+@media (max-width: 575.98px) {
+  .nav-shell { padding-inline: .75rem; }
+  main > h1, main > .card, main > .d-flex, main > .alert { width: calc(100% - 1.5rem); }
+  main > .row { width: calc(100% - .25rem); }
+}
