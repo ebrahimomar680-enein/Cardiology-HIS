@@ -1451,19 +1451,13 @@ ACCOUNT_TABLES = {"admin": ("ADMIN", "AdminID"),
 
 
 def _find_account(identifier):
-    """Find an account (any role) by email, or by phone for
-    doctors/patients. Returns (role, row) or (None, None)."""
-    ident = (identifier or "").strip()
+    """Find an account (any role) by email only.
+    Returns (role, row) or (None, None)."""
+    ident = (identifier or "").strip().lower()
     if not ident:
         return None, None
     for role, (table, _id) in ACCOUNT_TABLES.items():
         row = query_one(f"SELECT * FROM {table} WHERE Email = ?",
-                        (ident.lower(),))
-        if row:
-            return role, row
-    for role in ("doctor", "patient"):
-        table, _id = ACCOUNT_TABLES[role]
-        row = query_one(f"SELECT * FROM {table} WHERE Phone = ?",
                         (ident,))
         if row:
             return role, row
@@ -1501,6 +1495,12 @@ def change_password():
 
 
 
+def _smtp_env(name, default=""):
+    """Read an SMTP env var, trimming stray spaces/quotes pasted
+    into Vercel (a common cause of Gmail auth failures)."""
+    return (os.environ.get(name) or default).strip().strip('"').strip("'")
+
+
 def smtp_configured():
     """True when real email sending is set up via environment.
 
@@ -1509,27 +1509,34 @@ def smtp_configured():
       SMTP_PASSWORD  a Gmail App Password (NOT the account password;
                      needs 2-Step Verification on that Google account)
     Optional: SMTP_HOST (default smtp.gmail.com), SMTP_PORT
-    (default 587), SMTP_FROM (default SMTP_USER).
-    Without these, no real email can be sent — there is no free
-    no-key way to email arbitrary addresses — so the code falls
-    back to the clearly-labelled demo inbox.
+    (default 587). Without these, no reset email can be sent.
     """
-    return bool(os.environ.get("SMTP_USER")
-                and os.environ.get("SMTP_PASSWORD"))
+    return bool(_smtp_env("SMTP_USER") and _smtp_env("SMTP_PASSWORD"))
 
 
 def send_reset_email(to_email, code, name=""):
-    """Email the reset code for real via SMTP. Returns True/False."""
+    """Email the reset code for real via Gmail SMTP. True/False.
+
+    Robust to how the App Password is pasted: Google displays it
+    as four groups separated by spaces (xxxx xxxx xxxx xxxx), so
+    all whitespace is removed before login. The From address is
+    always the authenticated Gmail account (Gmail rejects/rewrites
+    mismatched senders). Failures log only the error type/code —
+    never credentials or the reset code.
+    """
     if not smtp_configured() or not to_email:
         return False
-    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-    port = int(os.environ.get("SMTP_PORT", "587"))
-    user = os.environ["SMTP_USER"]
-    sender = os.environ.get("SMTP_FROM", user)
+    host = _smtp_env("SMTP_HOST", "smtp.gmail.com") or "smtp.gmail.com"
+    try:
+        port = int(_smtp_env("SMTP_PORT", "587") or "587")
+    except ValueError:
+        port = 587
+    user = _smtp_env("SMTP_USER")
+    password = "".join(_smtp_env("SMTP_PASSWORD").split())
     msg = EmailMessage()
     msg["Subject"] = "Cardiology HIS - your password reset code"
-    msg["From"] = sender
-    msg["To"] = to_email
+    msg["From"] = user
+    msg["To"] = to_email.strip()
     msg.set_content(
         f"Hello {name or 'there'},\n\n"
         f"Your Cardiology HIS password reset code is: {code}\n\n"
@@ -1538,41 +1545,42 @@ def send_reset_email(to_email, code, name=""):
         "If you did not request this, ignore this email.\n")
     try:
         with smtplib.SMTP(host, port, timeout=15) as server:
+            server.ehlo()
             server.starttls()
-            server.login(user, os.environ["SMTP_PASSWORD"])
+            server.ehlo()
+            server.login(user, password)
             server.send_message(msg)
         return True
-    except Exception:
-        app.logger.exception("Reset email failed to send")
+    except smtplib.SMTPAuthenticationError as exc:
+        app.logger.error(
+            "Reset email auth failed (SMTP %s): check SMTP_USER is "
+            "the Gmail address and SMTP_PASSWORD is its 16-character "
+            "App Password", exc.smtp_code)
+        return False
+    except Exception as exc:
+        app.logger.error("Reset email failed to send: %s",
+                         type(exc).__name__)
         return False
 
 
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    """Forgot password: generate a 6-digit reset code and deliver it.
+    """Forgot password (email only): email a 6-digit reset code.
 
-    REAL email: when SMTP_USER/SMTP_PASSWORD are configured (Gmail
-    App Password in Vercel env vars) the code is emailed to the
-    account's real email address and is NOT shown on screen.
-    Fallback (not configured, or phone channel — real SMS needs a
-    paid provider): the code appears in the clearly-labelled demo
-    inbox and in-app notifications. Code stored hashed, 15 minutes.
+    The code is sent by real email via SMTP (SMTP_USER /
+    SMTP_PASSWORD in Vercel env vars) to the account's email
+    address and is never shown on screen. Code stored hashed,
+    expires in 15 minutes.
     """
-    demo_code = None
     email_sent = False
     identifier = ""
     if request.method == "POST":
-        identifier = request.form.get("identifier", "").strip()
-        channel = request.form.get("channel", "email")
-        if channel not in ("email", "phone"):
-            channel = "email"
+        identifier = (request.form.get("email")
+                      or request.form.get("identifier", "")).strip()
         role, row = _find_account(identifier)
         if row:
             table, id_column = ACCOUNT_TABLES[role]
             user_id = row[id_column]
-            destination = row["Email"] if channel == "email" \
-                else (row["Phone"] if "Phone" in row.keys()
-                      and row["Phone"] else row["Email"])
             code = f"{secrets.randbelow(1000000):06d}"
             execute("UPDATE PASSWORD_RESET SET Used = 1"
                     " WHERE Role = ? AND UserID = ? AND Used = 0",
@@ -1581,47 +1589,38 @@ def forgot_password():
                 "INSERT INTO PASSWORD_RESET"
                 " (Role, UserID, Email, Channel, Destination,"
                 "  CodeHash, ExpiresAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (role, user_id, row["Email"], channel, destination,
+                (role, user_id, row["Email"], "email", row["Email"],
                  generate_password_hash(code),
                  (datetime.now() + timedelta(minutes=15)).isoformat(
                      timespec="seconds")))
-            if channel == "email":
-                email_sent = send_reset_email(
-                    row["Email"], code, row["FullName"])
+            email_sent = send_reset_email(
+                row["Email"], code, row["FullName"])
             if email_sent:
                 notify(role, user_id, "Password reset code",
                        "A password reset code was emailed to you. "
                        "It expires in 15 minutes.", "/reset-password")
+                session["reset_identifier"] = row["Email"]
             else:
-                notify(role, user_id, "Password reset code",
-                       f"Demo inbox: your password reset code is {code}. "
-                       "It expires in 15 minutes.", "/reset-password")
-                demo_code = code
-            session["reset_identifier"] = identifier
+                # Never show the code on screen: invalidate it.
+                execute("UPDATE PASSWORD_RESET SET Used = 1"
+                        " WHERE Role = ? AND UserID = ? AND Used = 0",
+                        (role, user_id))
         if email_sent:
             flash("A reset code has been emailed to your email "
                   "address. Check your inbox (and spam folder), "
                   "then enter the code to set a new password.",
                   "success")
-        elif channel == "phone":
-            flash("Real SMS needs a paid SMS provider, so in this "
-                  "project the code appears in the demo inbox below "
-                  "and in the account notifications. Choose Email "
-                  "to receive the code by real email.", "info")
-        elif smtp_configured():
-            flash("We could not send the email right now, so the "
-                  "code appears in the demo inbox below. Please "
-                  "check the email setup and try again.", "warning")
+        elif row:
+            flash("We could not send the reset email right now. "
+                  "Please try again in a few minutes.", "warning")
         else:
-            flash("If an account matches, a reset code has been "
-                  "created. Email sending is not set up yet, so in "
-                  "this demo it appears in the demo inbox below and "
-                  "in the account notifications (no real email/SMS "
-                  "is sent).", "info")
+            flash("If an account matches that email, a reset code "
+                  "has been sent to it. Check your inbox (and spam "
+                  "folder).", "info")
     return render_template("forgot_password.html",
-                           demo_code=demo_code, identifier=identifier,
-                           email_sent=email_sent,
-                           email_configured=smtp_configured())
+                           identifier=identifier,
+                           email_sent=email_sent)
+
 
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
@@ -1635,7 +1634,7 @@ def reset_password():
         role, row = _find_account(identifier)
         error = None
         if not row:
-            error = "No account matches that email or phone."
+            error = "No account matches that email."
         elif len(new) < 6:
             error = "New password must be 6+ characters."
         elif new != confirm:

@@ -490,21 +490,38 @@ check("login with changed password", b"Ahmed Ali" in r.data)
 c.get("/logout")
 r = c.get("/login")
 check("login forgot link", b"Forgot password?" in r.data)
-r = c.post("/forgot-password", data={"identifier": "ahmed@patient.his", "channel": "email"}, follow_redirects=True)
-_code_m = _re.search(rb"letter-spacing[^>]*>\s*(\d{6})\s*<", r.data)
-check("forgot code demo inbox", _code_m is not None and b"Demo inbox" in r.data and b"no real email/SMS" in r.data or b"not set up yet" in r.data)
-_reset_code = _code_m.group(1).decode() if _code_m else "000000"
+check("logo subtitle hospital information system", b"Hospital Information System" in r.data)
+r = c.get("/forgot-password")
+check("forgot email only no phone/demo/sms", b'name="email"' in r.data and b'name="channel"' not in r.data and b"Demo inbox" not in r.data and b"SMS" not in r.data and b"Phone" not in r.data)
+# real email sending (mocked SMTP server) — code only by email
+import os as _os
+_sent = {}
+class _FakeSMTP:
+    def __init__(self, host, port, timeout=None): _sent["host"] = host
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def starttls(self): pass
+    def ehlo(self): pass
+    def login(self, u, pw): _sent["login"] = u; _sent["pw"] = pw
+    def send_message(self, msg): _sent["to"] = msg["To"]; _sent["body"] = msg.get_content()
+_orig_smtp = m.smtplib.SMTP
+m.smtplib.SMTP = _FakeSMTP
+_os.environ["SMTP_USER"] = " sender@example.com "; _os.environ["SMTP_PASSWORD"] = "abcd efgh ijkl mnop"
+r = c.post("/forgot-password", data={"email": "ahmed@patient.his"}, follow_redirects=True)
+check("smtp spaces stripped from app password", _sent.get("login") == "sender@example.com" and _sent.get("pw") == "abcdefghijklmnop")
+check("reset code emailed for real", _sent.get("to") == "ahmed@patient.his" and "reset code is:" in _sent.get("body","") and b"Code sent to your email" in r.data)
+_reset_code = _re.search(r"reset code is: (\d{6})", _sent.get("body","")).group(1)
+check("reset code not shown on screen", _reset_code.encode() not in r.data and b"Demo inbox" not in r.data)
 r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": "000000" if _reset_code != "000000" else "111111", "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
 check("reset wrong code rejected", b"Wrong code" in r.data)
 r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": _reset_code, "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
-check("reset password with code", b"Password reset successfully" in r.data)
+check("emailed code resets password", b"Password reset successfully" in r.data)
 r = login("ahmed@patient.his", "patient123")
 check("login after reset", b"Ahmed Ali" in r.data)
 # expired code rejected
 c.get("/logout")
-r = c.post("/forgot-password", data={"identifier": "sara@cardio.his", "channel": "phone"}, follow_redirects=True)
-_code_m = _re.search(rb"letter-spacing[^>]*>\s*(\d{6})\s*<", r.data)
-_exp_code = _code_m.group(1).decode() if _code_m else "000000"
+r = c.post("/forgot-password", data={"email": "sara@cardio.his"}, follow_redirects=True)
+_exp_code = _re.search(r"reset code is: (\d{6})", _sent.get("body","")).group(1)
 with m.app.app_context():
     m.execute("UPDATE PASSWORD_RESET SET ExpiresAt='2000-01-01T00:00:00' WHERE Email='sara@cardio.his' AND Used=0")
 r = c.post("/reset-password", data={"identifier": "sara@cardio.his", "code": _exp_code, "new_password": "doctor999", "confirm_password": "doctor999"}, follow_redirects=True)
@@ -517,32 +534,15 @@ r = c.get("/profile")
 check("admin profile change password", b"Change password" in r.data)
 c.get("/language/ar")
 r = c.get("/forgot-password")
-check("arabic forgot password rtl", b'dir="rtl"' in r.data and "نسيت كلمة المرور".encode() in r.data)
+check("arabic forgot password rtl email only", b'dir="rtl"' in r.data and "نسيت كلمة المرور".encode() in r.data and "نظام معلومات المستشفى".encode() in r.data and b'name="channel"' not in r.data)
 c.get("/language/en")
 c.get("/logout")
-
-# real email sending when SMTP configured (mocked SMTP server)
-import os as _os
-_sent = {}
-class _FakeSMTP:
-    def __init__(self, host, port, timeout=None): _sent["host"] = host
-    def __enter__(self): return self
-    def __exit__(self, *a): pass
-    def starttls(self): pass
-    def login(self, u, pw): _sent["login"] = u
-    def send_message(self, msg): _sent["to"] = msg["To"]; _sent["body"] = msg.get_content()
-_orig_smtp = m.smtplib.SMTP
-m.smtplib.SMTP = _FakeSMTP
-_os.environ["SMTP_USER"] = "sender@example.com"; _os.environ["SMTP_PASSWORD"] = "app-password"
-c.get("/logout")
-r = c.post("/forgot-password", data={"identifier": "ahmed@patient.his", "channel": "email"}, follow_redirects=True)
-check("reset code emailed for real when SMTP set", _sent.get("to") == "ahmed@patient.his" and "reset code is:" in _sent.get("body","") and b"Code sent to your email" in r.data and b"Demo inbox" not in r.data)
-_email_code = _re.search(r"reset code is: (\d{6})", _sent.get("body","")).group(1)
-r = c.post("/reset-password", data={"identifier": "ahmed@patient.his", "code": _email_code, "new_password": "patient123", "confirm_password": "patient123"}, follow_redirects=True)
-check("emailed code resets password", b"Password reset successfully" in r.data)
 m.smtplib.SMTP = _orig_smtp
 del _os.environ["SMTP_USER"]; del _os.environ["SMTP_PASSWORD"]
 check("smtp not configured without env", not m.smtp_configured())
+# without SMTP: no code shown, no demo fallback
+r = c.post("/forgot-password", data={"email": "ahmed@patient.his"}, follow_redirects=True)
+check("no smtp no demo code shown", b"could not send the reset email" in r.data and b"Demo inbox" not in r.data)
 
 # migration: an old database without Mode / REFERRAL is upgraded in place
 import sqlite3 as _sq

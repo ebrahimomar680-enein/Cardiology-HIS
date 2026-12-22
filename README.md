@@ -234,7 +234,7 @@ prescription flow with scan upload, admin charts/users/services/
 payments/messages, role protection, Arabic RTL, medication schedule +
 dose ticking + reminders, My Treatment, emergency card, doctor
 reviews, waiting-time estimate, health tips, admin analytics,
-change password in profile + forgot-password reset code (hashed, 15-min expiry; emailed for real when SMTP env vars are set, demo-inbox fallback otherwise; real SMS needs a paid provider), hospital referrals (create/track/admin/patient view), online
+change password in profile + forgot-password reset code (email only, hashed, 15-min expiry; emailed for real via SMTP env vars, never shown on screen), hospital referrals (create/track/admin/patient view), online
 consultation (Friday rule, fee payment, join page, access control),
 Arabic rendering of the new pages, idempotent re-init and migration
 of an old database without `Mode`/`REFERRAL`.
@@ -253,7 +253,6 @@ Variables, then redeploy):
 - Optional: `SMTP_HOST` (default `smtp.gmail.com`), `SMTP_PORT`
   (default `587`), `SMTP_FROM` (default `SMTP_USER`)
 
-There is no free no-key way to email arbitrary addresses, so without
-these variables the code falls back to the clearly-labelled demo
-inbox on the forgot-password page. Real SMS likewise needs a paid
-SMS provider, so the phone channel stays demo-inbox only.
+Forgot password is email-only: there is no phone/SMS option and the
+code is never shown on screen. Without these variables no reset
+email can be sent.
