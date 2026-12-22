@@ -2423,8 +2423,12 @@ html[lang="ar"] .team-credit-role { letter-spacing: .04em; text-indent: 0; font-
   .referral-status-form { min-width: 9.5rem; }
 }
 
-/* --- Spacing / overflow audit (navbar, toolbars, tables, cards) --- */
-.nav-actions { row-gap: .65rem; column-gap: .85rem !important; }
+/* --- Spacing / overflow audit (navbar, toolbars, tables, cards) ---
+   Comfortable spacing only: nothing is enlarged. (A global .d-flex
+   row-gap previously inflated every flex-column card, incl. the
+   home doctor boxes — removed; gaps are scoped to toolbars.) */
+body { overflow-x: clip; }
+.nav-actions { row-gap: .5rem; column-gap: .7rem !important; }
 .nav-actions .btn, .nav-actions .lang-switch .btn { white-space: nowrap; }
 .app-navbar .navbar-nav { gap: .15rem; }
 .app-navbar .nav-link { white-space: nowrap; }
@@ -2439,7 +2443,10 @@ main .container, main .row { max-width: 100%; }
 .table-responsive { border-radius: .9rem; }
 .table th, .table td { white-space: normal; overflow-wrap: anywhere; }
 .table .btn { white-space: nowrap; }
-.btn-group, .toolbar, .d-flex { row-gap: .5rem; }
+.btn-group, .toolbar { row-gap: .5rem; }
+/* Doctor boxes back to their original compact size */
+.doctor-card .card-body { padding: 1.25rem; }
+.doctor-card .doc-meta { margin-top: .85rem; padding-top: .8rem; }
 .prereq-box legend { float: none; width: auto; }
 .chat-box { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: .75rem; }
 .chat-msg { max-width: 88%; padding: .7rem .9rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--warm-surface); overflow-wrap: anywhere; }
