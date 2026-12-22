@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS CHAT_MESSAGE (
 
 -- Password reset codes (forgot password). Code stored hashed,
 -- expires in 15 minutes, single use, max 5 tries. Demo delivery:
--- real email via SMTP env vars when configured; demo inbox fallback.
+-- real email via SMTP env vars when configured, demo inbox fallback.
 CREATE TABLE PASSWORD_RESET (
     ResetID SERIAL PRIMARY KEY,
     Role TEXT NOT NULL CHECK (Role IN ('admin','doctor','patient')),

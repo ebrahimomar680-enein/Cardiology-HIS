@@ -360,7 +360,11 @@ class PgConnection:
         cursor = self._conn.cursor()
         try:
             for statement in script.split(";"):
-                if statement.strip():
+                # Skip empty / comment-only fragments (a ';' inside
+                # a comment must not crash cold start on Postgres).
+                lines = [ln for ln in statement.splitlines()
+                         if ln.strip() and not ln.strip().startswith("--")]
+                if lines:
                     cursor.execute(statement)
         except Exception:
             self._conn.rollback()
