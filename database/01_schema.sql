@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS DOCTOR (
     Password TEXT NOT NULL,
     ClinicRoom TEXT,
     IsOnlineOnly INTEGER NOT NULL DEFAULT 0,
+    -- 1 = doctor opted in to Friday online consultations (Friday is their day off otherwise)
+    FridayOnline INTEGER NOT NULL DEFAULT 0,
     AdminID INTEGER REFERENCES ADMIN(AdminID)
 );
 

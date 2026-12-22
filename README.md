@@ -70,10 +70,13 @@ with a reason and urgency (Routine/Urgent/**Critical**); the status is
 tracked **Pending → Accepted → Completed/Cancelled** by the doctor or
 admin, the patient sees it in **My Treatment** and gets a
 notification, and the admin has a referrals list. **Online
-consultation** (400 EGP, shown before booking) is a video appointment
-bookable from Home/Services — **especially on Friday, when the
-clinics are closed** (Friday is online-only; other days follow the
-doctor's working days). Booking shows a video-call confirmation page
+consultation** (500 EGP, shown before booking) is a video appointment
+bookable from Home/Services on the doctor's working days.
+**Friday is the doctors' day off** and the clinics are closed:
+Friday online consultations exist **only with doctors who opted in**
+themselves (a switch on the doctor's profile, off by default;
+patients see "Friday online available" next to those doctors, and
+switching off never cancels existing Friday bookings). Booking shows a video-call confirmation page
 with a personal **join link**; the appointment carries an **Online**
 badge everywhere and is paid through the normal Payments page.
 **Before paying**, the patient must confirm a checklist and upload
@@ -166,7 +169,7 @@ idempotently on first start against an empty database.
 |---|---|
 | `ADMIN` / `PATIENT` / `DOCTOR` | Accounts; passwords hashed, never plain text. Patient age is **derived** from `DateOfBirth`. Gender/BloodType restricted by `CHECK` |
 | `DOCTOR_WORKDAY` | Multivalued `WorkingDays` attribute of DOCTOR; PK = (DoctorID, WorkDay) |
-| `APPOINTMENT` | `UNIQUE(DoctorID, ApptDate, ApptTime)` prevents double-booking; Status ∈ Booked/Completed/Cancelled; `Mode` ∈ In-person/Online (Friday = Online only); optional `ServiceID` |
+| `APPOINTMENT` | `UNIQUE(DoctorID, ApptDate, ApptTime)` prevents double-booking; Status ∈ Booked/Completed/Cancelled; `Mode` ∈ In-person/Online (Friday online only if `DOCTOR.FridayOnline` opt-in is on); optional `ServiceID` |
 | `REFERRAL` | Hospital transfer: patient + referring doctor (+ optional visit), hospital name, reason, Urgency ∈ Routine/Urgent/Critical, Status ∈ Pending/Accepted/Completed/Cancelled |
 | `VISIT` | 1:1 with APPOINTMENT; composite BloodPressure split into `BPSystolic`/`BPDiastolic` + `HeartRate` |
 | `TEST` | `ScanFilePath` for uploaded scans; `CHECK (ResultDate >= OrderDate)` |

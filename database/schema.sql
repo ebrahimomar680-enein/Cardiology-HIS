@@ -33,6 +33,8 @@ CREATE TABLE DOCTOR (
     ClinicRoom TEXT,
     -- 1 = online-only doctor (emergency chat / video, no clinic room)
     IsOnlineOnly INTEGER NOT NULL DEFAULT 0,
+    -- 1 = doctor opted in to Friday online consultations (day off otherwise)
+    FridayOnline INTEGER NOT NULL DEFAULT 0,
     AdminID INTEGER REFERENCES ADMIN(AdminID)
 );
 

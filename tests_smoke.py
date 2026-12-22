@@ -263,7 +263,7 @@ with m.app.app_context():
     online_svc = m.query_one("SELECT * FROM SERVICE WHERE Name='Online Consultation'")
     seeded_ref = m.query_one("SELECT * FROM REFERRAL WHERE PatientID=? AND HospitalName='National Heart Institute'", (ahmed_id,))
     seeded_online = m.query_one("SELECT * FROM APPOINTMENT WHERE PatientID=? AND Mode='Online' AND Status='Booked' AND ApptDate>=date('now') ORDER BY ApptDate LIMIT 1", (ahmed_id,))
-check("online consultation service + fee seeded", online_svc is not None and online_svc["Price"] == 400)
+check("online consultation service + fee seeded", online_svc is not None and online_svc["Price"] == 500)
 check("seeded referral for Ahmed", seeded_ref is not None and seeded_ref["Status"] == "Pending" and seeded_ref["Urgency"] == "Urgent")
 check("seeded Friday online appointment", seeded_online is not None
       and date.fromisoformat(seeded_online["ApptDate"]).strftime("%A") == "Friday")
@@ -276,19 +276,30 @@ check("init_db idempotent (referral + online service)", ref_count == 1 and svc_c
 
 login("ahmed@patient.his", "patient123")
 r = c.get("/online-consultation")
-check("online page fee + Friday", b"Online Consultation" in r.data and b"400" in r.data and b"Friday" in r.data)
+check("online page fee + Friday", b"Online Consultation" in r.data and b"500" in r.data and b"opted in" in r.data)
 r = c.get("/services")
-check("services online banner + fee", b"Friday online clinic" in r.data and b"Online Consultation" in r.data)
+check("services online banner + fee", b"opted-in doctors only" in r.data and b"Online Consultation" in r.data)
 r = c.get("/")
 check("home online CTA", b"Online Consultation" in r.data)
 r = c.get("/my-treatment")
 check("referral in my treatment", b"National Heart Institute" in r.data and b"Urgent" in r.data and b"Pending" in r.data)
 friday = next_wd("Friday")
-# Sara does not work Friday in-person, but Friday online is allowed.
+# Friday is the doctors' day off: Sara has NOT opted in, so Friday
+# online with her is blocked until she switches it on herself.
+r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
+check("friday online blocked when doctor not opted in", b"day off" in r.data and b"not opted in" in r.data)
+r = c.get("/online-consultation")
+check("friday slots only opted-in/online doctor", b"Sara Adel" not in r.data.split(b"Free Friday online slots")[-1])
+login("sara@cardio.his", "doctor123")
+r = c.get("/profile")
+check("doctor profile friday opt-in toggle", b"I offer Friday online consultations" in r.data)
+r = c.post("/profile/friday-online", data={"friday_online": "1"}, follow_redirects=True)
+check("doctor opts in to friday online", b"now ON" in r.data)
+login("ahmed@patient.his", "patient123")
 r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up"}, follow_redirects=True)
 check("online booking blocked without documents", b"Before paying" in r.data)
 r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
-check("book Friday online with non-Friday doctor", b"Online consultation confirmed" in r.data and b"Join link" in r.data and b"400" in r.data)
+check("book Friday online after doctor opted in", b"Online consultation confirmed" in r.data and b"Join link" in r.data and b"500" in r.data)
 with m.app.app_context():
     online_appt = m.query_one("SELECT * FROM APPOINTMENT WHERE PatientID=? AND Mode='Online' AND ApptDate=? AND ApptTime='16:00'", (ahmed_id, friday))
     online_notif = m.query_one("SELECT COUNT(*) n FROM NOTIFICATION WHERE Role='patient' AND UserID=? AND Title='Online consultation confirmed'", (ahmed_id,))["n"]
@@ -308,7 +319,7 @@ check("online non-working day rejected", b"does not work on Tuesday" in r.data)
 # pay the online fee through the normal payment flow
 r = c.get("/payments")
 check("online fee payable", b"Online Consultation" in r.data)
-r = c.post("/payments", data={"appointment_id": online_id, "amount": "400", "method": "Card"}, follow_redirects=True)
+r = c.post("/payments", data={"appointment_id": online_id, "amount": "500", "method": "Card"}, follow_redirects=True)
 check("pay online consultation fee", b"Payment recorded" in r.data)
 # reschedule online Friday -> next Friday keeps Online mode
 next_friday = (date.fromisoformat(friday) + timedelta(days=7)).isoformat()
@@ -316,6 +327,19 @@ r = c.post(f"/appointments/{online_id}/reschedule", data={"appt_date": next_frid
 with m.app.app_context():
     moved = m.query_one("SELECT ApptDate, Mode FROM APPOINTMENT WHERE AppointmentID=?", (online_id,))
 check("reschedule online to Friday", b"rescheduled" in r.data and moved["ApptDate"] == next_friday and moved["Mode"] == "Online")
+login("sara@cardio.his", "doctor123")
+r = c.post("/profile/friday-online", data={}, follow_redirects=True)
+check("doctor opts out of friday online", b"now OFF" in r.data)
+with m.app.app_context():
+    kept = m.query_one("SELECT Status FROM APPOINTMENT WHERE AppointmentID=?", (online_id,))
+check("existing friday booking kept after opt-out", kept is not None and kept["Status"] == "Booked")
+login("ahmed@patient.his", "patient123")
+r = c.get("/my-appointments")
+check("no duplicated Dr. title", b"Dr. Dr." not in r.data and b"Dr. Sara Adel" in r.data)
+c.get("/language/ar")
+r = c.get("/my-appointments")
+check("no duplicated Dr. title arabic", "د. Dr.".encode() not in r.data)
+c.get("/language/en")
 # another patient cannot open Ahmed's join page
 login("mona@patient.his", "patient123")
 check("other patient blocked from join", c.get(f"/online-consultation/{online_id}/join").status_code == 403)
@@ -420,7 +444,7 @@ with m.app.app_context():
     seeded_id = seeded_online["AppointmentID"] if seeded_online else None
     has_doc = m.query_one("SELECT COUNT(*) n FROM CONSULTATION_DOCUMENT WHERE AppointmentID=?", (seeded_id,))["n"] if seeded_id else 1
 if seeded_id and not has_doc:
-    r = c.post("/payments", data={"appointment_id": seeded_id, "amount": "400", "method": "Card"}, follow_redirects=True)
+    r = c.post("/payments", data={"appointment_id": seeded_id, "amount": "500", "method": "Card"}, follow_redirects=True)
     check("online payment blocked without documents", b"Before paying" in r.data)
 else:
     check("online payment blocked without documents", True)

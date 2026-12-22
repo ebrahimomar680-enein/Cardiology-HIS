@@ -4,13 +4,13 @@
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</h1>
-    <p class="text-muted">{{ tr('Talk to a cardiologist by video call from home — especially on Friday, when the clinics are closed.') }}</p>
+    <p class="text-muted">{{ tr('Talk to a cardiologist by video call from home on their working days. Friday is the doctors’ day off — Friday online is only with doctors who opted in.') }}</p>
 
     <div class="card shadow-sm mb-4 online-hero-card">
       <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
-          <div class="fw-bold fs-5"><i class="bi bi-calendar-heart me-1"></i>{{ tr('Friday online clinic') }} · <span dir="ltr">{{ friday }}</span></div>
-          <div class="text-muted">{{ tr('The clinics are closed on Friday, but online consultations run as usual. You can also book online on the doctor’s working days.') }}</div>
+          <div class="fw-bold fs-5"><i class="bi bi-calendar-heart me-1"></i>{{ tr('Friday online — opted-in doctors only') }} · <span dir="ltr">{{ friday }}</span></div>
+          <div class="text-muted">{{ tr('The clinics are closed on Friday and it is the doctors’ day off. Only doctors who chose to offer Friday online consultations appear below; everyone else can be booked online on their working days.') }}</div>
         </div>
         <div class="text-center">
           {% if service %}
@@ -30,11 +30,11 @@
               <option value="">{{ tr('-- Select a doctor --') }}</option>
               {% for d in doctors %}
               <option value="{{ d.DoctorID }}" {% if selected_doctor and selected_doctor|string == d.DoctorID|string %}selected{% endif %}>
-                {{ tr('Dr.') }} {{ d.FullName }}{% if d.IsOnlineOnly %} — {{ tr('Online only, all week') }}{% endif %}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
+                {{ tr('Dr.') }} {{ d.FullName|clean_dr }}{% if d.IsOnlineOnly %} — {{ tr('Online only, all week') }}{% elif d.FridayOnline %} — {{ tr('Friday online available') }}{% endif %}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
               </option>
               {% endfor %}
             </select>
-            <div class="form-text">{{ tr('Online: Friday for every doctor, plus the doctor’s working days.') }}</div>
+            <div class="form-text">{{ tr('Online: the doctor’s working days, plus Friday only if the doctor opted in (marked next to their name).') }}</div>
           </div>
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -84,13 +84,13 @@
 
     <div class="card shadow-sm mt-4" style="border-top:4px solid #c99a3c;">
       <div class="card-body">
-        <h2 class="h5 fw-bold"><i class="bi bi-stars me-1"></i>{{ tr('Free online slots this Friday') }} · <span dir="ltr">{{ friday }}</span></h2>
+        <h2 class="h5 fw-bold"><i class="bi bi-stars me-1"></i>{{ tr('Free Friday online slots (opted-in doctors)') }} · <span dir="ltr">{{ friday }}</span></h2>
         <p class="text-muted small">{{ tr('Tap a time to fill the form with that doctor and slot.') }}</p>
         <div class="row g-3">
           {% for item in friday_slots %}
           <div class="col-md-6">
             <div class="border rounded p-3 h-100">
-              <div class="fw-semibold">{{ tr('Dr.') }} {{ item.doctor.FullName }}</div>
+              <div class="fw-semibold">{{ tr('Dr.') }} {{ item.doctor.FullName|clean_dr }}</div>
               <div class="small text-muted mb-2">{{ tr(item.doctor.SubSpecialty or 'Cardiology') }}</div>
               {% for slot in item.slots %}
               <a class="btn btn-sm btn-outline-primary me-1 mb-1" href="{{ url_for('online_consultation', doctor_id=item.doctor.DoctorID, date=friday, time=slot) }}">{{ tr('Friday') }} {{ friday }} · {{ slot }}</a>
@@ -98,7 +98,7 @@
             </div>
           </div>
           {% else %}
-          <p class="text-muted mb-0">{{ tr('No free online slots this Friday. Please choose another day above.') }}</p>
+          <p class="text-muted mb-0">{{ tr('No doctor has opted in to Friday online consultations yet, or all Friday slots are taken. Please choose another day above, or use the emergency chat if it is urgent.') }}</p>
           {% endfor %}
         </div>
       </div>

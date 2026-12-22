@@ -39,7 +39,7 @@
           <td>{{ r.ReferralID }}</td>
           <td dir="ltr">{{ r.ReferralDate }}</td>
           <td class="fw-semibold">{{ r.PatientName }}{% if r.PatientPhone %}<div class="small text-muted" dir="ltr">{{ r.PatientPhone }}</div>{% endif %}</td>
-          <td>{{ tr('Dr.') }} {{ r.DoctorName }}</td>
+          <td>{{ tr('Dr.') }} {{ r.DoctorName|clean_dr }}</td>
           <td>{{ tr(r.HospitalName) }}</td>
           <td>{{ r.Reason }}{% if r.Notes %}<div class="small text-muted">{{ r.Notes }}</div>{% endif %}</td>
           <td><span class="badge urgency-badge urgency-{{ r.Urgency|lower }}">{{ tr(r.Urgency) }}</span></td>

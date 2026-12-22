@@ -105,7 +105,7 @@
         <thead><tr><th>{{ tr('Doctor') }}</th><th class="text-end">{{ tr('Appointments') }}</th></tr></thead>
         <tbody>
         {% for r in appointments_per_doctor %}
-          <tr><td>{{ tr('Dr.') }} {{ r.DoctorName or r.FullName or r.Name }}</td>
+          <tr><td>{{ tr('Dr.') }} {{ (r.DoctorName or r.FullName or r.Name)|clean_dr }}</td>
               <td class="text-end">{{ r.Count if r.Count is defined and r.Count is not none else (r.Total if r.Total is defined and r.Total is not none else r.Appointments) }}</td></tr>
         {% else %}
           <tr><td colspan="2" class="text-muted text-center py-3">{{ tr('No data yet.') }}</td></tr>

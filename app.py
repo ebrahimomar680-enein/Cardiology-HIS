@@ -104,44 +104,45 @@ TIME_SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
 SERVICES_SEED = [
     ("Cardiology Consultation", "Consultation",
      "Full assessment by a consultant cardiologist with ECG review.",
-     600, 30, "Bring previous reports and your medication list."),
+     750, 30, "Bring previous reports and your medication list."),
     ("ECG (Electrocardiogram)", "Diagnostics",
      "12-lead resting ECG recording and interpretation.",
-     250, 15, "No preparation needed. Wear a loose top."),
+     300, 15, "No preparation needed. Wear a loose top."),
     ("Echocardiography (Echo)", "Imaging",
      "Ultrasound of the heart: chambers, valves and pumping function.",
-     1200, 40, "No fasting needed."),
+     1000, 40, "No fasting needed."),
     ("Stress ECG (Exercise Test)", "Diagnostics",
      "ECG and blood pressure monitored while walking on a treadmill.",
-     900, 45, "Light meal only; wear sports shoes. Ask us about beta-blockers."),
+     1100, 45, "Light meal only; wear sports shoes. Ask us about beta-blockers."),
     ("24-Hour Holter Monitor", "Monitoring",
      "Continuous ECG recording for 24 hours to catch rhythm problems.",
-     1100, 20, "Shower before fitting; keep a symptom diary."),
+     1200, 20, "Shower before fitting; keep a symptom diary."),
     ("24-Hour Blood Pressure Monitor", "Monitoring",
      "Automatic blood pressure readings day and night (ABPM).",
-     800, 15, "Wear a short-sleeved top; keep your arm still during readings."),
+     900, 15, "Wear a short-sleeved top; keep your arm still during readings."),
     ("Coronary CT Angiography", "Imaging",
      "CT scan of the coronary arteries with contrast dye.",
-     4500, 30, "Fast 4 hours. Tell us about kidney problems or dye allergy."),
+     3500, 30, "Fast 4 hours. Tell us about kidney problems or dye allergy."),
     ("Cardiac MRI", "Imaging",
      "Detailed magnetic resonance imaging of heart muscle and valves.",
-     6000, 60, "Remove all metal. Tell us about pacemakers or implants."),
+     5500, 60, "Remove all metal. Tell us about pacemakers or implants."),
     ("Lipid Profile Blood Test", "Laboratory",
      "Cholesterol, LDL, HDL and triglycerides.",
-     350, 10, "Fast 9-12 hours (water is allowed)."),
+     300, 10, "Fast 9-12 hours (water is allowed)."),
     ("Troponin Blood Test", "Laboratory",
      "Heart-muscle injury marker used in chest-pain assessment.",
-     500, 10, "No preparation needed."),
+     450, 10, "No preparation needed."),
     ("BNP Blood Test", "Laboratory",
      "B-type natriuretic peptide, a heart-failure marker.",
-     700, 10, "No preparation needed."),
+     900, 10, "No preparation needed."),
     ("Pacemaker / ICD Check", "Monitoring",
      "Device interrogation, battery and lead check, reprogramming if needed.",
      750, 30, "Bring your device ID card."),
     ("Online Consultation", "Consultation",
-     "Video consultation with a cardiologist from home. Available on "
-     "Friday when the clinics are closed, and on the doctor's working days.",
-     400, 30, "You need a phone or computer with a camera and internet. "
+     "Video consultation with a cardiologist from home, on the "
+     "doctor's working days — and on Friday only with doctors who "
+     "opted in to Friday online clinics.",
+     500, 30, "You need a phone or computer with a camera and internet. "
               "Have your reports and medication list beside you."),
 ]
 
@@ -192,7 +193,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't'}
 
 
 class Row(dict):
@@ -449,6 +450,19 @@ def init_db():
         _add_column_if_missing(db, "NOTIFICATION", "DedupeKey", "TEXT")
         _add_column_if_missing(db, "DOCTOR", "IsOnlineOnly",
                                "INTEGER NOT NULL DEFAULT 0")
+        # Friday online opt-in: Friday is the doctors' day off, so a
+        # regular doctor is bookable online on Friday ONLY if they
+        # switched this on themselves (default off). Separate from
+        # the online-only emergency doctor who covers all week.
+        _add_column_if_missing(db, "DOCTOR", "FridayOnline",
+                               "INTEGER NOT NULL DEFAULT 0")
+        # Clinics are closed on Friday: drop any Friday clinic
+        # workdays left from earlier seeds (online-only doctor keeps
+        # hers — she covers the whole week online).
+        db.execute(
+            "DELETE FROM DOCTOR_WORKDAY WHERE WorkDay = 'Friday'"
+            " AND DoctorID IN (SELECT DoctorID FROM DOCTOR"
+            " WHERE COALESCE(IsOnlineOnly, 0) = 0)")
         for col in ("Allergies", "Conditions", "EmergencyContactName",
                     "EmergencyContactPhone"):
             _add_column_if_missing(db, "PATIENT", col, "TEXT")
@@ -477,7 +491,25 @@ def seed_demo_data(db):
     # Insert by name so a partially-seeded database (e.g. a first
     # deploy that crashed half-way) is completed, not skipped.
     existing_services = {r[0] for r in db.execute("SELECT Name FROM SERVICE")}
+    # Realistic Cairo price update (Dec 2026): move rows still at the
+    # old seed price to the new one; admin-edited prices are kept.
+    _old_prices = {"Cardiology Consultation": 600,
+                   "ECG (Electrocardiogram)": 250,
+                   "Echocardiography (Echo)": 1200,
+                   "Stress ECG (Exercise Test)": 900,
+                   "24-Hour Holter Monitor": 1100,
+                   "24-Hour Blood Pressure Monitor": 800,
+                   "Coronary CT Angiography": 4500,
+                   "Cardiac MRI": 6000,
+                   "Lipid Profile Blood Test": 350,
+                   "Troponin Blood Test": 500,
+                   "BNP Blood Test": 700,
+                   "Online Consultation": 400}
     for service in SERVICES_SEED:
+        if service[0] in _old_prices:
+            db.execute("UPDATE SERVICE SET Price = ?"
+                       " WHERE Name = ? AND Price = ?",
+                       (service[3], service[0], _old_prices[service[0]]))
         if service[0] not in existing_services:
             db.execute(
                 "INSERT INTO SERVICE (Name, Category, Description, Price,"
@@ -507,9 +539,9 @@ def seed_demo_data(db):
         ("Dr. Heba Samir", "Echocardiography & Imaging", "01000000003",
          "heba@cardio.his", "Room 203", ["Saturday", "Tuesday", "Thursday"]),
         ("Dr. Omar Farouk", "Heart Failure", "01000000004",
-         "omar.farouk@cardio.his", "Room 204", ["Sunday", "Wednesday", "Friday"]),
+         "omar.farouk@cardio.his", "Room 204", ["Sunday", "Wednesday"]),
         ("Dr. Nour ElDin", "Preventive Cardiology", "01000000005",
-         "nour@cardio.his", "Room 205", ["Monday", "Wednesday", "Friday"]),
+         "nour@cardio.his", "Room 205", ["Monday", "Wednesday"]),
     ]
     doctor_ids = {}
     for name, specialty, phone, email, room, workdays in doctors:
@@ -832,7 +864,8 @@ def seed_demo_data(db):
                         " 'Online follow-up: medication and symptoms"
                         " review', 'Booked', 'Online', ?, ?, ?)",
                         (friday.isoformat(), slot, ahmed_id,
-                         sara_row[0], online_row[0]))
+                         (doctor_ids.get('online@cardio.his') or sara_row[0]),
+                         online_row[0]))
                     if cur.rowcount:
                         break
     db.commit()
@@ -1052,6 +1085,25 @@ def _patient_reminders_hook():
     if user and user["role"] == "patient" \
             and request.endpoint not in (None, "static", "set_language"):
         generate_patient_reminders(user["id"])
+
+
+def clean_doctor_name(name):
+    """Strip a leading Dr./د. title so 'Dr. ' + name never doubles.
+
+    Seeded doctor names already carry the title ("Dr. Sara Adel")
+    while templates add tr('Dr.') in front — that produced
+    "Dr. Dr. Sara Adel" / "د. Dr. Sara Adel".
+    """
+    text = str(name or "").strip()
+    for prefix in ("Dr.", "Dr ", "د.", "د "):
+        if text.startswith(prefix):
+            return text[len(prefix):].strip()
+    return text
+
+
+@app.template_filter("clean_dr")
+def _clean_dr_filter(name):
+    return clean_doctor_name(name)
 
 
 @app.context_processor
@@ -1360,6 +1412,34 @@ def profile():
     return render_template("profile.html", row=row, age=age, workdays=workdays)
 
 
+@app.route("/profile/friday-online", methods=["POST"])
+@login_required("doctor")
+def toggle_friday_online():
+    """Doctor opt-in/out of Friday online consultations.
+
+    Friday is the doctors' day off: nobody is bookable online on
+    Friday unless they switch this on themselves. The online-only
+    emergency doctor covers all week separately and needs no toggle.
+    Existing Friday bookings are never cancelled by switching off —
+    they stay valid; only new Friday bookings stop.
+    """
+    doctor = query_one("SELECT IsOnlineOnly FROM DOCTOR"
+                       " WHERE DoctorID = ?", (current_user()["id"],))
+    if doctor and doctor["IsOnlineOnly"]:
+        flash("You cover online consultations all week already.",
+              "info")
+        return redirect(url_for("profile"))
+    opted = 1 if request.form.get("friday_online") else 0
+    execute("UPDATE DOCTOR SET FridayOnline = ? WHERE DoctorID = ?",
+            (opted, current_user()["id"]))
+    flash("Friday online consultations are now ON for you. Patients "
+          "can book you online on Fridays." if opted else
+          "Friday online consultations are now OFF. Friday stays "
+          "your day off; existing Friday bookings are unchanged.",
+          "success")
+    return redirect(url_for("profile"))
+
+
 # ----------------------------------------------------------------------
 # 6. Patient area
 # ----------------------------------------------------------------------
@@ -1440,14 +1520,16 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
 
     In-person: only on the doctor's working days, and never on
     Friday (the clinics are closed on Friday).
-    Online (video): on the doctor's working days, plus Friday for
-    every doctor — the doctor joins from home while clinics close.
+    Online (video): on the doctor's working days, plus Friday ONLY
+    if that doctor opted in to Friday online clinics (Friday is
+    their day off — it is never automatic for every doctor).
     Either way a doctor cannot have two appointments at one time
     (the UNIQUE rule on APPOINTMENT enforces that).
     """
     if mode not in APPOINTMENT_MODES:
         return "Please choose in-person or online."
-    doctor = query_one("SELECT IsOnlineOnly FROM DOCTOR WHERE DoctorID = ?",
+    doctor = query_one("SELECT IsOnlineOnly, FridayOnline FROM DOCTOR"
+                       " WHERE DoctorID = ?",
                        (doctor_id,))
     if not doctor:
         return "Please choose a valid doctor."
@@ -1475,8 +1557,13 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
         return "Please choose a valid appointment time."
     weekday = chosen.strftime("%A")
     if weekday == "Friday":
+        if mode == "Online" and doctor["FridayOnline"]:
+            return None  # this doctor opted in to Friday online
         if mode == "Online":
-            return None  # Friday online consultation: always allowed
+            return ("Friday is this doctor's day off, and they have "
+                    "not opted in to Friday online consultations. "
+                    "Please pick a doctor who offers Friday online, "
+                    "or choose another day.")
         return ("The clinics are closed on Friday. "
                 "Please book an online consultation instead.")
     if not query_one("SELECT 1 FROM DOCTOR_WORKDAY"
@@ -3508,7 +3595,7 @@ def _add_chat_message(chat_id, sender_role, sender_name, body):
 @app.route("/online-consultation", methods=["GET", "POST"])
 @login_required("patient")
 def online_consultation():
-    """Book a video consultation — Friday included (clinics closed)."""
+    """Book a video consultation (Friday only with opted-in doctors)."""
     service = online_service()
     doctors = doctors_with_workdays()
     if request.method == "POST":
@@ -3562,6 +3649,10 @@ def online_consultation():
     friday = next_friday()
     friday_slots = []
     for doc in doctors:
+        # Friday slots only for doctors who opted in (plus the
+        # online-only emergency doctor, who covers all week).
+        if not (doc["FridayOnline"] or doc["IsOnlineOnly"]):
+            continue
         taken = {r["ApptTime"] for r in query(
             "SELECT ApptTime FROM APPOINTMENT WHERE DoctorID = ?"
             " AND ApptDate = ? AND Status = 'Booked'",

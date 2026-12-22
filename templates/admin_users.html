@@ -62,12 +62,12 @@
       <tbody>
       {% for d in doctors %}
         <tr>
-          <td>{{ d.DoctorID }}</td><td class="fw-semibold">{{ tr('Dr.') }} {{ d.FullName }}</td>
+          <td>{{ d.DoctorID }}</td><td class="fw-semibold">{{ tr('Dr.') }} {{ d.FullName|clean_dr }}</td>
           <td>{{ d.Email or '—' }}</td><td>{{ d.Phone or '—' }}</td>
           <td>{{ d.SubSpecialty or '—' }}</td><td>{{ d.ClinicRoom or '—' }}</td><td>{{ d.WorkDays or '—' }}</td>
           <td class="text-end">
             <form method="post" action="{{ url_for('admin_delete_user', role='doctor', user_id=d.DoctorID) }}"
-                  onsubmit="return confirm('Delete Dr. {{ d.FullName }}? This cannot be undone.');">
+                  onsubmit="return confirm('Delete Dr. {{ d.FullName|clean_dr }}? This cannot be undone.');">
               <button type="submit" class="btn btn-sm btn-outline-danger">{{ tr('Delete') }}</button>
             </form>
           </td>

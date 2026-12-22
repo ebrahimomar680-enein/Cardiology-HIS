@@ -28,7 +28,7 @@
 {% endmacro %}
 
 <div class="mb-4">
-  <h1 class="h3 mb-1 text-crimson" style="color:#8E2434;">{{ tr('Welcome, Dr.') }} {{ doctor.FullName }}</h1>
+  <h1 class="h3 mb-1 text-crimson" style="color:#8E2434;">{{ tr('Welcome, Dr.') }} {{ doctor.FullName|clean_dr }}</h1>
   <p class="text-muted mb-0">
     {% if doctor.SubSpecialty %}{{ tr(doctor.SubSpecialty) }}{% endif %}
     {% if doctor.ClinicRoom %} {{ tr('· Clinic room') }} {{ doctor.ClinicRoom }}{% endif %}

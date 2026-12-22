@@ -9,11 +9,11 @@
 {% if results.patients %}<h2 class="h5 fw-bold">{{ tr('Patients') }}</h2><ul class="list-group mb-4">
 {% for p in results.patients %}<li class="list-group-item">{{ p.FullName }} <span class="text-muted small">{{ p.Email }} · {{ p.Phone or '' }}</span></li>{% endfor %}</ul>{% endif %}
 {% if results.doctors %}<h2 class="h5 fw-bold">{{ tr('Doctors') }}</h2><ul class="list-group mb-4">
-{% for d in results.doctors %}<li class="list-group-item">{{ tr('Dr.') }} {{ d.FullName }} <span class="text-muted small">{{ tr(d.SubSpecialty or 'Cardiology') }}</span></li>{% endfor %}</ul>{% endif %}
+{% for d in results.doctors %}<li class="list-group-item">{{ tr('Dr.') }} {{ d.FullName|clean_dr }} <span class="text-muted small">{{ tr(d.SubSpecialty or 'Cardiology') }}</span></li>{% endfor %}</ul>{% endif %}
 {% if results.appointments %}<h2 class="h5 fw-bold">{{ tr('Appointments') }}</h2><ul class="list-group mb-4">
-{% for a in results.appointments %}<li class="list-group-item">{{ a.ApptDate }} {{ a.ApptTime }} — {{ a.PatientName }} · {{ tr('Dr.') }} {{ a.DoctorName }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
+{% for a in results.appointments %}<li class="list-group-item">{{ a.ApptDate }} {{ a.ApptTime }} — {{ a.PatientName }} · {{ tr('Dr.') }} {{ a.DoctorName|clean_dr }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
 {% if results.records %}<h2 class="h5 fw-bold">{{ tr('My Records') }}</h2><ul class="list-group mb-4">
-{% for a in results.records %}<li class="list-group-item">{{ a.ApptDate }} — {{ tr('Dr.') }} {{ a.DoctorName }} · {{ tr(a.ServiceName or 'Cardiology Consultation') }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
+{% for a in results.records %}<li class="list-group-item">{{ a.ApptDate }} — {{ tr('Dr.') }} {{ a.DoctorName|clean_dr }} · {{ tr(a.ServiceName or 'Cardiology Consultation') }} <span class="badge bg-secondary">{{ tr(a.Status) }}</span></li>{% endfor %}</ul>{% endif %}
 {% if not results.patients and not results.doctors and not results.appointments and not results.records %}
 <div class="empty-state"><div class="empty-icon" aria-hidden="true"><i class="bi bi-search"></i></div><p class="text-muted mb-0">{{ tr('No results found.') }}</p></div>{% endif %}
 {% endif %}

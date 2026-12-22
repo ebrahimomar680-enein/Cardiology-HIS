@@ -74,7 +74,7 @@
             <div class="mt-2"><strong>{{ tr('Reason:') }}</strong> {{ r.Reason }}</div>
             {% if r.Notes %}<div class="small text-muted mt-1">{{ r.Notes }}</div>{% endif %}
             <div class="small text-muted mt-2">
-              {{ tr('Referred by') }} {{ tr('Dr.') }} {{ r.DoctorName }} · <span dir="ltr">{{ r.ReferralDate }}</span>
+              {{ tr('Referred by') }} {{ tr('Dr.') }} {{ r.DoctorName|clean_dr }} · <span dir="ltr">{{ r.ReferralDate }}</span>
             </div>
             <div class="small mt-2">
               {% if r.Status == 'Pending' %}{{ tr('Waiting for the hospital to accept your case.') }}

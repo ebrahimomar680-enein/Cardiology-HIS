@@ -11,19 +11,19 @@
 
 -- Services price list (13 services) --------------------------
 INSERT INTO SERVICE (Name, Category, Description, Price, DurationMinutes, Preparation) VALUES
-('Cardiology Consultation', 'Consultation', 'Full assessment by a consultant cardiologist with ECG review.', 600, 30, 'Bring previous reports and your medication list.'),
-('ECG (Electrocardiogram)', 'Diagnostics', '12-lead resting ECG recording and interpretation.', 250, 15, 'No preparation needed. Wear a loose top.'),
-('Echocardiography (Echo)', 'Imaging', 'Ultrasound of the heart: chambers, valves and pumping function.', 1200, 40, 'No fasting needed.'),
-('Stress ECG (Exercise Test)', 'Diagnostics', 'ECG and blood pressure monitored while walking on a treadmill.', 900, 45, 'Light meal only; wear sports shoes. Ask us about beta-blockers.'),
-('24-Hour Holter Monitor', 'Monitoring', 'Continuous ECG recording for 24 hours to catch rhythm problems.', 1100, 20, 'Shower before fitting; keep a symptom diary.'),
-('24-Hour Blood Pressure Monitor', 'Monitoring', 'Automatic blood pressure readings day and night (ABPM).', 800, 15, 'Wear a short-sleeved top; keep your arm still during readings.'),
-('Coronary CT Angiography', 'Imaging', 'CT scan of the coronary arteries with contrast dye.', 4500, 30, 'Fast 4 hours. Tell us about kidney problems or dye allergy.'),
-('Cardiac MRI', 'Imaging', 'Detailed magnetic resonance imaging of heart muscle and valves.', 6000, 60, 'Remove all metal. Tell us about pacemakers or implants.'),
-('Lipid Profile Blood Test', 'Laboratory', 'Cholesterol, LDL, HDL and triglycerides.', 350, 10, 'Fast 9-12 hours (water is allowed).'),
-('Troponin Blood Test', 'Laboratory', 'Heart-muscle injury marker used in chest-pain assessment.', 500, 10, 'No preparation needed.'),
-('BNP Blood Test', 'Laboratory', 'B-type natriuretic peptide, a heart-failure marker.', 700, 10, 'No preparation needed.'),
+('Cardiology Consultation', 'Consultation', 'Full assessment by a consultant cardiologist with ECG review.', 750, 30, 'Bring previous reports and your medication list.'),
+('ECG (Electrocardiogram)', 'Diagnostics', '12-lead resting ECG recording and interpretation.', 300, 15, 'No preparation needed. Wear a loose top.'),
+('Echocardiography (Echo)', 'Imaging', 'Ultrasound of the heart: chambers, valves and pumping function.', 1000, 40, 'No fasting needed.'),
+('Stress ECG (Exercise Test)', 'Diagnostics', 'ECG and blood pressure monitored while walking on a treadmill.', 1100, 45, 'Light meal only; wear sports shoes. Ask us about beta-blockers.'),
+('24-Hour Holter Monitor', 'Monitoring', 'Continuous ECG recording for 24 hours to catch rhythm problems.', 1200, 20, 'Shower before fitting; keep a symptom diary.'),
+('24-Hour Blood Pressure Monitor', 'Monitoring', 'Automatic blood pressure readings day and night (ABPM).', 900, 15, 'Wear a short-sleeved top; keep your arm still during readings.'),
+('Coronary CT Angiography', 'Imaging', 'CT scan of the coronary arteries with contrast dye.', 3500, 30, 'Fast 4 hours. Tell us about kidney problems or dye allergy.'),
+('Cardiac MRI', 'Imaging', 'Detailed magnetic resonance imaging of heart muscle and valves.', 5500, 60, 'Remove all metal. Tell us about pacemakers or implants.'),
+('Lipid Profile Blood Test', 'Laboratory', 'Cholesterol, LDL, HDL and triglycerides.', 300, 10, 'Fast 9-12 hours (water is allowed).'),
+('Troponin Blood Test', 'Laboratory', 'Heart-muscle injury marker used in chest-pain assessment.', 450, 10, 'No preparation needed.'),
+('BNP Blood Test', 'Laboratory', 'B-type natriuretic peptide, a heart-failure marker.', 900, 10, 'No preparation needed.'),
 ('Pacemaker / ICD Check', 'Monitoring', 'Device interrogation, battery and lead check, reprogramming if needed.', 750, 30, 'Bring your device ID card.'),
-('Online Consultation', 'Consultation', 'Video consultation with a cardiologist from home. Available on Friday when the clinics are closed, and on the doctor''s working days.', 400, 30, 'You need a phone or computer with a camera and internet.')
+('Online Consultation', 'Consultation', 'Video consultation with a cardiologist from home. On the doctor''s working days, and on Friday only with doctors who opted in to Friday online clinics.', 500, 30, 'You need a phone or computer with a camera and internet.')
 ON CONFLICT DO NOTHING;
 
 -- Demo admin --------------------------------------------------

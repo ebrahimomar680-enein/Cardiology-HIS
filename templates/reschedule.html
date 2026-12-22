@@ -6,7 +6,7 @@
     <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Reschedule Appointment') }}</h1>
     <div class="card shadow-sm mb-3">
       <div class="card-body">
-        <p class="mb-1"><strong>{{ tr('Doctor:') }}</strong> {{ tr('Dr.') }} {{ appointment.DoctorName }}</p>
+        <p class="mb-1"><strong>{{ tr('Doctor:') }}</strong> {{ tr('Dr.') }} {{ appointment.DoctorName|clean_dr }}</p>
         <p class="mb-1"><strong>{{ tr('Current slot:') }}</strong> {{ appointment.ApptDate }} {{ tr('at') }} {{ appointment.ApptTime }}</p>
         {% if appointment.WorkDays %}<p class="mb-1"><strong>{{ tr('Working days:') }}</strong> {{ appointment.WorkDays }}</p>{% endif %}
         <p class="mb-0"><strong>{{ tr('Type:') }}</strong>
@@ -15,7 +15,7 @@
       </div>
     </div>
     <div class="alert alert-info">
-{% if appointment.Mode == 'Online' %}{{ tr('Online consultations can move to Friday or to one of the doctor’s working days. The new time must not already be booked.') }}{% else %}{{ tr("The new date must be one of the doctor's working days (clinics are closed on Friday), and the new time must not already be booked for this doctor.") }}{% endif %}
+{% if appointment.Mode == 'Online' %}{{ tr('Online consultations can move to one of the doctor’s working days, or to Friday only if this doctor opted in to Friday online. The new time must not already be booked.') }}{% else %}{{ tr("The new date must be one of the doctor's working days (clinics are closed on Friday), and the new time must not already be booked for this doctor.") }}{% endif %}
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">

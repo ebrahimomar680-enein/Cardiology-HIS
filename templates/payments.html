@@ -33,7 +33,7 @@
           <option value="">{{ tr('-- Select an appointment --') }}</option>
           {% for a in payable %}
           <option value="{{ a.AppointmentID }}" data-price="{{ a.Price or '' }}">
-            #{{ a.AppointmentID }} — {{ a.ApptDate }} {{ a.ApptTime }} {{ tr('— Dr.') }} {{ a.DoctorName }}{% if a.ServiceName %} — {{ tr(a.ServiceName) }}{% endif %}{% if a.Mode == 'Online' %} — {{ tr('Online') }}{% endif %}{% if a.Price %} ({{ '%.2f'|format(a.Price) }} {{ tr('EGP)') }}{% endif %}
+            #{{ a.AppointmentID }} — {{ a.ApptDate }} {{ a.ApptTime }} {{ tr('— Dr.') }} {{ a.DoctorName|clean_dr }}{% if a.ServiceName %} — {{ tr(a.ServiceName) }}{% endif %}{% if a.Mode == 'Online' %} — {{ tr('Online') }}{% endif %}{% if a.Price %} ({{ '%.2f'|format(a.Price) }} {{ tr('EGP)') }}{% endif %}
           </option>
           {% endfor %}
         </select>
@@ -69,7 +69,7 @@
       {% for p in payments %}
         <tr>
           <td>{{ p.PaymentID }}</td><td>#{{ p.AppointmentID }}</td>
-          <td>{% if p.DoctorName %}{{ tr('Dr.') }} {{ p.DoctorName }}{% else %}—{% endif %}</td>
+          <td>{% if p.DoctorName %}{{ tr('Dr.') }} {{ p.DoctorName|clean_dr }}{% else %}—{% endif %}</td>
           <td>{{ p.ApptDate or '—' }}</td>
           <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}</td><td>{{ tr(p.Method) }}</td><td>{{ p.PaymentDate or '—' }}</td>
           <td><span class="badge {% if p.Status == 'Paid' %}bg-success{% elif p.Status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(p.Status) }}</span></td>

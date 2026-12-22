@@ -5,7 +5,7 @@
   <div class="col-lg-8">
     <h1 class="h3 mb-3 text-crimson" style="color:#8E2434;">{{ tr('Book an Appointment') }}</h1>
     <div class="alert alert-info">
-      {{ tr("In-person appointments are booked on the doctor's working days (shown next to each doctor). The clinics are closed on Friday — on Friday you can book an online video consultation instead. A doctor cannot have two appointments at the same date and time.") }}
+      {{ tr("In-person appointments are booked on the doctor's working days (shown next to each doctor). Friday is the doctors’ day off and the clinics are closed — Friday online video consultations are only with doctors who opted in (marked next to their name). A doctor cannot have two appointments at the same date and time.") }}
     </div>
     <div class="card shadow-sm" style="border-top:4px solid #8E2434;">
       <div class="card-body">
@@ -20,7 +20,7 @@
                      {% if selected_mode == 'Online' %}checked{% endif %}>
               <label class="btn btn-outline-primary" for="mode-online"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}{% if online_service %} · {{ "{:,.0f}".format(online_service.Price|float) }} {{ tr('EGP') }}{% endif %}</label>
             </div>
-            <div class="form-text">{{ tr('Online = video call from home. Friday is online only.') }}
+            <div class="form-text">{{ tr('Online = video call from home. Friday online only with doctors who opted in.') }}
               <a href="{{ url_for('online_consultation') }}">{{ tr('Open the online consultation page') }}</a></div>
           </div>
           <div class="mb-3">
@@ -29,7 +29,7 @@
               <option value="">{{ tr('-- Select a doctor --') }}</option>
               {% for d in doctors %}
               <option value="{{ d.DoctorID }}" {% if selected_doctor and selected_doctor|string == d.DoctorID|string %}selected{% endif %}>
-                {{ tr('Dr.') }} {{ d.FullName }}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
+                {{ tr('Dr.') }} {{ d.FullName|clean_dr }}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}{% if d.FridayOnline %} — {{ tr('Friday online available') }}{% endif %}
               </option>
               {% endfor %}
             </select>
@@ -100,7 +100,7 @@
           {% for item in suggestions %}
           <div class="col-md-6">
             <div class="border rounded p-3 h-100">
-              <div class="fw-semibold">{{ tr('Dr.') }} {{ item.doctor.FullName }}</div>
+              <div class="fw-semibold">{{ tr('Dr.') }} {{ item.doctor.FullName|clean_dr }}</div>
               <div class="small text-muted mb-2">{{ tr(item.doctor.SubSpecialty or 'Cardiology') }}</div>
               {% for slot in item.slots %}
               <a class="btn btn-sm btn-outline-primary me-1 mb-1" href="{{ url_for('book_appointment', doctor_id=item.doctor.DoctorID, date=slot.date, time=slot.time) }}">{{ tr(slot.weekday) }} {{ slot.date }} · {{ slot.time }}</a>

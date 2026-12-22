@@ -12,7 +12,7 @@
     <div class="video-stage mb-4" role="img" aria-label="{{ tr('Video consultation preview') }}">
       <div class="video-stage-main">
         <span class="video-stage-avatar" aria-hidden="true"><i class="bi bi-person-video3"></i></span>
-        <div class="fw-bold fs-5">{{ tr('Dr.') }} {{ appt.DoctorName }}</div>
+        <div class="fw-bold fs-5">{{ tr('Dr.') }} {{ appt.DoctorName|clean_dr }}</div>
         <div class="small opacity-75">{{ tr(appt.SubSpecialty or 'Cardiology') }}</div>
         <span class="badge online-badge mt-2"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>
       </div>
@@ -30,7 +30,7 @@
     <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
       <div class="card-body">
         <div class="row g-3">
-          <div class="col-sm-6"><div class="small text-muted">{{ tr('Doctor') }}</div><strong>{{ tr('Dr.') }} {{ appt.DoctorName }}</strong></div>
+          <div class="col-sm-6"><div class="small text-muted">{{ tr('Doctor') }}</div><strong>{{ tr('Dr.') }} {{ appt.DoctorName|clean_dr }}</strong></div>
           <div class="col-sm-6"><div class="small text-muted">{{ tr('Patient') }}</div><strong>{{ appt.PatientName }}</strong></div>
           <div class="col-sm-6"><div class="small text-muted">{{ tr('Date') }}</div><strong dir="ltr">{{ appt.ApptDate }}</strong></div>
           <div class="col-sm-6"><div class="small text-muted">{{ tr('Time') }}</div><strong dir="ltr">{{ appt.ApptTime }}</strong></div>

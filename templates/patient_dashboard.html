@@ -135,7 +135,7 @@
         {% for v in recent_visits %}
         <li class="list-group-item">
           <div class="fw-semibold">{{ v.Diagnosis or 'Visit' }}</div>
-          <small class="text-muted">{{ v.VisitDate }} {{ tr('· Dr.') }} {{ v.DoctorName }}</small>
+          <small class="text-muted">{{ v.VisitDate }} {{ tr('· Dr.') }} {{ v.DoctorName|clean_dr }}</small>
         </li>
         {% else %}
         <li class="list-group-item text-muted">{{ tr('No visits yet.') }}</li>

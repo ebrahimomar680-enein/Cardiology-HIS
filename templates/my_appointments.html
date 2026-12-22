@@ -22,7 +22,7 @@
           <td>{{ a.AppointmentID }}</td>
           <td>{{ a.ApptDate }}</td>
           <td>{{ a.ApptTime }}</td>
-          <td>{{ tr('Dr.') }} {{ a.DoctorName }}</td>
+          <td>{{ tr('Dr.') }} {{ a.DoctorName|clean_dr }}</td>
           <td>{{ tr(a.ServiceName or '—') }}</td>
           <td>{% if a.Mode == 'Online' %}<span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>{% else %}<span class="badge inperson-badge">{{ tr('In-person') }}</span>{% endif %}</td>
           <td>{{ a.Reason or '—' }}</td>
