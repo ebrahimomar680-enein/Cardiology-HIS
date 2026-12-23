@@ -108,6 +108,23 @@ if payable:
     check("double payment rejected", b"already paid" in r.data)
 else:
     check("pay own appointment", False); check("double payment rejected", False)
+r = c.get("/my-records"); # medical insurance: profile info + coverage discount + admin view
+r = c.get("/profile")
+check("profile shows medical insurance", b"Medical insurance" in r.data and b"Misr Insurance" in r.data and b"AH-1001" in r.data)
+r = c.get("/payments")
+check("payments page insurance fields", b"insurance_company" in r.data and b"Coverage" in r.data)
+with m.app.app_context():
+    _ahmed = m.query_one("SELECT PatientID FROM PATIENT WHERE Email='ahmed@patient.his'")["PatientID"]
+    _cur = m.execute("INSERT INTO APPOINTMENT (ApptDate, ApptTime, Reason, PatientID, DoctorID) VALUES (?, '12:30', 'Insurance check', ?, ?)", (next_wd("Monday"), _ahmed, sara))
+    _ins_appt = _cur.lastrowid
+r = c.post("/payments", data={"appointment_id": _ins_appt, "amount": "1000", "method": "Insurance", "insurance_company": "Misr Insurance", "insurance_member_no": "AH-1001", "insurance_coverage": "80"}, follow_redirects=True)
+check("insurance payment coverage applied", b"Insurance covers 800" in r.data and b"you pay 200" in r.data)
+with m.app.app_context():
+    _ins_pay = m.query_one("SELECT Amount, CoveredAmount, CoveragePercent, InsuranceCompany FROM PAYMENT WHERE AppointmentID=?", (_ins_appt,))
+check("insurance payment stored share+covered", _ins_pay["Amount"] == 200 and _ins_pay["CoveredAmount"] == 800 and _ins_pay["CoveragePercent"] == 80)
+login("admin@cardio.his", "admin123"); r = c.get("/admin/payments")
+check("admin sees insurance payment", b"Misr Insurance" in r.data and b"AH-1001" in r.data)
+login("ahmed@patient.his", "patient123")
 r = c.get("/my-records"); check("my records", b"Stable angina" in r.data and b"Aspirin" in r.data)
 check("seeded ECG/echo scans linked", b"seed_ecg_ahmed.svg" in r.data and b"seed_echo_ahmed.svg" in r.data and r.data.count(b"View Scan") >= 2)
 r = c.get("/uploads/seed_ecg_ahmed.svg"); check("ECG scan opens", r.status_code == 200 and b"12-Lead ECG" in r.data and b"data:image/jpeg" in r.data)

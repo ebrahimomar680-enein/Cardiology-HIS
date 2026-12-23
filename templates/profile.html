@@ -93,6 +93,20 @@
                 </div>
               </div>
 
+              <div class="detail-item">
+                <span class="detail-icon"><i class="bi bi-shield-check"></i></span>
+                <div class="flex-grow-1">
+                  <div class="detail-label">{{ tr('Medical insurance') }}</div>
+                  <div class="detail-value">{% if row.InsuranceCompany %}{{ row.InsuranceCompany }} · {{ tr('Member number') }} {{ row.InsuranceMemberNo }} · {{ tr('Coverage') }} {{ row.InsuranceCoverage|int }}%{% else %}{{ tr('No insurance recorded') }}{% endif %}</div>
+                  <form method="post" action="{{ url_for('profile_insurance') }}" class="row g-2 mt-2">
+                    <div class="col-md-4"><input class="form-control" name="insurance_company" value="{{ row.InsuranceCompany or '' }}" placeholder="{{ tr('Insurance company') }}"></div>
+                    <div class="col-md-4"><input class="form-control" name="insurance_member_no" value="{{ row.InsuranceMemberNo or '' }}" placeholder="{{ tr('Member number') }}"></div>
+                    <div class="col-md-2"><input class="form-control" type="number" min="0" max="100" name="insurance_coverage" value="{{ row.InsuranceCoverage or '' }}" placeholder="{{ tr('Coverage %') }}"></div>
+                    <div class="col-md-2"><button class="btn btn-crimson w-100" type="submit">{{ tr('Save') }}</button></div>
+                  </form>
+                </div>
+              </div>
+
             {% elif user.role == 'doctor' %}
               <div class="detail-item">
                 <span class="detail-icon"><i class="bi bi-heart-pulse"></i></span>

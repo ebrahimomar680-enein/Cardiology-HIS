@@ -26,7 +26,7 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead>
-        <tr><th>#</th><th>{{ tr('Patient') }}</th><th>{{ tr('Appointment') }}</th><th>{{ tr('Amount') }}</th><th>{{ tr('Method') }}</th><th>{{ tr('Payment Date') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Update Status') }}</th></tr>
+        <tr><th>#</th><th>{{ tr('Patient') }}</th><th>{{ tr('Appointment') }}</th><th>{{ tr('Amount') }}</th><th>{{ tr('Method') }}</th><th>{{ tr('Insurance') }}</th><th>{{ tr('Payment Date') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Update Status') }}</th></tr>
       </thead>
       <tbody>
       {% for p in payments %}
@@ -35,7 +35,7 @@
           <td>{{ p.PatientName or '—' }}</td>
           <td>#{{ p.AppointmentID }}</td>
           <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}</td>
-          <td>{{ tr(p.Method) }}</td>
+          <td>{{ tr(p.Method) }}</td><td>{% if p.InsuranceCompany %}{{ p.InsuranceCompany }}<div class="small text-muted">{{ tr('Member number') }} {{ p.InsuranceMemberNo }} · {{ tr('Coverage') }} {{ p.CoveragePercent|int }}% · {{ tr('Covered') }} {{ '%.2f'|format(p.CoveredAmount or 0) }} {{ tr('EGP') }}</div>{% else %}—{% endif %}</td>
           <td>{{ p.PaymentDate or '—' }}</td>
           <td><span class="badge {% if p.Status == 'Paid' %}bg-success{% elif p.Status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(p.Status) }}</span></td>
           <td>
@@ -50,7 +50,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="8" class="text-muted text-center py-3">{{ tr('No payments yet.') }}</td></tr>
+        <tr><td colspan="9" class="text-muted text-center py-3">{{ tr('No payments yet.') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

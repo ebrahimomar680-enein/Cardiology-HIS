@@ -232,7 +232,7 @@ DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + \
 # PostgreSQL lower-cases unquoted column names ("patientid"); SQLite
 # returns them as written ("PatientID"). This registry restores the
 # written casing so templates/code see identical keys on both.
-COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'shiftstart': 'ShiftStart', 'shiftend': 'ShiftEnd', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't', 'resetid': 'ResetID', 'codehash': 'CodeHash', 'expiresat': 'ExpiresAt', 'used': 'Used', 'attempts': 'Attempts', 'channel': 'Channel', 'destination': 'Destination'}
+COLUMN_CASE = {'adminid': 'AdminID', 'allergies': 'Allergies', 'amount': 'Amount', 'appointmentid': 'AppointmentID', 'apptdate': 'ApptDate', 'appttime': 'ApptTime', 'avgrating': 'AvgRating', 'bpdiastolic': 'BPDiastolic', 'bpsystolic': 'BPSystolic', 'bloodtype': 'BloodType', 'body': 'Body', 'category': 'Category', 'clinicroom': 'ClinicRoom', 'comment': 'Comment', 'conditions': 'Conditions', 'createdat': 'CreatedAt', 'dateofbirth': 'DateOfBirth', 'dedupekey': 'DedupeKey', 'description': 'Description', 'diagnosis': 'Diagnosis', 'doctorid': 'DoctorID', 'doctorname': 'DoctorName', 'dosage': 'Dosage', 'dosedate': 'DoseDate', 'doseslot': 'DoseSlot', 'durationdays': 'DurationDays', 'durationminutes': 'DurationMinutes', 'email': 'Email', 'emergencycontactname': 'EmergencyContactName', 'emergencycontactphone': 'EmergencyContactPhone', 'frequency': 'Frequency', 'fullname': 'FullName', 'gender': 'Gender', 'heartrate': 'HeartRate', 'hour': 'Hour', 'isactive': 'IsActive', 'isfavourite': 'IsFavourite', 'isread': 'IsRead', 'lastvisit': 'LastVisit', 'link': 'Link', 'logid': 'LogID', 'medication': 'Medication', 'messagebody': 'MessageBody', 'messageid': 'MessageID', 'method': 'Method', 'mode': 'Mode', 'hospitalname': 'HospitalName', 'referralid': 'ReferralID', 'referraldate': 'ReferralDate', 'urgency': 'Urgency', 'updatedat': 'UpdatedAt', 'queuestatus': 'QueueStatus', 'month': 'Month', 'mycomment': 'MyComment', 'myrating': 'MyRating', 'name': 'Name', 'note': 'Note', 'notes': 'Notes', 'notificationid': 'NotificationID', 'orderdate': 'OrderDate', 'password': 'Password', 'patientid': 'PatientID', 'patientname': 'PatientName', 'patientphone': 'PatientPhone', 'paymentdate': 'PaymentDate', 'paymentid': 'PaymentID', 'paymentstatus': 'PaymentStatus', 'payments': 'Payments', 'phone': 'Phone', 'preparation': 'Preparation', 'prescriptionid': 'PrescriptionID', 'price': 'Price', 'rating': 'Rating', 'readingdate': 'ReadingDate', 'readingid': 'ReadingID', 'reason': 'Reason', 'resultdate': 'ResultDate', 'resultsummary': 'ResultSummary', 'reviewcount': 'ReviewCount', 'reviewid': 'ReviewID', 'role': 'Role', 'scanfilepath': 'ScanFilePath', 'senderemail': 'SenderEmail', 'sendername': 'SenderName', 'sentat': 'SentAt', 'serviceid': 'ServiceID', 'servicename': 'ServiceName', 'status': 'Status', 'subspecialty': 'SubSpecialty', 'subject': 'Subject', 'takenat': 'TakenAt', 'testid': 'TestID', 'testtype': 'TestType', 'title': 'Title', 'total': 'Total', 'totalamount': 'TotalAmount', 'totalappointments': 'TotalAppointments', 'userid': 'UserID', 'visitdate': 'VisitDate', 'visitid': 'VisitID', 'workday': 'WorkDay', 'workdays': 'WorkDays', 'isonlineonly': 'IsOnlineOnly', 'fridayonline': 'FridayOnline', 'shiftstart': 'ShiftStart', 'shiftend': 'ShiftEnd', 'chatid': 'ChatID', 'senderrole': 'SenderRole', 'sendername': 'SenderName', 'documentid': 'DocumentID', 'doctype': 'DocType', 'filename': 'FileName', 'filepath': 'FilePath', 'uploadedat': 'UploadedAt', 'n': 'n', 't': 't', 'resetid': 'ResetID', 'codehash': 'CodeHash', 'expiresat': 'ExpiresAt', 'used': 'Used', 'attempts': 'Attempts', 'channel': 'Channel', 'destination': 'Destination', 'insurancecompany': 'InsuranceCompany', 'insurancememberno': 'InsuranceMemberNo', 'insurancecoverage': 'InsuranceCoverage', 'coveragepercent': 'CoveragePercent', 'coveredamount': 'CoveredAmount'}
 
 
 class Row(dict):
@@ -517,8 +517,15 @@ def init_db():
             " AND DoctorID IN (SELECT DoctorID FROM DOCTOR"
             " WHERE COALESCE(IsOnlineOnly, 0) = 0)")
         for col in ("Allergies", "Conditions", "EmergencyContactName",
-                    "EmergencyContactPhone"):
+                    "EmergencyContactPhone", "InsuranceCompany",
+                    "InsuranceMemberNo"):
             _add_column_if_missing(db, "PATIENT", col, "TEXT")
+        _add_column_if_missing(db, "PATIENT", "InsuranceCoverage", "REAL")
+        for col, definition in (("InsuranceCompany", "TEXT"),
+                                ("InsuranceMemberNo", "TEXT"),
+                                ("CoveragePercent", "REAL"),
+                                ("CoveredAmount", "REAL")):
+            _add_column_if_missing(db, "PAYMENT", col, definition)
         # Reminder notifications carry a DedupeKey so the same reminder
         # (e.g. today's morning dose) is only ever created once.
         db.execute(
@@ -857,7 +864,7 @@ def seed_demo_data(db):
             "UPDATE PATIENT SET Allergies = COALESCE(Allergies, 'Penicillin'),"
             " Conditions = COALESCE(Conditions, 'Stable angina, hypertension'),"
             " EmergencyContactName = COALESCE(EmergencyContactName, 'Mona Ali'),"
-            " EmergencyContactPhone = COALESCE(EmergencyContactPhone,"
+            " InsuranceCompany = COALESCE(InsuranceCompany, 'Misr Insurance'), InsuranceMemberNo = COALESCE(InsuranceMemberNo, 'AH-1001'), InsuranceCoverage = COALESCE(InsuranceCoverage, 80), EmergencyContactPhone = COALESCE(EmergencyContactPhone,"
             " '01000000099') WHERE PatientID = ?", (ahmed_id,))
         if db.execute("SELECT COUNT(*) FROM DOCTOR_REVIEW").fetchone()[0] == 0:
             for rating, comment in [(5, "Very clear explanation and kind follow-up."),
@@ -1560,6 +1567,26 @@ def _find_account(identifier):
         if row:
             return role, row
     return None, None
+
+
+@app.route("/profile/insurance", methods=["POST"])
+@login_required("patient")
+def profile_insurance():
+    try:
+        coverage = float(request.form.get("insurance_coverage") or 0)
+    except ValueError:
+        coverage = -1
+    if not 0 <= coverage <= 100:
+        flash("Insurance coverage must be between 0 and 100%.", "danger")
+    else:
+        execute("UPDATE PATIENT SET InsuranceCompany = ?,"
+                " InsuranceMemberNo = ?, InsuranceCoverage = ?"
+                " WHERE PatientID = ?",
+                (request.form.get("insurance_company", "").strip() or None,
+                 request.form.get("insurance_member_no", "").strip() or None,
+                 coverage or None, current_user()["id"]))
+        flash("Medical insurance information saved.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/profile/change-password", methods=["POST"])
@@ -2356,19 +2383,58 @@ def payments():
                                appointment["Price"] or 600)
             except ValueError:
                 amount = 0
+            method = request.form.get("method", "Cash")
+            if method not in ("Cash", "Card", "Insurance"):
+                method = "Cash"
+            company = member_no = None
+            coverage = covered = None
+            patient_share = amount
+            if method == "Insurance":
+                patient = query_one(
+                    "SELECT InsuranceCompany, InsuranceMemberNo,"
+                    " InsuranceCoverage FROM PATIENT WHERE PatientID = ?",
+                    (pid,))
+                company = (request.form.get("insurance_company", "").strip()
+                           or (patient["InsuranceCompany"] if patient else None))
+                member_no = (request.form.get("insurance_member_no", "").strip()
+                             or (patient["InsuranceMemberNo"] if patient else None))
+                try:
+                    coverage = float(request.form.get("insurance_coverage")
+                                     or (patient["InsuranceCoverage"]
+                                         if patient else 0) or 0)
+                except ValueError:
+                    coverage = -1
+                if not company or not member_no or not 0 < coverage <= 100:
+                    flash("For insurance payment, please enter the insurance "
+                          "company, member number and coverage percentage.",
+                          "danger")
+                    return redirect(url_for("payments"))
+                covered = round(amount * coverage / 100, 2)
+                patient_share = round(amount - covered, 2)
+                execute("UPDATE PATIENT SET InsuranceCompany = ?,"
+                        " InsuranceMemberNo = ?, InsuranceCoverage = ?"
+                        " WHERE PatientID = ?",
+                        (company, member_no, coverage, pid))
             if amount <= 0:
                 flash("Please enter a valid amount.", "danger")
             else:
                 execute(
                     "INSERT INTO PAYMENT (Amount, Method, PaymentDate, Status,"
-                    " PatientID, AppointmentID) VALUES (?, ?, ?, 'Paid', ?, ?)",
-                    (amount, request.form.get("method", "Cash"),
-                     date.today().isoformat(), pid, appointment_id))
+                    " PatientID, AppointmentID, InsuranceCompany,"
+                    " InsuranceMemberNo, CoveragePercent, CoveredAmount)"
+                    " VALUES (?, ?, ?, 'Paid', ?, ?, ?, ?, ?, ?)",
+                    (patient_share, method, date.today().isoformat(), pid,
+                     appointment_id, company, member_no, coverage, covered))
                 notify("patient", pid, "Payment completed",
-                       f"{amount:.0f} EGP", "/payments")
-                notify_admins("Payment received", f"{amount:.0f} EGP",
+                       f"{patient_share:.0f} EGP", "/payments")
+                notify_admins("Payment received", f"{patient_share:.0f} EGP",
                               "/admin/payments")
-                flash("Payment recorded. Thank you!", "success")
+                if method == "Insurance":
+                    flash("Insurance payment recorded. Insurance covers "
+                          f"{covered:.2f} EGP ({coverage:.0f}%), you pay "
+                          f"{patient_share:.2f} EGP.", "success")
+                else:
+                    flash("Payment recorded. Thank you!", "success")
         return redirect(url_for("payments"))
 
     history = query(
@@ -2393,8 +2459,12 @@ def payments():
     total_pending = query_one(
         "SELECT COALESCE(SUM(Amount),0) t FROM PAYMENT"
         " WHERE PatientID = ? AND Status = 'Pending'", (pid,))["t"]
+    patient = query_one(
+        "SELECT InsuranceCompany, InsuranceMemberNo, InsuranceCoverage"
+        " FROM PATIENT WHERE PatientID = ?", (pid,))
     return render_template("payments.html", payments=history, payable=payable,
-                           total_paid=total_paid, total_pending=total_pending)
+                           total_paid=total_paid, total_pending=total_pending,
+                           patient=patient)
 
 
 @app.route("/favourites")

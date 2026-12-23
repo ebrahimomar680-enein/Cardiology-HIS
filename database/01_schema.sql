@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS PATIENT (
     Allergies TEXT,
     Conditions TEXT,
     EmergencyContactName TEXT,
-    EmergencyContactPhone TEXT
+    EmergencyContactPhone TEXT,
+    InsuranceCompany TEXT,
+    InsuranceMemberNo TEXT,
+    InsuranceCoverage REAL
 );
 
 CREATE TABLE IF NOT EXISTS DOCTOR (
@@ -119,7 +122,11 @@ CREATE TABLE IF NOT EXISTS PAYMENT (
     PaymentDate TEXT NOT NULL,
     Status TEXT NOT NULL DEFAULT 'Pending' CHECK (Status IN ('Paid','Pending','Refunded')),
     PatientID INTEGER NOT NULL REFERENCES PATIENT(PATIENTID),
-    AppointmentID INTEGER REFERENCES APPOINTMENT(AppointmentID)
+    AppointmentID INTEGER REFERENCES APPOINTMENT(AppointmentID),
+    InsuranceCompany TEXT,
+    InsuranceMemberNo TEXT,
+    CoveragePercent REAL,
+    CoveredAmount REAL
 );
 
 CREATE TABLE IF NOT EXISTS CONTACT_MESSAGE (

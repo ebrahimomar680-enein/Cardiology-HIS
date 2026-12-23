@@ -22,6 +22,9 @@
   </div>
 </div>
 
+{% if patient and patient.InsuranceCompany %}
+<div class="alert alert-success"><i class="bi bi-shield-check me-1"></i><strong>{{ tr('Medical insurance') }}:</strong> {{ patient.InsuranceCompany }} · {{ tr('Member number') }} {{ patient.InsuranceMemberNo }} · {{ tr('Coverage') }} {{ patient.InsuranceCoverage|int }}%</div>
+{% endif %}
 <div class="card shadow-sm mb-4" style="border-top:4px solid #8E2434;">
   <div class="card-header bg-white fw-bold text-crimson" style="color:#8E2434;">{{ tr('Pay for an Appointment') }}</div>
   <div class="card-body">
@@ -53,6 +56,20 @@
       <div class="col-md-2">
         <button type="submit" class="btn btn-crimson w-100">{{ tr('Pay') }}</button>
       </div>
+      <div class="col-12" id="insurance-fields" hidden>
+        <div class="border rounded p-3">
+          <div class="fw-bold mb-2"><i class="bi bi-shield-check me-1"></i>{{ tr('Medical insurance') }}</div>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label fw-semibold" for="insurance_company">{{ tr('Insurance company') }}</label>
+              <input class="form-control" name="insurance_company" id="insurance_company" value="{{ patient.InsuranceCompany or '' }}" placeholder="Misr Insurance"></div>
+            <div class="col-md-4"><label class="form-label fw-semibold" for="insurance_member_no">{{ tr('Member number') }}</label>
+              <input class="form-control" name="insurance_member_no" id="insurance_member_no" value="{{ patient.InsuranceMemberNo or '' }}" placeholder="AH-1001"></div>
+            <div class="col-md-4"><label class="form-label fw-semibold" for="insurance_coverage">{{ tr('Coverage %') }}</label>
+              <input class="form-control" type="number" min="1" max="100" step="1" name="insurance_coverage" id="insurance_coverage" value="{{ patient.InsuranceCoverage or '' }}" placeholder="80"></div>
+          </div>
+          <div class="form-text mt-2">{{ tr('Insurance pays the coverage percentage of the bill; you pay only the rest.') }}</div>
+        </div>
+      </div>
     </form>
     {% else %}
     <p class="text-muted mb-0">{{ tr('You have no unpaid appointments.') }} <a href="{{ url_for('book_appointment') }}">{{ tr('Book an appointment') }}</a>.</p>
@@ -71,7 +88,7 @@
           <td>{{ p.PaymentID }}</td><td>#{{ p.AppointmentID }}</td>
           <td>{% if p.DoctorName %}{{ tr('Dr.') }} {{ p.DoctorName|clean_dr }}{% else %}—{% endif %}</td>
           <td>{{ p.ApptDate or '—' }}</td>
-          <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}</td><td>{{ tr(p.Method) }}</td><td>{{ p.PaymentDate or '—' }}</td>
+          <td>{{ '%.2f'|format(p.Amount) }} {{ tr('EGP') }}{% if p.CoveredAmount %}<div class="small text-success">{{ tr('Insurance covered') }} {{ '%.2f'|format(p.CoveredAmount) }} {{ tr('EGP') }} ({{ p.CoveragePercent|int }}%)</div>{% endif %}</td><td>{{ tr(p.Method) }}{% if p.InsuranceCompany %}<div class="small text-muted">{{ p.InsuranceCompany }} · {{ p.InsuranceMemberNo }}</div>{% endif %}</td><td>{{ p.PaymentDate or '—' }}</td>
           <td><span class="badge {% if p.Status == 'Paid' %}bg-success{% elif p.Status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ tr(p.Status) }}</span></td>
         </tr>
       {% else %}
@@ -83,6 +100,10 @@
 </div>
 
 <script>
+  var methodSelect = document.getElementById('method');
+  var insuranceFields = document.getElementById('insurance-fields');
+  function toggleInsurance() { if (insuranceFields) insuranceFields.hidden = !methodSelect || methodSelect.value !== 'Insurance'; }
+  if (methodSelect) { methodSelect.addEventListener('change', toggleInsurance); toggleInsurance(); }
   var apptSelect = document.getElementById('appointment_id');
   var amountInput = document.getElementById('amount');
   if (apptSelect && amountInput) {
