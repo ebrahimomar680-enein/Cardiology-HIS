@@ -164,7 +164,8 @@ r = c.get("/doctor/queue"); check("doctor daily queue", b"Daily Queue" in r.data
 r = c.get("/search?q=Ahmed"); check("doctor global search", b"Ahmed Ali" in r.data)
 login("admin@cardio.his", "admin123")
 r = c.get("/search?q=Ahmed"); check("admin global search", b"Ahmed Ali" in r.data)
-c.get("/language/ar")
+check("staff home/services redirect to work area", c.get("/").status_code in (301,302) and c.get("/services").status_code in (301,302))
+c.get("/logout"); c.get("/language/ar")
 r = c.get("/risk-calculator"); check("arabic risk page", b'dir="rtl"' in r.data and "حاسبة خطر القلب".encode() in r.data)
 c.get("/language/en")
 

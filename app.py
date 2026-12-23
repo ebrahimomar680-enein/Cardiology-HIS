@@ -1247,9 +1247,22 @@ def daily_health_tip(day=None):
 # ----------------------------------------------------------------------
 # 4. Public pages: home, services, doctors, contact
 # ----------------------------------------------------------------------
+def staff_home_redirect():
+    """Doctor/admin accounts get their work area, not public marketing."""
+    user = current_user()
+    if user and user["role"] == "doctor":
+        return redirect(url_for("doctor_dashboard"))
+    if user and user["role"] == "admin":
+        return redirect(url_for("admin_dashboard"))
+    return None
+
+
 @app.route("/")
 @app.route("/home")
 def home():
+    staff = staff_home_redirect()
+    if staff:
+        return staff
     stats = {
         "doctors": query_one("SELECT COUNT(*) n FROM DOCTOR")["n"],
         "patients": query_one("SELECT COUNT(*) n FROM PATIENT")["n"],
@@ -1274,6 +1287,9 @@ def home():
 
 @app.route("/services")
 def services():
+    staff = staff_home_redirect()
+    if staff:
+        return staff
     q = request.args.get("q", "").strip()
     category = request.args.get("category", "All")
     sort = request.args.get("sort", "name")
@@ -1325,11 +1341,17 @@ def toggle_favourite(service_id):
 
 @app.route("/doctors")
 def doctors():
+    staff = staff_home_redirect()
+    if staff:
+        return staff
     return render_template("doctors.html", doctors=doctors_with_workdays(clinic_only=True))
 
 
 @app.route("/contact", methods=["GET", "POST"])
 def contact():
+    staff = staff_home_redirect()
+    if staff:
+        return staff
     if request.method == "POST":
         name = request.form["name"].strip()
         email = request.form["email"].strip()
@@ -2858,6 +2880,9 @@ def bad_request(error):
 @app.route("/risk-calculator", methods=["GET", "POST"])
 def risk_calculator():
     """Educational heart-risk estimate (not a diagnosis)."""
+    staff = staff_home_redirect()
+    if staff:
+        return staff
     result = None
     if request.method == "POST":
         try:

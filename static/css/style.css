@@ -2688,3 +2688,5 @@ p, h1, h2, h3, .badge { overflow-wrap: break-word; }
   .nav-actions > * { max-width: 100%; }
   .user-menu, .user-menu-btn { max-width: 100%; }
 }
+.footer-compact .container.py-5{padding-block:2rem!important}
+.footer-compact .row{justify-content:space-between}

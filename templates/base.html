@@ -164,7 +164,7 @@
   </main>
 
   <!-- ======================= Footer ======================= -->
-  <footer class="app-footer mt-auto">
+  <footer class="app-footer mt-auto{% if user and user.role in ('doctor','admin') %} footer-compact{% endif %}">
     <div class="container py-5">
       <div class="row g-4">
         <div class="col-lg-5 col-md-6">
@@ -214,6 +214,7 @@
           </ul>
         </div>
 
+        {% if not user or user.role == 'patient' %}
         <div class="col-lg-5 col-md-6">
           <div class="footer-department">
           <h6 class="footer-heading">{{ tr('Department') }}</h6>
@@ -232,6 +233,7 @@
           </p>
           </div>
         </div>
+        {% endif %}
       </div>
 
       <!-- Project team credits -->
