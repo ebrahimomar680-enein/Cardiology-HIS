@@ -71,7 +71,7 @@ tracked **Pending → Accepted → Completed/Cancelled** by the doctor or
 admin, the patient sees it in **My Treatment** and gets a
 notification, and the admin has a referrals list. **Online
 consultation** (500 EGP, shown before booking) is a video appointment
-bookable from Home/Services on Friday only, with doctors who opted in (other days in-person clinic only; emergency online doctor separate, all week).
+bookable from Home/Services on Friday only, with clinic doctors who opted in (other days in-person clinic only). Emergency doctors never appear in normal booking or Friday slots — emergency chat only, for urgent cases.
 **Friday is the doctors' day off** and the clinics are closed:
 Friday online consultations exist **only with doctors who opted in**
 themselves (a switch on the doctor's profile, off by default;

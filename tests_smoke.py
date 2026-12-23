@@ -277,6 +277,9 @@ check("init_db idempotent (referral + online service)", ref_count == 1 and svc_c
 login("ahmed@patient.his", "patient123")
 r = c.get("/online-consultation")
 check("online page fee + Friday", b"Online Consultation" in r.data and b"500" in r.data and b"opted in" in r.data)
+check("emergency doctors absent online booking + no-opt-in message", all(n not in r.data for n in (b"Mariam Adel", b"Adam Khalil", b"Laila Hassan")) and b"No clinic doctor has opted in" in r.data)
+r = c.get("/book")
+check("emergency doctors absent book dropdown", all(n not in r.data for n in (b"Mariam Adel", b"Adam Khalil", b"Laila Hassan")))
 r = c.get("/services")
 check("services online banner + fee", b"opted-in doctors only" in r.data and b"Online Consultation" in r.data)
 r = c.get("/")
@@ -289,7 +292,7 @@ friday = next_wd("Friday")
 r = c.post("/online-consultation", data={"doctor_id": sara, "appt_date": friday, "appt_time": "16:00", "reason": "Friday follow-up", "prereq": ["ecg_report", "labs_xray", "medication_list"], "documents": (io.BytesIO(b"%PDF-fake"), "ecg.pdf")}, content_type="multipart/form-data", follow_redirects=True)
 check("friday online blocked when doctor not opted in", b"day off" in r.data and b"not opted in" in r.data)
 r = c.get("/online-consultation")
-check("friday slots only opted-in/online doctor", b"Sara Adel" not in r.data.split(b"Free Friday online slots")[-1])
+check("friday slots only opted-in clinic doctors", all(n not in r.data.split(b"Free Friday online slots")[-1] for n in (b"Sara Adel", b"Mariam Adel", b"Adam Khalil", b"Laila Hassan")))
 login("sara@cardio.his", "doctor123")
 r = c.get("/profile")
 check("doctor profile friday opt-in toggle", b"I offer Friday online consultations" in r.data)
@@ -431,7 +434,7 @@ with m.app.app_context():
 check("3 emergency doctors 8h shifts cover 24h", len(emerg) == 3 and shifts == [(0,8),(8,16),(16,24)])
 check("triage routes to doctor on shift", duty == ["online.night@cardio.his", "online@cardio.his", "online.evening@cardio.his"])
 r = c.get("/doctors")
-check("doctors rating + online badge", b"Online only" in r.data and ("★".encode() in r.data or "☆".encode() in r.data))
+check("doctors rating, emergency doctors hidden", ("★".encode() in r.data or "☆".encode() in r.data) and all(n not in r.data for n in (b"Mariam Adel", b"Adam Khalil", b"Laila Hassan")))
 login("ahmed@patient.his", "patient123")
 r = c.get("/emergency-chat")
 check("emergency chat page", b"AI triage" in r.data and b"8-hour shifts" in r.data and b"On duty now" in r.data and b"Adam Khalil" in r.data and b"Laila Hassan" in r.data)
@@ -453,14 +456,14 @@ check("online doctor replies in chat", b"I am here" in r.data)
 login("ahmed@patient.his", "patient123")
 r = c.get(f"/emergency-chat/{chat_id}")
 check("patient sees doctor reply", b"I am here" in r.data)
-# online-only doctor cannot be booked in-person, can online any weekday
-r = c.post("/book", data={"doctor_id": online_doc["DoctorID"], "mode": "In-person", "appt_date": next_wd("Tuesday"), "appt_time": "09:00", "reason": "X"}, follow_redirects=True)
-check("online-only in-person blocked", b"online only" in r.data)
+# emergency doctors are never bookable in normal booking (chat only)
+r = c.post("/book", data={"doctor_id": online_doc["DoctorID"], "mode": "Online", "appt_date": next_wd("Friday"), "appt_time": "09:00", "reason": "X"}, follow_redirects=True)
+check("emergency doctor normal booking blocked", b"not bookable here" in r.data and b"emergency chat" in r.data)
 with m.app.app_context():
     emerg_err = m._booking_error(online_doc["DoctorID"], next_wd("Tuesday"), "09:00", "Online")
     clinic_err = m._booking_error(sara, next_wd("Tuesday"), "09:00", "Online")
-check("emergency doctor online any day, clinic doctor Friday-only",
-      emerg_err is None and clinic_err is not None and "only on Friday" in clinic_err)
+check("emergency doctor chat-only, clinic doctor Friday-only",
+      emerg_err is not None and "not bookable" in emerg_err and clinic_err is not None and "only on Friday" in clinic_err)
 # payment blocked for seeded online appointment without documents
 with m.app.app_context():
     seeded_id = seeded_online["AppointmentID"] if seeded_online else None

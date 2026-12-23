@@ -4,7 +4,7 @@
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <h1 class="h3 mb-1" style="color:#8E2434;"><i class="bi bi-camera-video me-1"></i>{{ tr('Online Consultation') }}</h1>
-    <p class="text-muted">{{ tr('Online consultations with clinic doctors are on Friday only, and only with doctors who opted in. On other days, clinic doctors see patients in person only. (The online emergency doctor is separate and covers urgent cases all week.)') }}</p>
+    <p class="text-muted">{{ tr('Online consultations are on Friday only, and only with clinic doctors who opted in. Emergency doctors do not appear here — they are only in the emergency chat for urgent cases.') }}</p>
 
     <div class="card shadow-sm mb-4 online-hero-card">
       <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -30,11 +30,12 @@
               <option value="">{{ tr('-- Select a doctor --') }}</option>
               {% for d in doctors %}
               <option value="{{ d.DoctorID }}" {% if selected_doctor and selected_doctor|string == d.DoctorID|string %}selected{% endif %}>
-                {{ tr('Dr.') }} {{ d.FullName|clean_dr }}{% if d.IsOnlineOnly %} — {{ tr('Online only, all week') }}{% elif d.FridayOnline %} — {{ tr('Friday online available') }}{% endif %}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
+                {{ tr('Dr.') }} {{ d.FullName|clean_dr }} — {{ tr('Friday online available') }}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
               </option>
               {% endfor %}
             </select>
-            <div class="form-text">{{ tr('Online with clinic doctors: Friday only, and only if the doctor opted in. The online emergency doctor covers urgent cases all week.') }}</div>
+            <div class="form-text">{{ tr('Friday only, and only if the clinic doctor opted in. If no doctor appears, none has opted in yet.') }}</div>
+            {% if not doctors %}<div class="alert alert-warning mt-2 mb-0">{{ tr('No clinic doctor has opted in to Friday online consultations yet. Please book an in-person clinic appointment, or use the emergency chat if it is urgent.') }}</div>{% endif %}
           </div>
           <div class="row">
             <div class="col-md-6 mb-3">

@@ -1062,4 +1062,7 @@ AR = {
     'No account matches that email.': 'مفيش حساب مطابق للإيميل ده.',
     'We could not send the reset email right now. Please try again in a few minutes.': 'معرفناش نبعت إيميل إعادة التعيين دلوقتي. حاول تاني بعد كام دقيقة.',
     'If an account matches that email, a reset code has been sent to it. Check your inbox (and spam folder).': 'لو فيه حساب مطابق للإيميل ده، كود إعادة التعيين اتبعت له. شوف الإنبوكس (وملف السبام).',
+    'Online consultations are on Friday only, and only with clinic doctors who opted in. Emergency doctors do not appear here — they are only in the emergency chat for urgent cases.': 'الاستشارات الأونلاين يوم الجمعة بس، ومع دكاترة العيادة اللي اختاروا كده بس. دكاترة الطوارئ مش بيظهروا هنا، دول في شات الطوارئ للحالات العاجلة بس.',
+    'Friday only, and only if the clinic doctor opted in. If no doctor appears, none has opted in yet.': 'يوم الجمعة بس، ولو دكتور العيادة اختار كده. لو مفيش دكتور ظاهر، يبقى محدش اختار لسه.',
+    'No clinic doctor has opted in to Friday online consultations yet. Please book an in-person clinic appointment, or use the emergency chat if it is urgent.': 'لسه مفيش دكتور عيادة اختار استشارات أونلاين يوم الجمعة. احجز كشف حضوري في العيادة، أو استخدم شات الطوارئ لو الحالة عاجلة.',
 }

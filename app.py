@@ -1199,7 +1199,8 @@ def calculate_age(date_of_birth):
     return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
 
-def doctors_with_workdays():
+def doctors_with_workdays(clinic_only=False):
+    where = " WHERE COALESCE(d.IsOnlineOnly, 0) = 0" if clinic_only else ""
     return query(
         "SELECT d.*, GROUP_CONCAT(w.WorkDay, ', ') AS WorkDays,"
         " (SELECT ROUND(AVG(Rating), 1) FROM DOCTOR_REVIEW r"
@@ -1207,6 +1208,7 @@ def doctors_with_workdays():
         " (SELECT COUNT(*) FROM DOCTOR_REVIEW r"
         "  WHERE r.DoctorID = d.DoctorID) AS ReviewCount"
         " FROM DOCTOR d LEFT JOIN DOCTOR_WORKDAY w ON w.DoctorID = d.DoctorID"
+        + where +
         " GROUP BY d.DoctorID ORDER BY d.FullName")
 
 
@@ -1255,7 +1257,7 @@ def home():
         "SELECT Category, COUNT(*) AS Total FROM SERVICE WHERE IsActive = 1"
         " GROUP BY Category ORDER BY Category")
     return render_template("home.html", stats=stats, services=services,
-                           doctors=doctors_with_workdays()[:4],
+                           doctors=doctors_with_workdays(clinic_only=True)[:4],
                            categories=categories,
                            health_tip=daily_health_tip(),
                            health_tips=HEALTH_TIPS,
@@ -1316,7 +1318,7 @@ def toggle_favourite(service_id):
 
 @app.route("/doctors")
 def doctors():
-    return render_template("doctors.html", doctors=doctors_with_workdays())
+    return render_template("doctors.html", doctors=doctors_with_workdays(clinic_only=True))
 
 
 @app.route("/contact", methods=["GET", "POST"])
@@ -1696,7 +1698,7 @@ def toggle_friday_online():
     doctor = query_one("SELECT IsOnlineOnly FROM DOCTOR"
                        " WHERE DoctorID = ?", (current_user()["id"],))
     if doctor and doctor["IsOnlineOnly"]:
-        flash("You cover online consultations all week already.",
+        flash("Emergency doctors work through the emergency chat only.",
               "info")
         return redirect(url_for("profile"))
     opted = 1 if request.form.get("friday_online") else 0
@@ -1792,8 +1794,8 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
     (never Friday — clinics closed), and online (video) ONLY on
     Friday and only if they opted in to Friday online clinics
     (Friday is their day off — never automatic). No online option
-    with a regular doctor on any other day. The online-only
-    emergency doctor is separate and covers the whole week.
+    with a regular doctor on any other day. Emergency doctors are
+    never bookable here — emergency chat only, for urgent cases.
     Either way a doctor cannot have two appointments at one time
     (the UNIQUE rule on APPOINTMENT enforces that).
     """
@@ -1805,32 +1807,12 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
                        (doctor_id,))
     if not doctor:
         return "Please choose a valid doctor."
-    if doctor["IsOnlineOnly"] and mode != "Online":
-        return ("This doctor works online only. Please book an online "
-                "consultation or use the emergency chat.")
-    if doctor["IsOnlineOnly"] and mode == "Online":
-        # Online-only doctor covers the whole week, not Friday only.
-        try:
-            chosen_day = date.fromisoformat(appt_date)
-        except (ValueError, TypeError):
-            return "Please choose a valid date."
-        if chosen_day < date.today():
-            return "Please choose a date in the future."
-        if appt_time is not None and appt_time not in TIME_SLOTS:
-            return "Please choose a valid appointment time."
-        # Emergency doctors rotate in 8-hour shifts: an online
-        # appointment must fall inside that doctor's shift.
-        if (appt_time and doctor["ShiftStart"] is not None
-                and doctor["ShiftEnd"] is not None):
-            hour = int(appt_time.split(":")[0])
-            if not (doctor["ShiftStart"] <= hour < doctor["ShiftEnd"]):
-                return ("This emergency doctor is on duty "
-                        f"{doctor['ShiftStart']:02d}:00-"
-                        f"{doctor['ShiftEnd'] % 24:02d}:00 (Cairo time). "
-                        "Please pick a time inside their shift, or "
-                        "use the emergency chat for the doctor on "
-                        "duty now.")
-        return None
+    if doctor["IsOnlineOnly"]:
+        # Emergency doctors are never bookable in normal booking;
+        # they appear only in the emergency chat for urgent cases.
+        return ("Emergency doctors are not bookable here. Please use "
+                "the emergency chat if it is urgent, or choose a "
+                "clinic doctor.")
     try:
         chosen = date.fromisoformat(appt_date)
     except (ValueError, TypeError):
@@ -1865,7 +1847,7 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
 @app.route("/book", methods=["GET", "POST"])
 @login_required("patient")
 def book_appointment():
-    doctors = doctors_with_workdays()
+    doctors = doctors_with_workdays(clinic_only=True)
     service_list = query(
         "SELECT * FROM SERVICE WHERE IsActive = 1 ORDER BY Category, Name")
     if request.method == "POST":
@@ -3911,10 +3893,10 @@ def _add_chat_message(chat_id, sender_role, sender_name, body):
 @app.route("/online-consultation", methods=["GET", "POST"])
 @login_required("patient")
 def online_consultation():
-    """Book a video consultation: regular doctors Friday-only and
-    only if opted in; online-only emergency doctor all week."""
+    """Book a video consultation: clinic doctors Friday-only and
+    only if opted in. Emergency doctors never appear here."""
     service = online_service()
-    doctors = doctors_with_workdays()
+    doctors = doctors_with_workdays(clinic_only=True)
     if request.method == "POST":
         doctor_id = request.form.get("doctor_id", type=int)
         appt_date = request.form.get("appt_date", "")
@@ -3966,9 +3948,8 @@ def online_consultation():
     friday = next_friday()
     friday_slots = []
     for doc in doctors:
-        # Friday slots only for doctors who opted in (plus the
-        # online-only emergency doctor, who covers all week).
-        if not (doc["FridayOnline"] or doc["IsOnlineOnly"]):
+        # Friday slots only for clinic doctors who opted in.
+        if not doc["FridayOnline"]:
             continue
         taken = {r["ApptTime"] for r in query(
             "SELECT ApptTime FROM APPOINTMENT WHERE DoctorID = ?"
@@ -3977,8 +3958,7 @@ def online_consultation():
         free = [s for s in TIME_SLOTS if s not in taken][:4]
         if free:
             friday_slots.append({"doctor": doc, "slots": free})
-    eligible = [d for d in doctors
-                if d["FridayOnline"] or d["IsOnlineOnly"]]
+    eligible = [d for d in doctors if d["FridayOnline"]]
     return render_template(
         "online_consultation.html", doctors=eligible, service=service,
         checklist=CONSULTATION_CHECKLIST,
