@@ -79,8 +79,8 @@ else:
     check("pay own appointment", False); check("double payment rejected", False)
 r = c.get("/my-records"); check("my records", b"Stable angina" in r.data and b"Aspirin" in r.data)
 check("seeded ECG/echo scans linked", b"seed_ecg_ahmed.svg" in r.data and b"seed_echo_ahmed.svg" in r.data and r.data.count(b"View Scan") >= 2)
-r = c.get("/uploads/seed_ecg_ahmed.svg"); check("ECG scan opens", r.status_code == 200 and b"12-Lead ECG" in r.data)
-r = c.get("/uploads/seed_echo_ahmed.svg"); check("echo scan opens", r.status_code == 200 and b"Echocardiography" in r.data)
+r = c.get("/uploads/seed_ecg_ahmed.svg"); check("ECG scan opens", r.status_code == 200 and b"12-Lead ECG" in r.data and b"data:image/jpeg" in r.data)
+r = c.get("/uploads/seed_echo_ahmed.svg"); check("echo scan opens", r.status_code == 200 and b"Echocardiography" in r.data and b"data:image/jpeg" in r.data)
 
 r = login("sara@cardio.his", "doctor123"); check("doctor dashboard", b"Sara Adel" in r.data)
 check("doctor appointments filter", c.get("/doctor/appointments?filter=upcoming").status_code == 200)
