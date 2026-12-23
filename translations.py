@@ -408,6 +408,8 @@ AR = {
     'Please check back shortly, or contact the department for help.': 'يرجى المحاولة مرة أخرى بعد قليل، أو التواصل مع القسم للمساعدة.',
     'Please check the price/duration numbers.': 'من فضلك تحقق من أرقام السعر/المدة.',
     'Please check the service details (price/duration numbers).': 'من فضلك تحقق من بيانات الخدمة (أرقام السعر/المدة).',
+    'That appointment time has already passed and is not available. Please choose a future time.': 'وقت الموعد ده عدى خلاص ومش متاح. من فضلك اختر وقتًا لاحقًا.',
+    'All appointment times for today have passed. Please choose another date.': 'كل مواعيد النهاردة عدت خلاص. من فضلك اختر يومًا آخر.',
     'Please choose a date in the future.': 'من فضلك اختر تاريخًا في المستقبل.',
     'Please choose a valid date.': 'من فضلك اختر تاريخًا صحيحًا.',
     'Please choose at least one working day.': 'من فضلك اختر يوم عمل واحدًا على الأقل.',

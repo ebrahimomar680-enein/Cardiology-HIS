@@ -111,6 +111,32 @@ BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 TIME_SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
               "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
               "15:00", "15:30", "16:00"]
+PAST_SLOT_MESSAGE = ("That appointment time has already passed and is "
+                     "not available. Please choose a future time.")
+
+
+def cairo_now():
+    """Current time in Cairo (all appointment times are Cairo time)."""
+    if ZoneInfo is not None:
+        return datetime.now(ZoneInfo("Africa/Cairo"))
+    return datetime.now(timezone.utc) + timedelta(hours=2)
+
+
+def slot_has_passed(appt_date, appt_time, now=None):
+    """True if a date/time slot is now or in the past (Cairo time)."""
+    now = now or cairo_now()
+    try:
+        chosen = date.fromisoformat(str(appt_date))
+        slot = datetime.strptime(str(appt_time), "%H:%M").time()
+    except (ValueError, TypeError):
+        return False
+    return datetime.combine(chosen, slot) <= now.replace(tzinfo=None)
+
+
+def future_time_slots(appt_date, now=None):
+    """Bookable slots for a date: today keeps only future times."""
+    return [slot for slot in TIME_SLOTS
+            if not slot_has_passed(appt_date, slot, now)]
 
 # Department price list: (name, category, description, price EGP,
 # duration minutes, preparation note)
@@ -1874,10 +1900,13 @@ def _booking_error(doctor_id, appt_date, appt_time=None,
         chosen = date.fromisoformat(appt_date)
     except (ValueError, TypeError):
         return "Please choose a valid date."
-    if chosen < date.today():
-        return "Please choose a date in the future."
     if appt_time is not None and appt_time not in TIME_SLOTS:
         return "Please choose a valid appointment time."
+    now = cairo_now()
+    if chosen < now.date():
+        return "Please choose a date in the future."
+    if appt_time is not None and slot_has_passed(chosen, appt_time, now):
+        return PAST_SLOT_MESSAGE
     weekday = chosen.strftime("%A")
     if weekday == "Friday":
         if mode == "Online" and doctor["FridayOnline"]:
@@ -1990,12 +2019,12 @@ def book_appointment():
             " WHERE DoctorID = ? AND Status = 'Booked'", (doc["DoctorID"],))}
         slots = []
         for offset in range(14):
-            day = date.today() + timedelta(days=offset)
+            day = cairo_now().date() + timedelta(days=offset)
             # In-person suggestions only: never Friday (clinics closed).
             if day.strftime("%A") == "Friday" \
                     or day.strftime("%A") not in workdays:
                 continue
-            for slot in TIME_SLOTS:
+            for slot in future_time_slots(day):
                 if (day.isoformat(), slot) not in taken:
                     slots.append({"date": day.isoformat(),
                                   "weekday": day.strftime("%A"),
@@ -2007,9 +2036,10 @@ def book_appointment():
             suggestions.append({"doctor": doc, "slots": slots})
     return render_template(
         "book.html", doctors=doctors, services=service_list,
-        today=date.today().isoformat(), time_slots=TIME_SLOTS,
+        today=cairo_now().date().isoformat(), time_slots=TIME_SLOTS,
+        cairo_now_time=cairo_now().strftime("%H:%M"),
         suggestions=suggestions,
-        selected_date=request.args.get("date") or date.today().isoformat(),
+        selected_date=request.args.get("date") or cairo_now().date().isoformat(),
         selected_time=request.args.get("time", ""),
         selected_doctor=request.args.get("doctor_id", type=int),
         selected_service=request.args.get("service_id", type=int),
@@ -2079,7 +2109,8 @@ def reschedule_appointment(appointment_id):
                 flash("That time slot is already booked for this doctor.",
                       "danger")
     return render_template("reschedule.html", appointment=appointment,
-                           today=date.today().isoformat(),
+                           today=cairo_now().date().isoformat(),
+                           cairo_now_time=cairo_now().strftime("%H:%M"),
                            time_slots=TIME_SLOTS)
 
 
@@ -3895,13 +3926,6 @@ def ai_triage(text):
         "This is triage only, not a diagnosis.")
 
 
-def cairo_now():
-    """Current time in Cairo (shifts are Cairo time, all week)."""
-    if ZoneInfo is not None:
-        return datetime.now(ZoneInfo("Africa/Cairo"))
-    return datetime.now(timezone.utc) + timedelta(hours=2)
-
-
 def emergency_doctors():
     """The 3 online-only emergency doctors, in shift order."""
     return query(
@@ -4015,14 +4039,16 @@ def online_consultation():
             "SELECT ApptTime FROM APPOINTMENT WHERE DoctorID = ?"
             " AND ApptDate = ? AND Status = 'Booked'",
             (doc["DoctorID"], friday.isoformat()))}
-        free = [s for s in TIME_SLOTS if s not in taken][:4]
+        free = [s for s in future_time_slots(friday)
+                if s not in taken][:4]
         if free:
             friday_slots.append({"doctor": doc, "slots": free})
     eligible = [d for d in doctors if d["FridayOnline"]]
     return render_template(
         "online_consultation.html", doctors=eligible, service=service,
         checklist=CONSULTATION_CHECKLIST,
-        today=date.today().isoformat(), time_slots=TIME_SLOTS,
+        today=cairo_now().date().isoformat(), time_slots=TIME_SLOTS,
+        cairo_now_time=cairo_now().strftime("%H:%M"),
         friday=friday.isoformat(), friday_slots=friday_slots,
         selected_date=request.args.get("date") or friday.isoformat(),
         selected_time=request.args.get("time", ""),

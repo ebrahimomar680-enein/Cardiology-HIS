@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ tr('Reschedule Appointment - Cardiology HIS') }}{% endblock %}
+{% block title %}{{ tr('Reschedule Appointment - Cardiology HIS') }}
+{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-7">
@@ -23,7 +24,7 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label for="appt_date" class="form-label fw-semibold">{{ tr('New date') }}</label>
-              <input type="date" name="appt_date" id="appt_date" class="form-control" min="{{ today }}" required>
+              <input type="date" name="appt_date" id="appt_date" class="form-control" min="{{ today }}" data-cairo-today="{{ today }}" data-cairo-now="{{ cairo_now_time }}" required>
             </div>
             <div class="col-md-6 mb-3">
               <label for="appt_time" class="form-label fw-semibold">{{ tr('New time') }}</label>
@@ -37,6 +38,7 @@
                   {% endfor %}
                 {% endfor %}
               </select>
+              <div id="past-times-note" class="form-text text-danger" hidden>{{ tr('All appointment times for today have passed. Please choose another date.') }}</div>
             </div>
           </div>
           <button type="submit" class="btn btn-crimson">{{ tr('Save New Slot') }}</button>
@@ -46,4 +48,32 @@
     </div>
   </div>
 </div>
+
+<script>
+(function () {
+  var dateInput = document.getElementById('appt_date');
+  var timeSelect = document.getElementById('appt_time');
+  var note = document.getElementById('past-times-note');
+  if (!dateInput || !timeSelect) return;
+  var today = dateInput.getAttribute('data-cairo-today');
+  var nowTime = dateInput.getAttribute('data-cairo-now');
+  function refreshTimes() {
+    var isToday = dateInput.value === today;
+    var anyFuture = false;
+    Array.prototype.forEach.call(timeSelect.options, function (option) {
+      if (!option.value) return;
+      var passed = isToday && option.value <= nowTime;
+      option.disabled = passed;
+      option.hidden = passed;
+      if (!passed) anyFuture = true;
+    });
+    if (timeSelect.selectedOptions.length && timeSelect.selectedOptions[0].disabled) {
+      timeSelect.value = '';
+    }
+    if (note) note.hidden = !(isToday && !anyFuture);
+  }
+  dateInput.addEventListener('change', refreshTimes);
+  refreshTimes();
+})();
+</script>
 {% endblock %}

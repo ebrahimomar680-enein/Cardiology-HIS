@@ -58,11 +58,39 @@ r = c.post("/book", data={"doctor_id": sara, "service_id": "", "appt_date": next
 check("non-working day rejected", b"does not work on Tuesday" in r.data)
 r = c.post("/book", data={"doctor_id": sara, "service_id": "", "appt_date": "2020-01-06", "appt_time": "10:00", "reason": "X"}, follow_redirects=True)
 check("past booking rejected", b"date in the future" in r.data)
+# Past times TODAY (Cairo) are hidden in the UI and rejected by server
+# in every flow: book, reschedule and online consultation.
+_orig_cairo_now = m.cairo_now
+m.cairo_now = lambda: m.datetime(2026, 12, 23, 13, 19)  # Wednesday
+r = c.get("/book")
+check("book page carries Cairo now for hiding past times", b'data-cairo-today="2026-12-23"' in r.data and b'data-cairo-now="13:19"' in r.data and b"past-times-note" in r.data)
+r = c.post("/book", data={"doctor_id": sara, "service_id": "", "appt_date": "2026-12-23", "appt_time": "09:00", "reason": "Past"}, follow_redirects=True)
+check("past time today booking rejected", b"already passed and is not available" in r.data)
+with m.app.app_context():
+    _future_err = m._booking_error(sara, "2026-12-23", "14:00", "In-person")
+    _online_past_err = m._booking_error(sara, "2026-12-25", "09:00", "Online")
+check("future time today still bookable", _future_err is None)
+m.cairo_now = lambda: m.datetime(2026, 12, 25, 13, 19)  # Friday
+with m.app.app_context():
+    _sara_friday = m.query_one("SELECT FridayOnline FROM DOCTOR WHERE DoctorID=?", (sara,))["FridayOnline"]
+    if not _sara_friday:
+        m.execute("UPDATE DOCTOR SET FridayOnline=1 WHERE DoctorID=?", (sara,))
+    _online_past_err = m._booking_error(sara, "2026-12-25", "09:00", "Online")
+    if not _sara_friday:
+        m.execute("UPDATE DOCTOR SET FridayOnline=0 WHERE DoctorID=?", (sara,))
+check("past time today online rejected", _online_past_err is not None and "already passed" in _online_past_err)
+m.cairo_now = _orig_cairo_now
 
 with m.app.app_context():
     appt = m.query_one("SELECT AppointmentID FROM APPOINTMENT WHERE ApptDate=? AND ApptTime='14:00'", (monday,))["AppointmentID"]
 r = c.post(f"/appointments/{appt}/reschedule", data={"appt_date": next_wd("Wednesday"), "appt_time": "15:00"}, follow_redirects=True)
 check("reschedule", b"rescheduled" in r.data)
+_orig_cairo_now2 = m.cairo_now
+_resched_day = date.fromisoformat(next_wd("Wednesday"))
+m.cairo_now = lambda: m.datetime(_resched_day.year, _resched_day.month, _resched_day.day, 16, 0)
+r = c.post(f"/appointments/{appt}/reschedule", data={"appt_date": _resched_day.isoformat(), "appt_time": "09:00"}, follow_redirects=True)
+check("past time today reschedule rejected", b"already passed and is not available" in r.data)
+m.cairo_now = _orig_cairo_now2
 r = c.post(f"/appointments/{appt}/cancel", follow_redirects=True)
 check("cancel", b"cancelled" in r.data)
 
