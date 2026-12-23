@@ -555,6 +555,25 @@ check("smtp not configured without env", not m.smtp_configured())
 r = c.post("/forgot-password", data={"email": "ahmed@patient.his"}, follow_redirects=True)
 check("no smtp no demo code shown", b"could not send the reset email" in r.data and b"Demo inbox" not in r.data)
 
+
+# role-specific navbar: only relevant links per role
+def _nav(html):
+    return html.split(b"</header>")[0]
+c.get("/logout"); r = c.get("/")
+check("guest nav public links", all(x in _nav(r.data) for x in [b">Services<", b">Doctors<", b">Contact<", b"Risk Calculator"]) and b"My Dashboard" not in _nav(r.data))
+login("ahmed@patient.his", "patient123"); r = c.get("/dashboard")
+check("patient nav only patient tools", all(x in _nav(r.data) for x in [b"Dashboard", b"Book Appointment", b"My Appointments", b"Emergency", b"My Care"]) and b">Contact<" not in _nav(r.data) and b"Doctor Dashboard" not in _nav(r.data) and b"Admin Dashboard" not in _nav(r.data))
+login("sara@cardio.his", "doctor123"); r = c.get("/doctor")
+check("clinic doctor nav no public links", all(x in _nav(r.data) for x in [b"Doctor Dashboard", b"My Patients", b"Daily Queue", b"Referrals"]) and b">Services<" not in _nav(r.data) and b">Doctors<" not in _nav(r.data) and b">Contact<" not in _nav(r.data) and b"Emergency Chats" not in _nav(r.data))
+login("online@cardio.his", "doctor123"); r = c.get("/doctor")
+check("emergency doctor nav chats only", b"Emergency Chats" in _nav(r.data) and b">Services<" not in _nav(r.data) and b">Doctors<" not in _nav(r.data) and b"Daily Queue" not in _nav(r.data) and b"My Patients" not in _nav(r.data))
+login("admin@cardio.his", "admin123"); r = c.get("/admin")
+check("admin nav only admin tools", all(x in _nav(r.data) for x in [b"Dashboard", b"Users", b"Services", b"Create Doctor"]) and b">Doctors<" not in _nav(r.data) and b">Contact<" not in _nav(r.data) and b"Emergency Chat" not in _nav(r.data))
+check("admin dashboard clear management + create doctor prominent", b"Department Management" in r.data and b"Create Doctor Account" in r.data and b"#create-doctor" in r.data and b"What do you want to manage?" in r.data and b"upcoming online consultations" not in r.data)
+r = c.get("/admin/users")
+check("admin create doctor form anchored", b'id="create-doctor"' in r.data and b"Create Doctor Account" in r.data)
+c.get("/logout")
+
 # migration: an old database without Mode / REFERRAL is upgraded in place
 import sqlite3 as _sq
 old_db = os.path.join(tmp, "old.db")
