@@ -29,6 +29,7 @@ import hmac
 import os
 import re
 import secrets
+import shutil
 import smtplib
 import sqlite3
 from email.message import EmailMessage
@@ -100,6 +101,10 @@ else:
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
 ALLOWED_UPLOAD_EXTENSIONS = {"png", "jpg", "jpeg", "pdf"}
+# Bundled scan images for Ahmed's seeded ECG/echo results. They live in
+# static/scans (committed with the app) and are copied into the upload
+# folder on start-up, because on Vercel uploads live in /tmp.
+SEED_SCAN_FILES = ("seed_ecg_ahmed.svg", "seed_echo_ahmed.svg")
 WEEKDAYS = ["Saturday", "Sunday", "Monday", "Tuesday",
             "Wednesday", "Thursday", "Friday"]
 BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
@@ -434,6 +439,11 @@ def init_db():
     """Create tables (schema.sql), migrate v2 databases, seed demo data."""
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    for _scan in SEED_SCAN_FILES:
+        _src = os.path.join(BASE_DIR, "static", "scans", _scan)
+        _dst = os.path.join(app.config["UPLOAD_FOLDER"], _scan)
+        if os.path.exists(_src) and not os.path.exists(_dst):
+            shutil.copyfile(_src, _dst)
     schema_path = os.path.join(BASE_DIR, "database", "schema.sql")
     with app.app_context():
         db = get_db()
@@ -675,13 +685,16 @@ def seed_demo_data(db):
             visit = cur.lastrowid
             db.execute(
                 "INSERT INTO TEST (TestType, OrderDate, ResultDate,"
-                " ResultSummary, VisitID) VALUES ('ECG', ?, ?,"
-                " 'Normal sinus rhythm, no ischaemic changes.', ?)",
+                " ResultSummary, ScanFilePath, VisitID) VALUES ('ECG', ?, ?,"
+                " 'Normal sinus rhythm, no ischaemic changes.',"
+                " 'uploads/seed_ecg_ahmed.svg', ?)",
                 (past.isoformat(), past.isoformat(), visit))
             db.execute(
                 "INSERT INTO TEST (TestType, OrderDate, ResultDate,"
-                " ResultSummary, VisitID) VALUES ('Echocardiography', ?, ?,"
-                " 'EF 55%, mild LVH, valves normal.', ?)",
+                " ResultSummary, ScanFilePath, VisitID)"
+                " VALUES ('Echocardiography', ?, ?,"
+                " 'EF 55%, mild LVH, valves normal.',"
+                " 'uploads/seed_echo_ahmed.svg', ?)",
                 (past.isoformat(), past.isoformat(), visit))
             db.execute(
                 "INSERT INTO PRESCRIPTION (Medication, Dosage, Frequency,"
@@ -759,6 +772,21 @@ def seed_demo_data(db):
                 " MessageBody, PatientID) VALUES ('Ahmed Ali',"
                 " 'ahmed@patient.his', 'Echo preparation',"
                 " 'Do I need to fast before my echocardiography?', ?)", (ahmed,))
+    # Backfill scan images on Ahmed's already-seeded ECG/echo rows
+    # (databases seeded before the scan files existed show a dash in
+    # the Scan column). Only empty paths are touched.
+    for _type, _summary, _file in (
+            ("ECG", "Normal sinus rhythm%", "uploads/seed_ecg_ahmed.svg"),
+            ("Echocardiography", "EF 55%%", "uploads/seed_echo_ahmed.svg")):
+        db.execute(
+            "UPDATE TEST SET ScanFilePath = ?"
+            " WHERE (ScanFilePath IS NULL OR ScanFilePath = '')"
+            " AND TestType = ? AND ResultSummary LIKE ?"
+            " AND VisitID IN (SELECT v.VisitID FROM VISIT v"
+            " JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID"
+            " JOIN PATIENT p ON p.PatientID = a.PatientID"
+            " WHERE p.Email = 'ahmed@patient.his')",
+            (_file, _type, _summary))
     # sample health readings + welcome notification for Ahmed
     ahmed_row = db.execute(
         "SELECT PatientID FROM PATIENT WHERE Email = 'ahmed@patient.his'"
@@ -4181,7 +4209,11 @@ def uploaded_file(filename):
             or (user["role"] == "patient" and user["id"] == row["PatientID"])
             or (user["role"] == "doctor" and user["id"] == row["DoctorID"])):
         abort(403)
-    return send_from_directory(app.config["UPLOAD_FOLDER"], name)
+    if os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], name)):
+        return send_from_directory(app.config["UPLOAD_FOLDER"], name)
+    # Bundled seeded scans (static/scans) if the /tmp copy is gone.
+    return send_from_directory(
+        os.path.join(BASE_DIR, "static", "scans"), name)
 
 
 if IS_VERCEL:

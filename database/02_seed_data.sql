@@ -101,8 +101,8 @@ FROM APPOINTMENT a JOIN PATIENT p ON p.PatientID = a.PatientID
 WHERE p.Email = 'ahmed@patient.his' AND a.Status = 'Completed'
 ON CONFLICT (AppointmentID) DO NOTHING;
 
-INSERT INTO TEST (TestType, OrderDate, ResultDate, ResultSummary, VisitID)
-SELECT 'ECG', '2026-12-12', '2026-12-12', 'Normal sinus rhythm, no ischaemic changes.', v.VisitID
+INSERT INTO TEST (TestType, OrderDate, ResultDate, ResultSummary, ScanFilePath, VisitID)
+SELECT 'ECG', '2026-12-12', '2026-12-12', 'Normal sinus rhythm, no ischaemic changes.', 'uploads/seed_ecg_ahmed.svg', v.VisitID
 FROM VISIT v JOIN APPOINTMENT a ON a.AppointmentID = v.AppointmentID
 JOIN PATIENT p ON p.PatientID = a.PatientID WHERE p.Email = 'ahmed@patient.his';
 
