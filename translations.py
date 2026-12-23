@@ -592,6 +592,7 @@ AR = {
     'What should I bring to my first visit?': 'ماذا أحضر معي في زيارتي الأولى؟',
     'Where do I see my results?': 'أين أرى نتائجي؟',
     'Whichever doctor you see, your visits, tests and prescriptions stay together in a single medical record.': 'أيًّا كان الطبيب الذي تقابله، تظل زياراتك وفحوصاتك ووصفاتك الطبية معًا في سجل طبي واحد.',
+    'Working hours': 'مواعيد العمل',
     'Working days': 'أيام العمل',
     'Working Days': 'أيام العمل',
     'Working days to be announced': 'سيتم الإعلان عن أيام العمل لاحقًا',

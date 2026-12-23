@@ -10,6 +10,7 @@
         <p class="mb-1"><strong>{{ tr('Doctor:') }}</strong> {{ tr('Dr.') }} {{ appointment.DoctorName|clean_dr }}</p>
         <p class="mb-1"><strong>{{ tr('Current slot:') }}</strong> {{ appointment.ApptDate }} {{ tr('at') }} {{ appointment.ApptTime }}</p>
         {% if appointment.WorkDays %}<p class="mb-1"><strong>{{ tr('Working days:') }}</strong> {{ appointment.WorkDays }}</p>{% endif %}
+        <p class="mb-1"><strong>{{ tr('Working hours') }}:</strong> <span dir="ltr">09:00 – 16:00</span></p>
         <p class="mb-0"><strong>{{ tr('Type:') }}</strong>
           {% if appointment.Mode == 'Online' %}<span class="badge online-badge"><i class="bi bi-camera-video me-1"></i>{{ tr('Online') }}</span>
           {% else %}<span class="badge inperson-badge">{{ tr('In-person') }}</span>{% endif %}</p>

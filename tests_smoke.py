@@ -63,6 +63,7 @@ check("past booking rejected", b"date in the future" in r.data)
 _orig_cairo_now = m.cairo_now
 m.cairo_now = lambda: m.datetime(2026, 12, 23, 13, 19)  # Wednesday
 r = c.get("/book")
+check("working hours shown in booking and doctors", b"Working hours" in r.data and b"09:00" in r.data and b"Working hours" in c.get("/doctors").data)
 check("book page carries Cairo now for hiding past times", b'data-cairo-today="2026-12-23"' in r.data and b'data-cairo-now="13:19"' in r.data and b"past-times-note" in r.data)
 r = c.post("/book", data={"doctor_id": sara, "service_id": "", "appt_date": "2026-12-23", "appt_time": "09:00", "reason": "Past"}, follow_redirects=True)
 check("past time today booking rejected", b"already passed and is not available" in r.data)

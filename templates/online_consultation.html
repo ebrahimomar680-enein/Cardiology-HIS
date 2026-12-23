@@ -31,7 +31,7 @@
               <option value="">{{ tr('-- Select a doctor --') }}</option>
               {% for d in doctors %}
               <option value="{{ d.DoctorID }}" {% if selected_doctor and selected_doctor|string == d.DoctorID|string %}selected{% endif %}>
-                {{ tr('Dr.') }} {{ d.FullName|clean_dr }} — {{ tr('Friday online available') }}{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
+                {{ tr('Dr.') }} {{ d.FullName|clean_dr }} — {{ tr('Friday online available') }} · {{ tr('Working hours') }} 09:00–16:00{% if d.SubSpecialty %} — {{ tr(d.SubSpecialty) }}{% endif %}{% if d.WorkDays %} {{ tr('(Works:') }} {{ d.WorkDays }}){% endif %}
               </option>
               {% endfor %}
             </select>
