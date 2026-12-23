@@ -573,21 +573,21 @@ h1, h2, h3, h4, h5, h6 { color: var(--bs-emphasis-color); letter-spacing: -.01em
 .auth-body { padding: 2rem; }
 @media (max-width: 575.98px) { .auth-body { padding: 1.4rem; } .auth-head { padding: 1.6rem 1.4rem 1.3rem; } }
 
-.demo-box {
+.info-box {
   background: var(--crimson-softer);
   border: 1px dashed color-mix(in srgb, var(--crimson) 40%, transparent);
   border-radius: .9rem; padding: 1rem 1.1rem;
 }
-.demo-account {
+.info-account {
   display: flex; width: 100%; align-items: center; gap: .7rem; text-align: left;
   background: var(--warm-surface); border: 1px solid var(--line); border-radius: .75rem;
   padding: .55rem .8rem; margin-top: .55rem; color: var(--ink);
   transition: border-color .2s ease, transform .15s ease;
 }
-.demo-account:hover { border-color: var(--crimson); transform: translateX(3px); }
-.demo-account i { color: var(--crimson); font-size: 1.15rem; }
-.demo-account code { color: var(--crimson); font-weight: 700; }
-.demo-account small { color: var(--ink-muted); display: block; }
+.info-account:hover { border-color: var(--crimson); transform: translateX(3px); }
+.info-account i { color: var(--crimson); font-size: 1.15rem; }
+.info-account code { color: var(--crimson); font-weight: 700; }
+.info-account small { color: var(--ink-muted); display: block; }
 
 .role-option {
   display: block; cursor: pointer; height: 100%;
@@ -934,8 +934,8 @@ html[lang="ar"] .ecg-label, html[lang="ar"] .ticket-label {
 .team-code { margin-left: 0; margin-inline-start: .4rem; }
 .day-chip { margin-right: 0; margin-inline-end: .25rem; }
 .step-number { right: auto; inset-inline-end: 1.2rem; }
-.demo-account { text-align: start; }
-html[dir="rtl"] .demo-account:hover { transform: translateX(-3px); }
+.info-account { text-align: start; }
+html[dir="rtl"] .info-account:hover { transform: translateX(-3px); }
 .doctor-card { text-align: start; }
 .ecg-live::before { margin-right: 0; margin-inline-end: .4rem; }
 [dir="ltr"] { unicode-bidi: isolate; }
@@ -1595,10 +1595,10 @@ a.meta-chip:hover { border-color: color-mix(in srgb, var(--crimson) 50%, var(--l
 .form-text { color: var(--ink-muted); font-size: .86rem; }
 .auth-card { border-radius: .8rem; }
 .auth-head { border-bottom: 3px solid var(--gold); }
-.demo-box { background: transparent; border: 1px solid var(--line); border-inline-start: 3px solid var(--gold); border-radius: .55rem; }
-.demo-account { border-radius: .45rem; transition: border-color .22s, transform .22s var(--ease-out); }
-.demo-account:hover { transform: translateX(3px); }
-html[dir="rtl"] .demo-account:hover { transform: translateX(-3px); }
+.info-box { background: transparent; border: 1px solid var(--line); border-inline-start: 3px solid var(--gold); border-radius: .55rem; }
+.info-account { border-radius: .45rem; transition: border-color .22s, transform .22s var(--ease-out); }
+.info-account:hover { transform: translateX(3px); }
+html[dir="rtl"] .info-account:hover { transform: translateX(-3px); }
 .role-option { border: 1px solid var(--line-strong); border-radius: .65rem; transition: border-color .25s, background-color .25s, transform .25s var(--ease-out); }
 .role-option:hover { transform: translateY(-2px); }
 .role-option.role-selected, .role-option:has(input:checked) {
@@ -2673,3 +2673,18 @@ main > .row { width: calc(100% - .5rem); max-width: 1320px; margin-inline: auto;
 .card, .card-body { min-width: 0; }
 p, h1, h2, h3, .badge { overflow-wrap: break-word; }
 @media (max-width: 1399.98px){ .app-navbar.is-logged-in .brand-sub { display: none !important; } }
+
+/* Mobile menu: collapse panel full-width below brand+toggler, contained */
+@media (max-width: 1199.98px){
+  .app-navbar .nav-shell { flex-wrap: wrap !important; row-gap: .5rem; }
+  .app-navbar .navbar-brand { order: 1; min-width: 0; max-width: calc(100% - 3.5rem); }
+  .app-navbar .navbar-toggler { order: 2; margin-inline-start: auto; flex: 0 0 auto; }
+  .app-navbar .navbar-collapse { order: 3; flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+  .app-navbar .navbar-nav { width: 100%; max-width: 100%; }
+  .app-navbar .nav-item { width: 100%; min-width: 0; }
+  .app-navbar .nav-link { display: flex; align-items: center; width: 100%; max-width: 100%; overflow-wrap: anywhere; }
+  .app-navbar .dropdown-menu { position: static !important; float: none; width: 100%; max-width: 100%; margin: .25rem 0 .5rem; transform: none !important; }
+  .nav-actions { width: 100%; max-width: 100%; justify-content: center; }
+  .nav-actions > * { max-width: 100%; }
+  .user-menu, .user-menu-btn { max-width: 100%; }
+}

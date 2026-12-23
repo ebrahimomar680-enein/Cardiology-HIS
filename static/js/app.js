@@ -1,6 +1,6 @@
 /* CardioCare HIS — front-end behaviour
    Dark mode, animated counters, favourite hearts, services instant
-   filter, register role toggle, demo-account fill, back-to-top. */
+   filter, register role toggle, back-to-top. */
 (function () {
   'use strict';
 
@@ -177,17 +177,6 @@
     });
     syncRole();
   }
-
-  /* ------------------------------------------------ Demo account fill (login) */
-  document.querySelectorAll('.demo-account').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var email = document.getElementById('email');
-      var password = document.getElementById('password');
-      if (email) { email.value = btn.getAttribute('data-demo-email') || ''; }
-      if (password) { password.value = btn.getAttribute('data-demo-password') || ''; }
-      if (password) { password.focus(); }
-    });
-  });
 
   /* ------------------------------------------------ Password visibility */
   document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
