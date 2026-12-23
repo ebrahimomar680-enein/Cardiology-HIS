@@ -988,6 +988,8 @@ AR = {
     'Friday online with opted-in doctors': 'أونلاين الجمعة مع الدكاترة اللي اختاروا',
     'Free Friday online slots (opted-in doctors)': 'مواعيد أونلاين فاضية الجمعة (الدكاترة اللي اختاروا)',
     'I offer Friday online consultations': 'أنا بقدم استشارات أونلاين يوم الجمعة',
+    'On': 'مفعّل',
+    'Off': 'مقفول',
     'Save': 'حفظ',
     'Talk to a cardiologist by video call from home on their working days. Friday is the doctors’ day off — Friday online is only with doctors who opted in.': 'اتكلم مع دكتور قلب بمكالمة فيديو من البيت في أيام عمله. الجمعة إجازة الدكاترة — وأونلاين الجمعة بس مع الدكاترة اللي اختاروا يشتغلوا فيه.',
     'The clinics are closed on Friday and it is the doctors’ day off. Only doctors who chose to offer Friday online consultations appear below; everyone else can be booked online on their working days.': 'العيادات مقفولة يوم الجمعة وهو إجازة الدكاترة. اللي ظاهرين تحت بس هم الدكاترة اللي اختاروا يقدموا استشارات أونلاين الجمعة، وباقي الدكاترة يتحجزوا أونلاين في أيام عملهم.',

@@ -2604,3 +2604,72 @@ html[lang="ar"] .app-navbar .brand-sub { letter-spacing: 0; font-size: .68rem; t
   .app-navbar .brand-sub { font-size: .5rem; letter-spacing: .1em; }
   html[lang="ar"] .app-navbar .brand-sub { font-size: .62rem; letter-spacing: 0; }
 }
+
+/* ============================================================
+   FINAL CONTAINMENT (Omar video): navbar fits one row at laptop
+   widths, every dashboard/page centred in one container, no
+   text overlap, nothing cut off left/right. Overrides above.
+   ============================================================ */
+html, body { overflow-x: clip; max-width: 100%; }
+main > div:not(.container):not(.container-fluid):not(.auth-wrap),
+main > h1, main > h2, main > p, main > form, main > .card,
+main > .d-flex, main > .list-group, main > .alert, main > .btn-group,
+main > .empty-state, main > ul, main > .table-responsive {
+  width: calc(100% - 2rem); max-width: 1296px; margin-inline: auto;
+}
+main > .row { width: calc(100% - .5rem); max-width: 1320px; margin-inline: auto; }
+@media (max-width: 575.98px){
+  main > div:not(.container):not(.container-fluid):not(.auth-wrap),
+  main > .card, main > .d-flex, main > .alert { width: calc(100% - 1.5rem); }
+  main > .row { width: 100%; }
+}
+/* Navbar shell wider than content container so one row fits */
+.app-navbar .nav-shell { max-width: 1440px; width: 100%; margin-inline: auto; padding-inline: 1rem; }
+.app-navbar .navbar-collapse { min-width: 0; }
+.app-navbar .navbar-nav { min-width: 0; }
+.nav-actions { flex: 0 0 auto; }
+@media (min-width: 1200px){
+  .app-navbar .navbar-toggler { display: none !important; }
+  .app-navbar .navbar-collapse { display: flex !important; flex-basis: auto; align-items: center; }
+  .app-navbar .navbar-nav { flex-direction: row; flex-wrap: nowrap; align-items: center; margin-inline: auto; }
+  .app-navbar .nav-link { white-space: nowrap; font-size: .92rem; padding: .45rem .5rem !important; }
+  .nav-actions { flex-wrap: nowrap !important; }
+}
+@media (max-width: 1499.98px){
+  .app-navbar .nav-link i { display: none; }
+  .app-navbar.is-logged-in .user-menu-btn .user-badge-text { display: none; }
+  .user-menu-btn { padding: .28rem .45rem; }
+}
+@media (max-width: 1199.98px){
+  .app-navbar .navbar-toggler { display: block; }
+  .app-navbar .navbar-collapse { flex-basis: 100%; }
+  .app-navbar .navbar-collapse:not(.show) { display: none !important; }
+  .app-navbar .navbar-nav { flex-direction: column; align-items: stretch; margin-inline: 0; }
+  .app-navbar .nav-link { white-space: normal; }
+  .app-navbar .nav-link i { display: inline-block; }
+  .nav-actions { flex-wrap: wrap !important; justify-content: center; margin-inline: auto; }
+  .app-navbar.is-logged-in .user-menu-btn .user-badge-text { display: flex; }
+}
+@media (max-width: 575.98px){
+  .app-navbar .brand-sub { font-size: .48rem; }
+  .navbar-brand .brand-mark { width: 2.2rem; height: 2.2rem; }
+}
+/* Switch: input wider than Bootstrap padding caused label overlap */
+.form-switch { padding-inline-start: 3.5rem; min-height: 1.6rem; }
+.form-switch .form-check-input { margin-inline-start: -3.5rem; flex: 0 0 auto; }
+.form-check-label { overflow-wrap: break-word; }
+/* Friday opt-in prominent card */
+.friday-card { border-top: 4px solid var(--gold, #c99a3c); }
+.friday-card-icon { width: 3rem; height: 3rem; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--crimson-soft); color: var(--crimson); font-size: 1.35rem; }
+.friday-card-text { min-width: min(100%, 16rem); }
+.friday-card-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+@media (max-width: 767.98px){ .friday-card-form { width: 100%; } }
+/* Profile / forms: no overlap, no cut text */
+.detail-item { min-width: 0; }
+.detail-item > div { min-width: 0; overflow-wrap: anywhere; }
+.auth-body .row { margin-inline: 0; }
+.auth-body .row > [class*="col-"] { padding-inline: .5rem; }
+.form-control, .form-select { max-width: 100%; }
+.card, .card-body { min-width: 0; }
+p, h1, h2, h3, .badge { overflow-wrap: break-word; }
+@media (max-width: 1399.98px){ .app-navbar.is-logged-in .brand-sub { display: none !important; } }

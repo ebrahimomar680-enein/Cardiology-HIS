@@ -74,6 +74,27 @@
   </div>
 </div>
 
+{% if not doctor.IsOnlineOnly %}
+<div class="card shadow-sm mb-4 friday-card">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <span class="friday-card-icon" aria-hidden="true"><i class="bi bi-camera-video"></i></span>
+    <div class="flex-grow-1 friday-card-text">
+      <h2 class="h5 fw-bold mb-1">{{ tr('Friday online consultations') }}
+        {% if doctor.FridayOnline %}<span class="badge bg-success">{{ tr('On') }}</span>{% else %}<span class="badge bg-secondary">{{ tr('Off') }}</span>{% endif %}
+      </h2>
+      <p class="text-muted mb-0">{{ tr('Friday is your day off. Turn this on only if you want patients to book you for online video consultations on Fridays. It is off by default, and turning it off never cancels existing Friday bookings.') }}</p>
+    </div>
+    <form method="post" action="{{ url_for('toggle_friday_online') }}" class="friday-card-form">
+      <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" id="fridayOnlineDash" name="friday_online" value="1" {% if doctor.FridayOnline %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="fridayOnlineDash">{{ tr('I offer Friday online consultations') }}</label>
+      </div>
+      <button class="btn btn-primary" type="submit">{{ tr('Save') }}</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{{ url_for('doctor_appointments') }}" class="btn btn-crimson">{{ tr('My Appointments') }}</a>
   <a href="{{ url_for('doctor_patients') }}" class="btn btn-outline-secondary">{{ tr('My Patients') }}</a>

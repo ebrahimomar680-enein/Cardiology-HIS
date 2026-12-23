@@ -67,7 +67,7 @@
               <a class="nav-link {% if ep == 'contact' %}active{% endif %}" href="{{ url_for('contact') }}">
                 <i class="bi bi-envelope me-1"></i>{{ tr('Contact') }}</a>
             </li>
-{% if not (user and user.role == 'patient') %}
+{% if not user %}
             <li class="nav-item">
               <a class="nav-link {% if ep == 'risk_calculator' %}active{% endif %}" href="{{ url_for('risk_calculator') }}">
                 <i class="bi bi-heart-pulse me-1"></i>{{ tr('Risk Calculator') }}</a>
@@ -86,8 +86,9 @@
               </ul>
             </li>
             {% endif %}
-            {% if user and user.role == 'doctor' %}
+            {% if user and user.role == 'doctor' and user.is_emergency_doctor %}
             <li class="nav-item"><a class="nav-link {% if ep in ('doctor_emergency_chats','emergency_chat_room') %}active{% endif %}" href="{{ url_for('doctor_emergency_chats') }}"><i class="bi bi-chat-dots me-1"></i>{{ tr('Emergency Chats') }}</a></li>
+            {% elif user and user.role == 'doctor' %}
             <li class="nav-item"><a class="nav-link {% if ep == 'doctor_queue' %}active{% endif %}" href="{{ url_for('doctor_queue') }}"><i class="bi bi-list-ol me-1"></i>{{ tr('Daily Queue') }}</a></li>
             <li class="nav-item"><a class="nav-link {% if ep == 'doctor_referrals' %}active{% endif %}" href="{{ url_for('doctor_referrals') }}"><i class="bi bi-hospital me-1"></i>{{ tr('Referrals') }}</a></li>
             {% endif %}

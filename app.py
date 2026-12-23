@@ -1144,11 +1144,18 @@ def inject_user():
     user = current_user()
     unread = 0
     if user:
+        user["is_emergency_doctor"] = False
         try:
             unread = query_one(
                 "SELECT COUNT(*) n FROM NOTIFICATION WHERE Role = ?"
                 " AND UserID = ? AND IsRead = 0",
                 (user["role"], user["id"]))["n"]
+            if user["role"] == "doctor":
+                row = query_one(
+                    "SELECT COALESCE(IsOnlineOnly, 0) AS IsOnlineOnly"
+                    " FROM DOCTOR WHERE DoctorID = ?", (user["id"],))
+                user["is_emergency_doctor"] = bool(
+                    row and row["IsOnlineOnly"])
         except DB_ERRORS:
             unread = 0
     return {"user": user, "lang": lang, "unread_notifications": unread,
@@ -4121,6 +4128,11 @@ def emergency_chat_messages(chat_id):
 @app.route("/doctor/emergency-chats")
 @login_required("doctor")
 def doctor_emergency_chats():
+    row = query_one(
+        "SELECT COALESCE(IsOnlineOnly, 0) AS IsOnlineOnly FROM DOCTOR"
+        " WHERE DoctorID = ?", (current_user()["id"],))
+    if not (row and row["IsOnlineOnly"]):
+        abort(403)
     chats = query(
         "SELECT c.*, p.FullName AS PatientName FROM EMERGENCY_CHAT c"
         " JOIN PATIENT p ON p.PatientID = c.PatientID"
