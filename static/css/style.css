@@ -2690,3 +2690,14 @@ p, h1, h2, h3, .badge { overflow-wrap: break-word; }
 }
 .footer-compact .container.py-5{padding-block:2rem!important}
 .footer-compact .row{justify-content:space-between}
+
+/* My Appointments: readable, uncrowded, no broken words */
+.appointments-table { min-width: 880px; }
+.appointments-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.appointments-table .appt-datetime { white-space: nowrap; font-weight: 600; }
+.appointments-table .appt-doctor { min-width: 150px; }
+.appointments-table .appt-service { min-width: 170px; }
+.appointments-table .appt-actions { min-width: 210px; }
+.appointments-table .appt-actions .btn,
+.appointments-table .appt-actions form { margin: 0 0 .35rem .35rem; white-space: nowrap; }
+.appointments-table .badge { white-space: nowrap; }

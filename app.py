@@ -1192,6 +1192,19 @@ def _clean_dr_filter(name):
     return clean_doctor_name(name)
 
 
+@app.template_filter("pretty_datetime")
+def _pretty_datetime(value):
+    """'2026-12-25 11:00' -> 'Fri 25 Dec 2026 · 11:00 AM'."""
+    try:
+        day = date.fromisoformat(str(value)[:10])
+        clock = datetime.strptime(str(value)[11:16], "%H:%M")
+    except (ValueError, TypeError):
+        return str(value or "")
+    return "{} {} {} {} · {}".format(
+        tr(day.strftime("%a")), day.day, tr(day.strftime("%b")),
+        day.year, clock.strftime("%I:%M %p").lstrip("0"))
+
+
 @app.context_processor
 def inject_user():
     lang = current_language()
